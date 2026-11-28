@@ -393,6 +393,10 @@ const server = http.createServer((req, res) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), gamepad=(self), fullscreen=(self), screen-wake-lock=(self)');
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -588,7 +592,7 @@ const server = http.createServer((req, res) => {
   }
 
   let file = path.resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
-  if (!fs.existsSync(file) && fs.existsSync(file + '.html')) {
+  if ((!fs.existsSync(file) || fs.statSync(file).isDirectory()) && fs.existsSync(file + '.html')) {
     file = file + '.html';
   }
   if (pathname.startsWith('/sega/') && !fs.existsSync(file)) {

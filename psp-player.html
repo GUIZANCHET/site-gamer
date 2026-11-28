@@ -10,23 +10,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/virtual-gamepad.css?v=1">
 <style>
-  html, body, #game {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 360px;
-    background: #0a0c14;
-    color: #F5F7FA;
-    font: 13px 'Plus Jakarta Sans', 'JetBrains Mono', sans-serif;
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
-    overflow: hidden;
-  }
-
   #notice {
-    position: fixed;
+    position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
@@ -39,106 +26,10 @@
     background: radial-gradient(circle at 50% 40%, rgba(0, 229, 255, 0.08), rgba(10, 12, 20, 0.98) 70%);
   }
   #notice b { color: #00E5FF; display: block; font-size: 16px; margin-bottom: 6px; }
-
-  /* EmulatorJS Touch Gamepad - Tema PSP Estiloso (Dark / Prata / Ciano) */
-  body.touch-large .ejs_virtual_gamepad_button {
-    transform: scale(1.16);
-    font-weight: 800 !important;
-    border-width: 2px !important;
-    background-color: rgba(0, 229, 255, 0.25) !important;
-    border-color: rgba(220, 230, 245, 0.8) !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 0 10px rgba(0, 229, 255, 0.35) !important;
-  }
-  body.touch-large .ejs_dpad_container {
-    transform: scale(1.14);
-  }
-
-  /* BANNER DE DICAS PARA MOBILE (16:9 WIDESCREEN) */
-  #psp-mobile-tips {
-    position: fixed;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 100;
-    background: rgba(14, 18, 28, 0.96);
-    border: 1px solid rgba(0, 229, 255, 0.45);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
-    border-radius: 30px;
-    padding: 8px 18px;
-    display: none;
-    align-items: center;
-    gap: 12px;
-    color: #F5F7FA;
-    font-size: 12px;
-    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
-    pointer-events: auto;
-  }
-
-  @keyframes fadeInDown {
-    from { opacity: 0; transform: translate(-50%, -10px); }
-    to { opacity: 1; transform: translate(-50%, 0); }
-  }
-
-  #psp-mobile-tips b {
-    color: #00E5FF;
-  }
-
-  .btn-tip-action {
-    background: #00E5FF;
-    color: #0A0C14;
-    border: none;
-    padding: 4px 10px;
-    border-radius: 14px;
-    font-weight: 700;
-    font-size: 11px;
-    cursor: pointer;
-  }
-
-  .btn-tip-close {
-    background: transparent;
-    color: #9AA5B8;
-    border: none;
-    font-size: 16px;
-    cursor: pointer;
-    padding: 0 4px;
-    line-height: 1;
-  }
-  .btn-tip-close:hover { color: #FFF; }
-
-  /* BOTÃO FLUTUANTE DE TELA CHEIA */
-  .quick-floating-tools {
-    position: fixed;
-    top: 10px;
-    right: 10px;
-    z-index: 90;
-    display: flex;
-    gap: 8px;
-  }
-
-  .floating-pill {
-    background: rgba(16, 22, 34, 0.94);
-    border: 1px solid rgba(0, 229, 255, 0.3);
-    color: #FFF;
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    text-decoration: none;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  }
-  .floating-pill:hover {
-    background: rgba(24, 34, 52, 0.98);
-    border-color: #00E5FF;
-    color: #FFF;
-  }
 </style>
-<script src="assets/storage-config.js"></script>
-<script src="assets/gamepad-mapper.js"></script>
+<script src="assets/storage-config.js?v=2"></script>
+<script src="assets/gamepad-mapper.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=1"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -146,82 +37,20 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div id="game"></div>
-
-<div class="quick-floating-tools">
-  <a class="floating-pill" id="btn-direct-window" target="_blank" rel="noopener noreferrer" title="Abrir em Janela Direta sem Iframe (0 Overhead de Iframe para fluidez máxima)">
-    ⚡ Janela Direta (Sem Iframe)
-  </a>
-  <button type="button" class="floating-pill" id="btn-res-toggle" title="Alternar Resolução Interna (1x PSP Nativa 480x272 / 2x HD 960x544)">
-    🎮 Resolução: 1x (480x272)
-  </button>
-  <button type="button" class="floating-pill" id="btn-fullscreen-toggle" title="Tela Cheia">
-    ⛶ Tela Cheia
-  </button>
-</div>
-
-<!-- Dica para celulares / tablets (tela 16:9 do PSP) -->
-<div id="psp-mobile-tips">
-  <span>📱 <b>Dica PSP:</b> Gire o celular deitado (horizontal) para aproveitar a tela 16:9 widescreen e os controles confortáveis.</span>
-  <button type="button" class="btn-tip-action" id="btn-tip-fullscreen">⛶ Tela Cheia</button>
-  <button type="button" class="btn-tip-close" id="btn-tip-close" title="Fechar dica">×</button>
-</div>
-
-<div id="notice">
-  <div>
-    <b>🚀 PREPARANDO PLAYSTATION PORTABLE…</b>
-    🎮 Carregando emulador PPSSPP com suporte a Threads WebAssembly e alta fidelidade gráfica.<br>
-    📱 No celular, analógico virtual, D-Pad, L, R e os botões △ ○ ✕ □ aparecem direto na tela!
+<div id="player-shell">
+  <div id="player-stage">
+    <div id="game"></div>
+    <div id="notice">
+      <div>
+        <b>🚀 PREPARANDO PLAYSTATION PORTABLE…</b>
+        🎮 Carregando emulador PPSSPP com suporte a Threads WebAssembly e alta fidelidade gráfica.<br>
+        📱 No celular, analógico virtual, D-Pad, L, R e os botões △ ○ ✕ □ aparecem direto na tela!
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
-const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (window.innerWidth <= 860);
-const tipsEl = document.getElementById('psp-mobile-tips');
-
-if (isMobile && tipsEl) {
-  if (window.innerHeight > window.innerWidth) {
-    tipsEl.style.display = 'flex';
-  }
-  window.addEventListener('resize', () => {
-    if (window.innerHeight > window.innerWidth) {
-      tipsEl.style.display = 'flex';
-    } else {
-      tipsEl.style.display = 'none';
-    }
-  });
-}
-
-document.getElementById('btn-tip-close')?.addEventListener('click', () => {
-  if (tipsEl) tipsEl.style.display = 'none';
-});
-
-function toggleFullscreen() {
-  const elem = document.documentElement;
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-    if (elem.requestFullscreen) {
-      elem.requestFullscreen();
-    } else if (elem.webkitRequestFullscreen) {
-      elem.webkitRequestFullscreen();
-    }
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-    }
-  }
-}
-
-document.getElementById('btn-fullscreen-toggle')?.addEventListener('click', toggleFullscreen);
-document.getElementById('btn-tip-fullscreen')?.addEventListener('click', () => {
-  toggleFullscreen();
-  if (tipsEl) tipsEl.style.display = 'none';
-});
-
-const touchCfg = window.ContinueControls ? window.ContinueControls.getTouchSettings() : { size: 'large' };
-if (touchCfg.size === 'large') document.body.classList.add('touch-large');
-
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -236,32 +65,32 @@ const internalRes = resParam === '2x' ? '960x544' : '480x272';
 const notice = document.querySelector('#notice');
 document.title = title + ' — PlayStation Portable';
 
-// Configuração do botão de Janela Direta (Sem Iframe)
-const directLink = document.getElementById('btn-direct-window');
-if (directLink) {
-  directLink.href = window.location.href;
-  if (window.top === window.self) {
-    directLink.innerHTML = '⚡ Janela Direta (0 Iframe)';
-    directLink.style.opacity = '0.65';
-    directLink.style.pointerEvents = 'none';
-  }
-}
-
-// Configuração do seletor de Resolução Interna (1x Nativo vs 2x HD)
-const resToggleBtn = document.getElementById('btn-res-toggle');
-if (resToggleBtn) {
-  resToggleBtn.textContent = internalRes === '960x544' ? '🎮 Resolução: 2x (HD)' : '🎮 Resolução: 1x (Nativa)';
-  resToggleBtn.title = internalRes === '960x544'
-    ? 'Resolução 2x HD (960x544). Clique para voltar ao modo 1x Nativo de alta performance.'
-    : 'Resolução 1x Nativa PSP (480x272) travada a 60 FPS. Clique para testar em 2x HD.';
-  resToggleBtn.addEventListener('click', () => {
-    const nextUrl = new URL(window.location.href);
-    if (resParam === '2x') {
-      nextUrl.searchParams.delete('res');
-    } else {
-      nextUrl.searchParams.set('res', '2x');
+if (window.ContinueVirtualGamepad) {
+  const pspActions = [
+    {
+      id: 'cvg-psp-res',
+      getLabel: () => internalRes === '960x544'
+        ? '🎮 Resolução: 2x HD (clique p/ 1x Nativa)'
+        : '🎮 Resolução: 1x Nativa (clique p/ 2x HD)',
+      onClick: () => {
+        const nextUrl = new URL(window.location.href);
+        if (resParam === '2x') nextUrl.searchParams.delete('res');
+        else nextUrl.searchParams.set('res', '2x');
+        window.location.href = nextUrl.toString();
+      }
     }
-    window.location.href = nextUrl.toString();
+  ];
+  if (window.top !== window.self) {
+    pspActions.push({
+      id: 'cvg-psp-direct',
+      label: '⚡ Abrir em Janela Direta (Sem Iframe)',
+      onClick: () => window.open(window.location.href, '_blank', 'noopener,noreferrer')
+    });
+  }
+  window.ContinueVirtualGamepad.init({
+    console: 'psp',
+    title: title,
+    extraActions: pspActions
   });
 }
 
@@ -371,6 +200,9 @@ function launchEmulator(gameUrl) {
   window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
   window.EJS_language = 'pt-BR';
   window.EJS_startOnLoaded = true;
+  if (window.ContinueVirtualGamepad) {
+    window.ContinueVirtualGamepad.prepareEJS();
+  }
 
   // Otimizações oficiais case-sensitive do core @emulatorjs/core-ppsspp (libretro.cpp)
   window.EJS_defaultOptions = {
@@ -406,7 +238,7 @@ function launchEmulator(gameUrl) {
 
   // Controles padrão PSP (D-Pad, Analógico Virtual, △, ○, ✕, □, L, R, Start, Select)
   window.EJS_defaultControls = window.ContinueControls
-    ? window.ContinueControls.getEJSControls()
+    ? window.ContinueControls.getEJSControls('psp')
     : {
         0: {
           0: { value: 'z', value2: 'BUTTON_1' },          // PSP ✕ (Cross)

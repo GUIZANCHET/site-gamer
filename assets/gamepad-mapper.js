@@ -355,9 +355,110 @@
   }
 
   /**
-   * Gera o objeto completo `EJS_defaultControls` para EmulatorJS (SNES, NES, PS1)
+   * Gera o objeto completo `EJS_defaultControls` respeitando o console ativo
    */
-  function buildEJSControls() {
+  function buildEJSControls(core) {
+    var c = String(core || '').toLowerCase();
+    if (c === 'n64') {
+      return {
+        0: {
+          0: { value: 'x', value2: 'BUTTON_2' },
+          1: { value: 'z', value2: 'BUTTON_1' },
+          3: { value: 'enter', value2: 'START' },
+          4: { value: 'up arrow', value2: 'DPAD_UP' },
+          5: { value: 'down arrow', value2: 'DPAD_DOWN' },
+          6: { value: 'left arrow', value2: 'DPAD_LEFT' },
+          7: { value: 'right arrow', value2: 'DPAD_RIGHT' },
+          10: { value: 'q', value2: 'LEFT_TOP_SHOULDER' },
+          11: { value: 'w', value2: 'RIGHT_TOP_SHOULDER' },
+          12: { value: 'a', value2: 'LEFT_BOTTOM_SHOULDER' },
+          16: { value: 'l', value2: 'LEFT_STICK_X:+1' },
+          17: { value: 'j', value2: 'LEFT_STICK_X:-1' },
+          18: { value: 'k', value2: 'LEFT_STICK_Y:+1' },
+          19: { value: 'i', value2: 'LEFT_STICK_Y:-1' },
+          20: { value: 'page down', value2: 'RIGHT_STICK_X:+1' },
+          21: { value: 'delete', value2: 'RIGHT_STICK_X:-1' },
+          22: { value: 'end', value2: 'RIGHT_STICK_Y:+1' },
+          23: { value: 'home', value2: 'RIGHT_STICK_Y:-1' }
+        },
+        1: {}, 2: {}, 3: {}
+      };
+    }
+    if (c === 'psp') {
+      return {
+        0: {
+          0: { value: 'z', value2: 'BUTTON_1' },
+          1: { value: 'a', value2: 'BUTTON_3' },
+          2: { value: 'v', value2: 'SELECT' },
+          3: { value: 'enter', value2: 'START' },
+          4: { value: 'up arrow', value2: 'DPAD_UP' },
+          5: { value: 'down arrow', value2: 'DPAD_DOWN' },
+          6: { value: 'left arrow', value2: 'DPAD_LEFT' },
+          7: { value: 'right arrow', value2: 'DPAD_RIGHT' },
+          8: { value: 'x', value2: 'BUTTON_2' },
+          9: { value: 's', value2: 'BUTTON_4' },
+          10: { value: 'q', value2: 'LEFT_TOP_SHOULDER' },
+          11: { value: 'e', value2: 'RIGHT_TOP_SHOULDER' },
+          16: { value: 'l', value2: 'LEFT_STICK_X:+1' },
+          17: { value: 'j', value2: 'LEFT_STICK_X:-1' },
+          18: { value: 'k', value2: 'LEFT_STICK_Y:+1' },
+          19: { value: 'i', value2: 'LEFT_STICK_Y:-1' }
+        },
+        1: {}, 2: {}, 3: {}
+      };
+    }
+    if (c === 'segamd' || c === 'sega') {
+      return {
+        0: {
+          1: { value: 'z', value2: 'BUTTON_3' },
+          0: { value: 'x', value2: 'BUTTON_1' },
+          8: { value: 'c', value2: 'BUTTON_2' },
+          10: { value: 'a', value2: 'LEFT_TOP_SHOULDER' },
+          9: { value: 's', value2: 'BUTTON_4' },
+          11: { value: 'd', value2: 'RIGHT_TOP_SHOULDER' },
+          2: { value: 'v', value2: 'SELECT' },
+          3: { value: 'enter', value2: 'START' },
+          4: { value: 'up arrow', value2: 'DPAD_UP' },
+          5: { value: 'down arrow', value2: 'DPAD_DOWN' },
+          6: { value: 'left arrow', value2: 'DPAD_LEFT' },
+          7: { value: 'right arrow', value2: 'DPAD_RIGHT' }
+        },
+        1: {}, 2: {}, 3: {}
+      };
+    }
+    if (c === 'gb') {
+      return {
+        0: {
+          8: { value: 'x', value2: 'BUTTON_2' },
+          0: { value: 'z', value2: 'BUTTON_1' },
+          2: { value: 'v', value2: 'SELECT' },
+          3: { value: 'enter', value2: 'START' },
+          4: { value: 'up arrow', value2: 'DPAD_UP' },
+          5: { value: 'down arrow', value2: 'DPAD_DOWN' },
+          6: { value: 'left arrow', value2: 'DPAD_LEFT' },
+          7: { value: 'right arrow', value2: 'DPAD_RIGHT' }
+        },
+        1: {}, 2: {}, 3: {}
+      };
+    }
+    if (c === 'arcade' || c === 'neogeo') {
+      return {
+        0: {
+          0: { value: 'z', value2: 'BUTTON_1' },
+          8: { value: 'x', value2: 'BUTTON_2' },
+          9: { value: 'a', value2: 'BUTTON_3' },
+          1: { value: 's', value2: 'BUTTON_4' },
+          2: { value: 'v', value2: 'SELECT' },
+          3: { value: 'enter', value2: 'START' },
+          4: { value: 'up arrow', value2: 'DPAD_UP' },
+          5: { value: 'down arrow', value2: 'DPAD_DOWN' },
+          6: { value: 'left arrow', value2: 'DPAD_LEFT' },
+          7: { value: 'right arrow', value2: 'DPAD_RIGHT' }
+        },
+        1: {}, 2: {}, 3: {}
+      };
+    }
+
     var current = getSavedControls();
     var p1 = {
       0: { value: current.b.key, value2: current.b.pad },
@@ -467,6 +568,8 @@
       '@media (max-width: 860px) {',
       '  .continue-mobile-bar { display: grid; }',
       '  body.has-continue-mobile-bar { padding-bottom: 78px !important; }',
+      '  body.emulator-running #continue-mobile-bar, body.pseudo-fullscreen #continue-mobile-bar { display: none !important; }',
+      '  body.emulator-running.has-continue-mobile-bar, body.pseudo-fullscreen.has-continue-mobile-bar { padding-bottom: 0 !important; }',
       '}',
       '',
       '/* Modal de Mapeamento de Controle */',
@@ -1158,10 +1261,14 @@
   // =========================================================================
   // BARRA INFERIOR MOBILE & BOTÃO NO TOPO (PÁGINAS PRINCIPAIS)
   // =========================================================================
+  function isPlayerPage(p) {
+    return /(?:^|\/)(?:[^/]*-)?player(?:\.html)?$/i.test(p || '');
+  }
+
   function injectMobileNavAndTopButton() {
-    // Não injeta a barra inferior dentro dos iframes de emulador (player.html, snes-player.html, ps1-player.html)
+    // Não injeta a barra inferior dentro dos iframes/páginas de player (incluindo rotas limpas sem .html)
     var path = (location.pathname || '').toLowerCase();
-    if (path.indexOf('player.html') !== -1) return;
+    if (isPlayerPage(path)) return;
 
     injectStyles();
 
@@ -1177,9 +1284,9 @@
     // 1. Injeta Barra Fixa Inferior para Celular
     if (!document.getElementById('continue-mobile-bar')) {
       document.body.classList.add('has-continue-mobile-bar');
-      var isSnes = path.indexOf('snes.html') !== -1;
-      var isPs1 = path.indexOf('ps1.html') !== -1;
-      var isHome = !isSnes && !isPs1;
+      var isSnes = /\/snes(?:\.html)?$/i.test(path);
+      var isPs1 = /\/ps1(?:\.html)?$/i.test(path);
+      var isHome = /^\/(?:index\.html)?$/i.test(path);
 
       var bar = document.createElement('nav');
       bar.id = 'continue-mobile-bar';
@@ -1273,7 +1380,7 @@
 
   function startAnalogBridge() {
     var path = (location.pathname || '').toLowerCase();
-    if (path.indexOf('player.html') === -1 || path.indexOf('psp-player') !== -1 || path.indexOf('n64-player') !== -1) return;
+    if (!isPlayerPage(path) || /(?:psp|n64)-player/i.test(path)) return;
 
     var DIRS = [
       { id: 'up', ejs: 4 },

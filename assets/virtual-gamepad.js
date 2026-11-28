@@ -1,0 +1,1288 @@
+/**
+ * Continue? Virtual Gamepad & Unified HUD / Drawer (Multi-Touch Real)
+ * - Rastreamento independente por Touch.identifier (permite 2+ botões direitos simultâneos)
+ * - Thumb-Rolling / Slide-Across inteligente nos clusters de face buttons
+ * - D-Pad vetorial 8 direções + Stick Analógico suave (0..32767)
+ * - HUD + Barra Lateral (Drawer) no canto superior esquerdo (zero colisão com ≡ do EmulatorJS)
+ * - Fullscreen + Fallback pseudo-fullscreen para iOS Safari via postMessage
+ */
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'continue_vg_prefs_v1';
+  var DEFAULT_PREFS = {
+    size: 'normal',       // 'compact' | 'normal' | 'large'
+    opacity: 0.82,        // 0.30 .. 0.95 (landscape)
+    slideCombo: true,     // ativar botões vizinhos ao rolar o polegar
+    haptics: true,        // navigator.vibrate(8)
+    showTouch: null,      // null = auto (on em dispositivos touch, off em desktop)
+    wakeLock: true,
+    autoLandscapeFs: true,
+    leftModeByConsole: {
+      n64: 'analog',
+      psx: 'dpad',
+      psp: 'analog'
+    }
+  };
+
+  var SIZE_SCALE = {
+    compact: 0.88,
+    normal: 1.0,
+    large: 1.14
+  };
+
+  var CONSOLE_PROFILES = {
+    snes: {
+      brand: 'SUPER NINTENDO',
+      accent: '#ff4757',
+      shouldersLeft: [{ id: 10, label: 'L' }],
+      shouldersRight: [{ id: 11, label: 'R' }],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'diamond',
+        buttons: [
+          { id: 9, label: 'X', cls: 'pos-n cvg-c-blue' },
+          { id: 1, label: 'Y', cls: 'pos-w cvg-c-green' },
+          { id: 8, label: 'A', cls: 'pos-e cvg-c-red' },
+          { id: 0, label: 'B', cls: 'pos-s cvg-c-yellow' }
+        ]
+      }
+    },
+    n64: {
+      brand: 'NINTENDO 64',
+      accent: '#00e5ff',
+      shouldersLeft: [
+        { id: 10, label: 'L' },
+        { id: 12, label: 'Z', extraCls: 'is-z' }
+      ],
+      shouldersRight: [{ id: 11, label: 'R' }],
+      leftType: 'switchable',
+      defaultLeft: 'analog',
+      system: [{ id: 3, label: 'START' }],
+      cluster: {
+        type: 'n64',
+        buttons: [
+          { id: 23, label: '▲', cls: 'cvg-btn-c pos-cu', analogDir: true },
+          { id: 22, label: '▼', cls: 'cvg-btn-c pos-cd', analogDir: true },
+          { id: 21, label: '◀', cls: 'cvg-btn-c pos-cl', analogDir: true },
+          { id: 20, label: '▶', cls: 'cvg-btn-c pos-cr', analogDir: true },
+          { id: 1, label: 'B', cls: 'cvg-btn-b cvg-c-green' },
+          { id: 0, label: 'A', cls: 'cvg-btn-a cvg-c-blue' }
+        ]
+      }
+    },
+    psx: {
+      brand: 'PLAYSTATION',
+      accent: '#3b82f6',
+      shouldersLeft: [
+        { id: 12, label: 'L2' },
+        { id: 10, label: 'L1' }
+      ],
+      shouldersRight: [
+        { id: 11, label: 'R1' },
+        { id: 13, label: 'R2' }
+      ],
+      leftType: 'switchable',
+      defaultLeft: 'dpad',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'diamond',
+        buttons: [
+          { id: 9, label: '△', cls: 'pos-n cvg-sym-tri' },
+          { id: 1, label: '□', cls: 'pos-w cvg-sym-squ' },
+          { id: 8, label: '○', cls: 'pos-e cvg-sym-cir' },
+          { id: 0, label: '✕', cls: 'pos-s cvg-sym-cro' }
+        ]
+      }
+    },
+    psp: {
+      brand: 'PLAYSTATION PORTABLE',
+      accent: '#00e5ff',
+      shouldersLeft: [{ id: 10, label: 'L' }],
+      shouldersRight: [{ id: 11, label: 'R' }],
+      leftType: 'switchable',
+      defaultLeft: 'analog',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'diamond',
+        buttons: [
+          { id: 9, label: '△', cls: 'pos-n cvg-sym-tri' },
+          { id: 1, label: '□', cls: 'pos-w cvg-sym-squ' },
+          { id: 8, label: '○', cls: 'pos-e cvg-sym-cir' },
+          { id: 0, label: '✕', cls: 'pos-s cvg-sym-cro' }
+        ]
+      }
+    },
+    neogeo: {
+      brand: 'NEO GEO ARCADE',
+      accent: '#f59e0b',
+      shouldersLeft: [],
+      shouldersRight: [],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'COIN' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'neogeo',
+        buttons: [
+          { id: 0, label: 'A', cls: 'pos-a cvg-c-red' },
+          { id: 8, label: 'B', cls: 'pos-b cvg-c-yellow' },
+          { id: 9, label: 'C', cls: 'pos-c cvg-c-green' },
+          { id: 1, label: 'D', cls: 'pos-d cvg-c-blue' }
+        ]
+      }
+    },
+    sega: {
+      brand: 'MEGA DRIVE',
+      accent: '#38bdf8',
+      shouldersLeft: [],
+      shouldersRight: [],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'MODE' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'sega6',
+        buttons: [
+          { id: 10, label: 'X', cls: 'cvg-btn-top pos-x' },
+          { id: 9, label: 'Y', cls: 'cvg-btn-top pos-y' },
+          { id: 11, label: 'Z', cls: 'cvg-btn-top pos-z' },
+          { id: 1, label: 'A', cls: 'cvg-btn-bot pos-a cvg-c-red' },
+          { id: 0, label: 'B', cls: 'cvg-btn-bot pos-b cvg-c-yellow' },
+          { id: 8, label: 'C', cls: 'cvg-btn-bot pos-c cvg-c-blue' }
+        ]
+      }
+    },
+    gb: {
+      brand: 'GAME BOY',
+      accent: '#84cc16',
+      shouldersLeft: [],
+      shouldersRight: [],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'duo',
+        buttons: [
+          { id: 0, label: 'B', cls: 'pos-b cvg-c-magenta' },
+          { id: 8, label: 'A', cls: 'pos-a cvg-c-magenta' }
+        ]
+      }
+    },
+    nes: {
+      brand: 'NINTENDO 8-BIT',
+      accent: '#ef4444',
+      shouldersLeft: [],
+      shouldersRight: [],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'duo',
+        buttons: [
+          { id: 0, label: 'B', cls: 'pos-b cvg-c-red' },
+          { id: 8, label: 'A', cls: 'pos-a cvg-c-red' }
+        ]
+      }
+    }
+  };
+
+  function isTouchDevice() {
+    try {
+      return (
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+        navigator.maxTouchPoints > 0 ||
+        'ontouchstart' in window
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function loadPrefs() {
+    var base = JSON.parse(JSON.stringify(DEFAULT_PREFS));
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(base, parsed);
+          base.leftModeByConsole = Object.assign({}, DEFAULT_PREFS.leftModeByConsole, parsed.leftModeByConsole || {});
+        }
+      }
+      // Sincroniza preferencia antiga do gamepad-mapper se nunca escolheu aqui
+      if (!raw && window.ContinueControls && typeof window.ContinueControls.getTouchSettings === 'function') {
+        var legacy = window.ContinueControls.getTouchSettings();
+        if (legacy && legacy.size === 'large') base.size = 'large';
+        else if (legacy && legacy.size === 'normal') base.size = 'normal';
+      }
+    } catch (_) {}
+    return base;
+  }
+
+  function savePrefs(prefs) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+  }
+
+  function vibrateTap(prefs) {
+    if (!prefs.haptics) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(8);
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // Motor de Input Multi-Touch com Contagem de Referência (InputManager)
+  // =========================================================================
+  function createInputManager() {
+    var digitalSources = new Map(); // sourceKey -> Set<ejsId>
+    var analogSources = new Map();  // sourceKey -> { 16: v, 17: v, 18: v, 19: v }
+    var activeDigitalIds = new Set();
+    var analogDirIds = new Set([20, 21, 22, 23]);
+    var currentAnalogValues = { 16: 0, 17: 0, 18: 0, 19: 0 };
+    var btnElementsById = new Map(); // ejsId -> HTMLElement[]
+
+    function getGameManager() {
+      var emu = window.EJS_emulator;
+      return emu && emu.gameManager ? emu.gameManager : null;
+    }
+
+    function sendSim(id, value) {
+      var gm = getGameManager();
+      if (gm && typeof gm.simulateInput === 'function') {
+        try {
+          gm.simulateInput(0, id, value);
+        } catch (_) {}
+      }
+    }
+
+    function registerButtonEl(id, el) {
+      if (!btnElementsById.has(id)) btnElementsById.set(id, []);
+      btnElementsById.get(id).push(el);
+    }
+
+    function syncVisuals() {
+      btnElementsById.forEach(function (els, id) {
+        var pressed = activeDigitalIds.has(id);
+        for (var i = 0; i < els.length; i++) {
+          els[i].classList.toggle('is-pressed', pressed);
+        }
+      });
+    }
+
+    function recomputeDigital() {
+      var next = new Set();
+      digitalSources.forEach(function (set) {
+        set.forEach(function (id) {
+          next.add(id);
+        });
+      });
+
+      // Solta os que saíram
+      activeDigitalIds.forEach(function (id) {
+        if (!next.has(id)) {
+          sendSim(id, 0);
+        }
+      });
+
+      // Pressiona os novos
+      var newlyPressed = false;
+      next.forEach(function (id) {
+        if (!activeDigitalIds.has(id)) {
+          newlyPressed = true;
+          sendSim(id, analogDirIds.has(id) ? 32767 : 1);
+        }
+      });
+
+      activeDigitalIds = next;
+      syncVisuals();
+      return newlyPressed;
+    }
+
+    function recomputeAnalog() {
+      var next = { 16: 0, 17: 0, 18: 0, 19: 0 };
+      analogSources.forEach(function (vals) {
+        for (var k = 16; k <= 19; k++) {
+          if (vals[k] > next[k]) next[k] = vals[k];
+        }
+      });
+      for (var axis = 16; axis <= 19; axis++) {
+        if (next[axis] !== currentAnalogValues[axis]) {
+          currentAnalogValues[axis] = next[axis];
+          sendSim(axis, next[axis]);
+        }
+      }
+    }
+
+    function setSourceButtons(sourceKey, idsArray) {
+      if (!idsArray || idsArray.length === 0) {
+        digitalSources.delete(sourceKey);
+      } else {
+        digitalSources.set(sourceKey, new Set(idsArray));
+      }
+      return recomputeDigital();
+    }
+
+    function setAnalogSource(sourceKey, axesObj) {
+      if (!axesObj) {
+        analogSources.delete(sourceKey);
+      } else {
+        analogSources.set(sourceKey, axesObj);
+      }
+      recomputeAnalog();
+    }
+
+    function releaseAll() {
+      digitalSources.clear();
+      analogSources.clear();
+      recomputeDigital();
+      recomputeAnalog();
+    }
+
+    return {
+      registerButtonEl: registerButtonEl,
+      setSourceButtons: setSourceButtons,
+      setAnalogSource: setAnalogSource,
+      releaseAll: releaseAll,
+      getActiveDigitalIds: function () { return new Set(activeDigitalIds); },
+      getAnalogValues: function () { return Object.assign({}, currentAnalogValues); }
+    };
+  }
+
+  // =========================================================================
+  // Instância Principal
+  // =========================================================================
+  var instance = null;
+
+  function prepareEJS() {
+    if (isTouchDevice()) {
+      window.EJS_VirtualGamepadSettings = [];
+    }
+  }
+
+  function init(options) {
+    options = options || {};
+    var consoleId = String(options.console || 'snes').toLowerCase();
+    var profile = CONSOLE_PROFILES[consoleId] || CONSOLE_PROFILES.snes;
+    var gameTitle = options.title || document.title || profile.brand;
+    var extraActions = Array.isArray(options.extraActions) ? options.extraActions : [];
+
+    var prefs = loadPrefs();
+    var input = createInputManager();
+    var touchActiveDefault = isTouchDevice();
+    var deckEnabled = prefs.showTouch === null ? touchActiveDefault : !!prefs.showTouch;
+    var parentPseudoFs = false;
+    var wakeLockSentinel = null;
+
+    if (deckEnabled) {
+      window.EJS_VirtualGamepadSettings = [];
+    }
+
+    // Garante container #player-shell e #player-stage
+    var shell = document.getElementById('player-shell');
+    var stage = document.getElementById('player-stage');
+    if (!shell) {
+      shell = document.createElement('div');
+      shell.id = 'player-shell';
+      stage = document.createElement('div');
+      stage.id = 'player-stage';
+      var gameEl = document.getElementById('game');
+      var noticeEl = document.getElementById('notice');
+      document.body.prepend(shell);
+      shell.appendChild(stage);
+      if (gameEl) stage.appendChild(gameEl);
+      if (noticeEl) stage.appendChild(noticeEl);
+    }
+
+    // Remove instância anterior se init for chamado novamente
+    ['cvg-hud', 'cvg-drawer-backdrop', 'cvg-drawer', 'cvg-deck'].forEach(function (id) {
+      var old = document.getElementById(id);
+      if (old) old.remove();
+    });
+
+    // Cria Deck
+    var deck = document.createElement('div');
+    deck.id = 'cvg-deck';
+    deck.className = 'cvg-deck';
+    deck.setAttribute('data-console', consoleId);
+    deck.style.setProperty('--cvg-accent', profile.accent);
+    shell.appendChild(deck);
+
+    // Cria HUD superior esquerdo (longe do menu ≡ superior direito do EmulatorJS)
+    var hud = document.createElement('div');
+    hud.id = 'cvg-hud';
+    hud.className = 'cvg-hud';
+    hud.innerHTML =
+      '<button type="button" class="cvg-hud-pill" id="cvg-open-drawer" aria-label="Abrir menu de controles">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>' +
+        '<span>Controles</span>' +
+      '</button>' +
+      '<button type="button" class="cvg-hud-pill is-primary" id="cvg-hud-fs" aria-label="Alternar Tela Cheia">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>' +
+        '<span class="cvg-hud-label-hide-xs" id="cvg-hud-fs-text">Tela Cheia</span>' +
+      '</button>';
+    shell.appendChild(hud);
+
+    // Cria Backdrop + Drawer Lateral
+    var backdrop = document.createElement('div');
+    backdrop.id = 'cvg-drawer-backdrop';
+    backdrop.className = 'cvg-drawer-backdrop';
+    shell.appendChild(backdrop);
+
+    var drawer = document.createElement('aside');
+    drawer.id = 'cvg-drawer';
+    drawer.className = 'cvg-drawer';
+    drawer.setAttribute('aria-label', 'Configurações de Controle e Tela');
+    drawer.style.setProperty('--cvg-accent', profile.accent);
+
+    var extraHtml = '';
+    if (extraActions.length > 0) {
+      extraHtml =
+        '<div class="cvg-drawer-section">' +
+          '<div class="cvg-drawer-section-title">Opções do Console</div>' +
+          '<div id="cvg-extra-actions" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>';
+    }
+
+    var leftSwitchHtml = '';
+    if (profile.leftType === 'switchable') {
+      leftSwitchHtml =
+        '<div class="cvg-row">' +
+          '<span>Controle Esquerdo<small>Alterne entre Stick e Setas</small></span>' +
+          '<div class="cvg-seg" id="cvg-seg-leftmode">' +
+            '<button type="button" data-val="analog">Stick</button>' +
+            '<button type="button" data-val="dpad">D-Pad</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    drawer.innerHTML =
+      '<div class="cvg-drawer-head">' +
+        '<div class="cvg-drawer-title">' +
+          '<span class="cvg-drawer-badge">' + escapeHtml(profile.brand) + '</span>' +
+          '<span class="cvg-drawer-gamename">' + escapeHtml(gameTitle) + '</span>' +
+        '</div>' +
+        '<button type="button" class="cvg-drawer-close" id="cvg-close-drawer" aria-label="Fechar barra lateral">✕</button>' +
+      '</div>' +
+
+      '<button type="button" class="cvg-drawer-fs-btn" id="cvg-drawer-fs">⛶ Entrar em Tela Cheia</button>' +
+
+      '<div class="cvg-drawer-section">' +
+        '<div class="cvg-drawer-section-title">Controle na Tela (Multi-Touch)</div>' +
+        '<label class="cvg-row">' +
+          '<span>Mostrar controle virtual<small>Desative se usar controle Bluetooth</small></span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-show"><span class="cvg-switch-track"></span></span>' +
+        '</label>' +
+        leftSwitchHtml +
+        '<div class="cvg-row">' +
+          '<span>Tamanho dos botões</span>' +
+          '<div class="cvg-seg" id="cvg-seg-size">' +
+            '<button type="button" data-val="compact">P</button>' +
+            '<button type="button" data-val="normal">M</button>' +
+            '<button type="button" data-val="large">G</button>' +
+          '</div>' +
+        '</div>' +
+        '<label class="cvg-row">' +
+          '<span>Slide com 1 polegar<small>Aperta 2 botões ao deslizar entre eles</small></span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-slide"><span class="cvg-switch-track"></span></span>' +
+        '</label>' +
+        '<div class="cvg-row" style="flex-direction:column;align-items:stretch;gap:6px;">' +
+          '<div style="display:flex;justify-content:space-between;"><span>Opacidade (celular deitado)</span><span id="cvg-opacity-val">82%</span></div>' +
+          '<input type="range" class="cvg-range" id="cvg-opt-opacity" min="30" max="95" step="1">' +
+        '</div>' +
+        '<label class="cvg-row">' +
+          '<span>Vibração ao tocar</span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-haptics"><span class="cvg-switch-track"></span></span>' +
+        '</label>' +
+      '</div>' +
+
+      '<div class="cvg-drawer-section">' +
+        '<div class="cvg-drawer-section-title">Tela &amp; Orientação</div>' +
+        '<label class="cvg-row">' +
+          '<span>Girar para horizontal<small>Tenta travar em paisagem na tela cheia</small></span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-autoland"><span class="cvg-switch-track"></span></span>' +
+        '</label>' +
+        '<label class="cvg-row">' +
+          '<span>Manter tela acesa</span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-wakelock"><span class="cvg-switch-track"></span></span>' +
+        '</label>' +
+      '</div>' +
+
+      extraHtml;
+
+    shell.appendChild(drawer);
+
+    if (extraActions.length > 0) {
+      var extraContainer = document.getElementById('cvg-extra-actions');
+      extraActions.forEach(function (act) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cvg-extra-btn';
+        if (act.id) b.id = act.id;
+        b.textContent = typeof act.getLabel === 'function' ? act.getLabel() : act.label;
+        b.addEventListener('click', function () {
+          if (typeof act.onClick === 'function') act.onClick(b);
+          if (typeof act.getLabel === 'function') b.textContent = act.getLabel();
+        });
+        extraContainer.appendChild(b);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    // =========================================================================
+    // Construção do Deck Visual
+    // =========================================================================
+    function createButtonElement(btnCfg, extraClass) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cvg-btn ' + (extraClass || '') + ' ' + (btnCfg.cls || '') + ' ' + (btnCfg.extraCls || '');
+      btn.setAttribute('data-ejs-id', String(btnCfg.id));
+      btn.setAttribute('aria-label', btnCfg.label);
+      var span = document.createElement('span');
+      span.textContent = btnCfg.label;
+      btn.appendChild(span);
+      input.registerButtonEl(btnCfg.id, btn);
+      return btn;
+    }
+
+    function getLeftMode() {
+      if (profile.leftType !== 'switchable') return profile.leftType;
+      return (prefs.leftModeByConsole && prefs.leftModeByConsole[consoleId]) || profile.defaultLeft || 'dpad';
+    }
+
+    // Controle de toque por ID
+    var touchHandlers = new Map(); // touchId -> { move(touch), end(touch) }
+    var mouseHandler = null;
+
+    function bindSingleButton(btn, ejsId) {
+      var activeTouchIds = new Set();
+
+      function sync(sourcePrefix, touchId, isDown) {
+        var key = sourcePrefix + ':' + touchId;
+        var newly = input.setSourceButtons(key, isDown ? [ejsId] : []);
+        if (newly) vibrateTap(prefs);
+      }
+
+      btn.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          activeTouchIds.add(t.identifier);
+          sync('btn-' + ejsId, t.identifier, true);
+          (function (tid) {
+            touchHandlers.set(tid, {
+              move: function () {},
+              end: function () {
+                activeTouchIds.delete(tid);
+                sync('btn-' + ejsId, tid, false);
+              }
+            });
+          })(t.identifier);
+        }
+      }, { passive: false });
+
+      btn.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        sync('mouse-btn-' + ejsId, 'm', true);
+        mouseHandler = {
+          move: function () {},
+          end: function () { sync('mouse-btn-' + ejsId, 'm', false); }
+        };
+      });
+    }
+
+    function bindDPad(dpadEl) {
+      var armUp = dpadEl.querySelector('.cvg-dpad-arm.up');
+      var armDown = dpadEl.querySelector('.cvg-dpad-arm.down');
+      var armLeft = dpadEl.querySelector('.cvg-dpad-arm.left');
+      var armRight = dpadEl.querySelector('.cvg-dpad-arm.right');
+
+      function updateVisualArms() {
+        var active = input.getActiveDigitalIds();
+        if (armUp) armUp.classList.toggle('active', active.has(4));
+        if (armDown) armDown.classList.toggle('active', active.has(5));
+        if (armLeft) armLeft.classList.toggle('active', active.has(6));
+        if (armRight) armRight.classList.toggle('active', active.has(7));
+      }
+
+      function evalDPad(clientX, clientY) {
+        var rect = dpadEl.getBoundingClientRect();
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top + rect.height / 2;
+        var dx = clientX - cx;
+        var dy = clientY - cy;
+        var r = Math.min(rect.width, rect.height) / 2;
+        var dist = Math.hypot(dx, dy);
+        if (dist < r * 0.18) return [];
+
+        var angle = Math.atan2(dy, dx) * (180 / Math.PI); // -180..180, 0=right
+        var sector = Math.round(angle / 45);
+        if (sector < 0) sector += 8; // 0=R, 1=DR, 2=D, 3=DL, 4=L, 5=UL, 6=U, 7=UR
+
+        var ids = [];
+        if (sector === 0 || sector === 1 || sector === 7) ids.push(7); // RIGHT
+        if (sector === 1 || sector === 2 || sector === 3) ids.push(5); // DOWN
+        if (sector === 3 || sector === 4 || sector === 5) ids.push(6); // LEFT
+        if (sector === 5 || sector === 6 || sector === 7) ids.push(4); // UP
+        return ids;
+      }
+
+      dpadEl.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          var key = 'dpad:' + t.identifier;
+          if (input.setSourceButtons(key, evalDPad(t.clientX, t.clientY))) vibrateTap(prefs);
+          updateVisualArms();
+          (function (tid, k) {
+            touchHandlers.set(tid, {
+              move: function (mt) {
+                input.setSourceButtons(k, evalDPad(mt.clientX, mt.clientY));
+                updateVisualArms();
+              },
+              end: function () {
+                input.setSourceButtons(k, []);
+                updateVisualArms();
+              }
+            });
+          })(t.identifier, key);
+        }
+      }, { passive: false });
+
+      dpadEl.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        var key = 'dpad:mouse';
+        input.setSourceButtons(key, evalDPad(e.clientX, e.clientY));
+        updateVisualArms();
+        mouseHandler = {
+          move: function (me) {
+            input.setSourceButtons(key, evalDPad(me.clientX, me.clientY));
+            updateVisualArms();
+          },
+          end: function () {
+            input.setSourceButtons(key, []);
+            updateVisualArms();
+          }
+        };
+      });
+    }
+
+    function bindAnalogStick(stickEl, knobEl) {
+      function evalStick(clientX, clientY) {
+        var rect = stickEl.getBoundingClientRect();
+        var cx = rect.left + rect.width / 2;
+        var cy = rect.top + rect.height / 2;
+        var maxR = Math.min(rect.width, rect.height) * 0.34;
+        var dx = clientX - cx;
+        var dy = clientY - cy;
+        var dist = Math.hypot(dx, dy);
+
+        var clampedX = dx;
+        var clampedY = dy;
+        if (dist > maxR && dist > 0) {
+          clampedX = (dx / dist) * maxR;
+          clampedY = (dy / dist) * maxR;
+        }
+        knobEl.style.transform = 'translate3d(' + clampedX.toFixed(1) + 'px, ' + clampedY.toFixed(1) + 'px, 0)';
+
+        var normX = maxR > 0 ? clampedX / maxR : 0;
+        var normY = maxR > 0 ? clampedY / maxR : 0;
+        var mag = Math.hypot(normX, normY);
+        var dead = 0.12;
+        if (mag < dead) {
+          return { 16: 0, 17: 0, 18: 0, 19: 0 };
+        }
+        var scaled = Math.min(1, (mag - dead) / (1 - dead)) / mag;
+        var sx = normX * scaled;
+        var sy = normY * scaled;
+        return {
+          16: sx > 0 ? Math.round(sx * 32767) : 0,  // RIGHT
+          17: sx < 0 ? Math.round(-sx * 32767) : 0, // LEFT
+          18: sy > 0 ? Math.round(sy * 32767) : 0,  // DOWN
+          19: sy < 0 ? Math.round(-sy * 32767) : 0  // UP
+        };
+      }
+
+      function resetStick(key) {
+        stickEl.classList.remove('is-active');
+        knobEl.style.transform = 'translate3d(0px, 0px, 0)';
+        input.setAnalogSource(key, null);
+      }
+
+      stickEl.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        stickEl.classList.add('is-active');
+        vibrateTap(prefs);
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          var key = 'stick:' + t.identifier;
+          input.setAnalogSource(key, evalStick(t.clientX, t.clientY));
+          (function (tid, k) {
+            touchHandlers.set(tid, {
+              move: function (mt) { input.setAnalogSource(k, evalStick(mt.clientX, mt.clientY)); },
+              end: function () { resetStick(k); }
+            });
+          })(t.identifier, key);
+        }
+      }, { passive: false });
+
+      stickEl.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        stickEl.classList.add('is-active');
+        var key = 'stick:mouse';
+        input.setAnalogSource(key, evalStick(e.clientX, e.clientY));
+        mouseHandler = {
+          move: function (me) { input.setAnalogSource(key, evalStick(me.clientX, me.clientY)); },
+          end: function () { resetStick(key); }
+        };
+      });
+    }
+
+    function bindFaceCluster(clusterEl, buttonsCfg) {
+      function measureButtons() {
+        var items = [];
+        var children = clusterEl.querySelectorAll('[data-ejs-id]');
+        for (var i = 0; i < children.length; i++) {
+          var el = children[i];
+          var rect = el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) continue;
+          items.push({
+            id: Number(el.getAttribute('data-ejs-id')),
+            cx: rect.left + rect.width / 2,
+            cy: rect.top + rect.height / 2,
+            r: Math.max(rect.width, rect.height) / 2
+          });
+        }
+        return items;
+      }
+
+      function resolveClusterHits(clientX, clientY) {
+        var items = measureButtons();
+        if (items.length === 0) return [];
+
+        // Calcula distância ao centro de cada botão
+        var scored = items.map(function (it) {
+          var d = Math.hypot(clientX - it.cx, clientY - it.cy);
+          return { item: it, d: d, norm: d / it.r };
+        });
+        scored.sort(function (a, b) { return a.norm - b.norm; });
+
+        var hits = [];
+        for (var i = 0; i < scored.length; i++) {
+          if (scored[i].norm <= 1.06) {
+            hits.push(scored[i].item.id);
+          }
+        }
+
+        // Slide / Ponte entre dois botões adjacentes com 1 polegar
+        if (prefs.slideCombo && scored.length >= 2 && hits.length < 2) {
+          var a = scored[0];
+          var b = scored[1];
+          var centerDist = Math.hypot(a.item.cx - b.item.cx, a.item.cy - b.item.cy);
+          var maxNeighborDist = (a.item.r + b.item.r) * 1.65;
+
+          if (centerDist > 0 && centerDist <= maxNeighborDist) {
+            // Verifica se o toque está na zona de ponte entre A e B
+            var vx = b.item.cx - a.item.cx;
+            var vy = b.item.cy - a.item.cy;
+            var len2 = vx * vx + vy * vy;
+            var tProj = ((clientX - a.item.cx) * vx + (clientY - a.item.cy) * vy) / len2;
+            var px = a.item.cx + Math.max(0, Math.min(1, tProj)) * vx;
+            var py = a.item.cy + Math.max(0, Math.min(1, tProj)) * vy;
+            var perpDist = Math.hypot(clientX - px, clientY - py);
+            var minR = Math.min(a.item.r, b.item.r);
+
+            var inBridge = tProj >= 0.22 && tProj <= 0.78 && perpDist <= minR * 0.95;
+            var straddlingEdge = a.norm <= 1.15 && b.norm <= 1.24;
+
+            if (inBridge || straddlingEdge) {
+              if (hits.indexOf(a.item.id) === -1) hits.push(a.item.id);
+              if (hits.indexOf(b.item.id) === -1) hits.push(b.item.id);
+            }
+          }
+        }
+
+        return hits;
+      }
+
+      clusterEl.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        for (var i = 0; i < e.changedTouches.length; i++) {
+          var t = e.changedTouches[i];
+          var key = 'cluster:' + t.identifier;
+          var hits = resolveClusterHits(t.clientX, t.clientY);
+          if (input.setSourceButtons(key, hits)) vibrateTap(prefs);
+          (function (tid, k) {
+            touchHandlers.set(tid, {
+              move: function (mt) {
+                var moveHits = resolveClusterHits(mt.clientX, mt.clientY);
+                if (input.setSourceButtons(k, moveHits)) vibrateTap(prefs);
+              },
+              end: function () {
+                input.setSourceButtons(k, []);
+              }
+            });
+          })(t.identifier, key);
+        }
+      }, { passive: false });
+
+      clusterEl.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        var key = 'cluster:mouse';
+        input.setSourceButtons(key, resolveClusterHits(e.clientX, e.clientY));
+        mouseHandler = {
+          move: function (me) { input.setSourceButtons(key, resolveClusterHits(me.clientX, me.clientY)); },
+          end: function () { input.setSourceButtons(key, []); }
+        };
+      });
+    }
+
+    // Listeners globais de movimento/soltura de toque para garantir zero botão preso mesmo arrastando fora da área
+    function onGlobalTouchMove(e) {
+      var handled = false;
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        var h = touchHandlers.get(t.identifier);
+        if (h) {
+          handled = true;
+          h.move(t);
+        }
+      }
+      if (handled) e.preventDefault();
+    }
+
+    function onGlobalTouchEnd(e) {
+      var handled = false;
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        var h = touchHandlers.get(t.identifier);
+        if (h) {
+          handled = true;
+          h.end(t);
+          touchHandlers.delete(t.identifier);
+        }
+      }
+      if (handled) e.preventDefault();
+    }
+
+    function onGlobalMouseMove(e) {
+      if (mouseHandler) mouseHandler.move(e);
+    }
+
+    function onGlobalMouseUp(e) {
+      if (mouseHandler) {
+        mouseHandler.end(e);
+        mouseHandler = null;
+      }
+    }
+
+    document.addEventListener('touchmove', onGlobalTouchMove, { passive: false });
+    document.addEventListener('touchend', onGlobalTouchEnd, { passive: false });
+    document.addEventListener('touchcancel', onGlobalTouchEnd, { passive: false });
+    document.addEventListener('mousemove', onGlobalMouseMove);
+    document.addEventListener('mouseup', onGlobalMouseUp);
+
+    function renderDeck() {
+      input.releaseAll();
+      deck.innerHTML = '';
+
+      // 1. Ombros
+      var hasShoulders = profile.shouldersLeft.length > 0 || profile.shouldersRight.length > 0;
+      if (hasShoulders) {
+        var shoulders = document.createElement('div');
+        shoulders.className = 'cvg-shoulders';
+
+        var gLeft = document.createElement('div');
+        gLeft.className = 'cvg-shoulder-group';
+        profile.shouldersLeft.forEach(function (cfg) {
+          var b = createButtonElement(cfg, 'cvg-btn-shoulder');
+          bindSingleButton(b, cfg.id);
+          gLeft.appendChild(b);
+        });
+
+        var brand = document.createElement('div');
+        brand.className = 'cvg-console-brand';
+        brand.textContent = profile.brand;
+
+        var gRight = document.createElement('div');
+        gRight.className = 'cvg-shoulder-group';
+        profile.shouldersRight.forEach(function (cfg) {
+          var b = createButtonElement(cfg, 'cvg-btn-shoulder');
+          bindSingleButton(b, cfg.id);
+          gRight.appendChild(b);
+        });
+
+        shoulders.appendChild(gLeft);
+        shoulders.appendChild(brand);
+        shoulders.appendChild(gRight);
+        deck.appendChild(shoulders);
+      }
+
+      // 2. Linha principal: Controle Esquerdo + Cluster Direito
+      var mainRow = document.createElement('div');
+      mainRow.className = 'cvg-main-row';
+
+      var zoneLeft = document.createElement('div');
+      zoneLeft.className = 'cvg-zone-left';
+
+      var leftWrap = document.createElement('div');
+      leftWrap.className = 'cvg-left-wrap';
+
+      var leftMode = getLeftMode();
+      if (leftMode === 'analog') {
+        var stick = document.createElement('div');
+        stick.className = 'cvg-stick';
+        stick.innerHTML = '<div class="cvg-stick-gate"></div><div class="cvg-stick-knob"></div>';
+        var knob = stick.querySelector('.cvg-stick-knob');
+        bindAnalogStick(stick, knob);
+        leftWrap.appendChild(stick);
+      } else {
+        var dpad = document.createElement('div');
+        dpad.className = 'cvg-dpad';
+        dpad.innerHTML =
+          '<div class="cvg-dpad-cross-v"></div>' +
+          '<div class="cvg-dpad-cross-h"></div>' +
+          '<div class="cvg-dpad-center"></div>' +
+          '<div class="cvg-dpad-arm up">▲</div>' +
+          '<div class="cvg-dpad-arm down">▼</div>' +
+          '<div class="cvg-dpad-arm left">◀</div>' +
+          '<div class="cvg-dpad-arm right">▶</div>';
+        bindDPad(dpad);
+        leftWrap.appendChild(dpad);
+      }
+
+      if (profile.leftType === 'switchable') {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cvg-mode-chip';
+        chip.textContent = leftMode === 'analog' ? '🕹️ Stick ⇄ D-Pad' : '✚ D-Pad ⇄ Stick';
+        chip.addEventListener('click', function () {
+          var next = getLeftMode() === 'analog' ? 'dpad' : 'analog';
+          prefs.leftModeByConsole[consoleId] = next;
+          savePrefs(prefs);
+          renderDeck();
+          syncPrefsUI();
+        });
+        leftWrap.appendChild(chip);
+      }
+
+      zoneLeft.appendChild(leftWrap);
+
+      var zoneRight = document.createElement('div');
+      zoneRight.className = 'cvg-zone-right';
+      var cluster = document.createElement('div');
+      cluster.className = 'cvg-face-cluster cvg-cluster-' + profile.cluster.type;
+      profile.cluster.buttons.forEach(function (cfg) {
+        var b = createButtonElement(cfg, 'cvg-btn-face');
+        cluster.appendChild(b);
+      });
+      bindFaceCluster(cluster, profile.cluster.buttons);
+      zoneRight.appendChild(cluster);
+
+      mainRow.appendChild(zoneLeft);
+      mainRow.appendChild(zoneRight);
+      deck.appendChild(mainRow);
+
+      // 3. Sistema (SELECT / COIN / MODE / START)
+      if (profile.system && profile.system.length > 0) {
+        var sysRow = document.createElement('div');
+        sysRow.className = 'cvg-system-row';
+        profile.system.forEach(function (cfg) {
+          var b = createButtonElement(cfg, 'cvg-btn-sys');
+          bindSingleButton(b, cfg.id);
+          sysRow.appendChild(b);
+        });
+        deck.appendChild(sysRow);
+      }
+    }
+
+    // =========================================================================
+    // Sincronização de Preferências, Wake Lock e Tela Cheia
+    // =========================================================================
+    function applyPrefsToDOM() {
+      var scale = SIZE_SCALE[prefs.size] || 1.0;
+      document.documentElement.style.setProperty('--cvg-scale', String(scale));
+      document.documentElement.style.setProperty('--cvg-opacity', String(prefs.opacity));
+
+      deckEnabled = prefs.showTouch === null ? touchActiveDefault : !!prefs.showTouch;
+      document.body.classList.toggle('cvg-active', deckEnabled);
+      if (deckEnabled) {
+        window.EJS_VirtualGamepadSettings = [];
+      } else {
+        input.releaseAll();
+      }
+    }
+
+    function syncPrefsUI() {
+      var showInput = document.getElementById('cvg-opt-show');
+      var slideInput = document.getElementById('cvg-opt-slide');
+      var hapticsInput = document.getElementById('cvg-opt-haptics');
+      var opacityInput = document.getElementById('cvg-opt-opacity');
+      var opacityVal = document.getElementById('cvg-opacity-val');
+      var autolandInput = document.getElementById('cvg-opt-autoland');
+      var wakeInput = document.getElementById('cvg-opt-wakelock');
+
+      if (showInput) showInput.checked = deckEnabled;
+      if (slideInput) slideInput.checked = !!prefs.slideCombo;
+      if (hapticsInput) hapticsInput.checked = !!prefs.haptics;
+      if (opacityInput) opacityInput.value = String(Math.round(prefs.opacity * 100));
+      if (opacityVal) opacityVal.textContent = Math.round(prefs.opacity * 100) + '%';
+      if (autolandInput) autolandInput.checked = !!prefs.autoLandscapeFs;
+      if (wakeInput) wakeInput.checked = !!prefs.wakeLock;
+
+      document.querySelectorAll('#cvg-seg-size button').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-val') === prefs.size);
+      });
+      var lm = getLeftMode();
+      document.querySelectorAll('#cvg-seg-leftmode button').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-val') === lm);
+      });
+    }
+
+    async function requestWakeLockIfNeeded() {
+      if (!prefs.wakeLock || document.visibilityState !== 'visible') {
+        releaseWakeLock();
+        return;
+      }
+      if ('wakeLock' in navigator && !wakeLockSentinel) {
+        try {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', function () {
+            wakeLockSentinel = null;
+          });
+        } catch (_) {}
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLockSentinel) {
+        try { wakeLockSentinel.release(); } catch (_) {}
+        wakeLockSentinel = null;
+      }
+    }
+
+    function isNativeFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function isAnyFullscreen() {
+      return isNativeFullscreen() || parentPseudoFs;
+    }
+
+    function updateFullscreenButtons() {
+      var active = isAnyFullscreen();
+      var hudText = document.getElementById('cvg-hud-fs-text');
+      var drawerFsBtn = document.getElementById('cvg-drawer-fs');
+      if (hudText) hudText.textContent = active ? 'Sair' : 'Tela Cheia';
+      if (drawerFsBtn) {
+        drawerFsBtn.textContent = active ? '✕ Sair da Tela Cheia' : '⛶ Entrar em Tela Cheia';
+        drawerFsBtn.classList.toggle('is-active', active);
+      }
+    }
+
+    async function toggleFullscreen() {
+      if (isNativeFullscreen()) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_) {}
+        try {
+          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        } catch (_) {}
+        updateFullscreenButtons();
+        return;
+      }
+
+      if (parentPseudoFs && window.self !== window.top) {
+        try {
+          window.parent.postMessage({ type: 'continue:toggle-fullscreen', active: false }, '*');
+        } catch (_) {}
+        return;
+      }
+
+      var target = document.documentElement;
+      var enteredNative = false;
+      try {
+        if (target.requestFullscreen) {
+          await target.requestFullscreen({ navigationUI: 'hide' });
+          enteredNative = true;
+        } else if (target.webkitRequestFullscreen) {
+          target.webkitRequestFullscreen();
+          enteredNative = true;
+        }
+      } catch (_) {
+        enteredNative = false;
+      }
+
+      if (enteredNative) {
+        if (prefs.autoLandscapeFs && screen.orientation && typeof screen.orientation.lock === 'function') {
+          try { await screen.orientation.lock('landscape'); } catch (_) {}
+        }
+        updateFullscreenButtons();
+        return;
+      }
+
+      // Fallback para iOS Safari / iframes sem Fullscreen API
+      if (window.self !== window.top) {
+        try {
+          window.parent.postMessage({ type: 'continue:toggle-fullscreen' }, '*');
+        } catch (_) {}
+      }
+    }
+
+    function openDrawer() {
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+      syncPrefsUI();
+      updateFullscreenButtons();
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+
+    // Bind HUD & Drawer events
+    document.getElementById('cvg-open-drawer').addEventListener('click', openDrawer);
+    document.getElementById('cvg-close-drawer').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    document.getElementById('cvg-hud-fs').addEventListener('click', toggleFullscreen);
+    document.getElementById('cvg-drawer-fs').addEventListener('click', function () {
+      closeDrawer();
+      toggleFullscreen();
+    });
+
+    document.getElementById('cvg-opt-show').addEventListener('change', function (e) {
+      prefs.showTouch = !!e.target.checked;
+      savePrefs(prefs);
+      applyPrefsToDOM();
+      renderDeck();
+    });
+
+    document.getElementById('cvg-opt-slide').addEventListener('change', function (e) {
+      prefs.slideCombo = !!e.target.checked;
+      savePrefs(prefs);
+    });
+
+    document.getElementById('cvg-opt-haptics').addEventListener('change', function (e) {
+      prefs.haptics = !!e.target.checked;
+      savePrefs(prefs);
+      if (prefs.haptics) vibrateTap(prefs);
+    });
+
+    document.getElementById('cvg-opt-opacity').addEventListener('input', function (e) {
+      prefs.opacity = Math.max(0.3, Math.min(0.95, Number(e.target.value) / 100));
+      savePrefs(prefs);
+      applyPrefsToDOM();
+      syncPrefsUI();
+    });
+
+    document.getElementById('cvg-opt-autoland').addEventListener('change', function (e) {
+      prefs.autoLandscapeFs = !!e.target.checked;
+      savePrefs(prefs);
+    });
+
+    document.getElementById('cvg-opt-wakelock').addEventListener('change', function (e) {
+      prefs.wakeLock = !!e.target.checked;
+      savePrefs(prefs);
+      requestWakeLockIfNeeded();
+    });
+
+    document.querySelectorAll('#cvg-seg-size button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        prefs.size = b.getAttribute('data-val') || 'normal';
+        savePrefs(prefs);
+        applyPrefsToDOM();
+        syncPrefsUI();
+      });
+    });
+
+    document.querySelectorAll('#cvg-seg-leftmode button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        prefs.leftModeByConsole[consoleId] = b.getAttribute('data-val') || 'dpad';
+        savePrefs(prefs);
+        renderDeck();
+        syncPrefsUI();
+      });
+    });
+
+    // Listeners de sistema
+    document.addEventListener('fullscreenchange', updateFullscreenButtons);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
+
+    window.addEventListener('message', function (e) {
+      if (e && e.data && e.data.type === 'continue:fullscreen-state') {
+        parentPseudoFs = !!e.data.active;
+        updateFullscreenButtons();
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        input.releaseAll();
+        releaseWakeLock();
+      } else {
+        requestWakeLockIfNeeded();
+      }
+    });
+    window.addEventListener('blur', function () { input.releaseAll(); });
+    window.addEventListener('pagehide', function () { input.releaseAll(); releaseWakeLock(); });
+
+    // Inicializa estado
+    applyPrefsToDOM();
+    renderDeck();
+    syncPrefsUI();
+    updateFullscreenButtons();
+    requestWakeLockIfNeeded();
+
+    instance = {
+      input: input,
+      toggleFullscreen: toggleFullscreen,
+      openDrawer: openDrawer,
+      closeDrawer: closeDrawer,
+      releaseAll: input.releaseAll,
+      renderDeck: renderDeck,
+      getPrefs: function () { return prefs; }
+    };
+    return instance;
+  }
+
+  window.ContinueVirtualGamepad = {
+    prepareEJS: prepareEJS,
+    init: init,
+    getInstance: function () { return instance; },
+    CONSOLE_PROFILES: CONSOLE_PROFILES
+  };
+})();

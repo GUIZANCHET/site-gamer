@@ -1,0 +1,953 @@
+/* ============================================================================
+ * Continue? Virtual Gamepad & Unified HUD / Drawer (Multi-Touch Real)
+ * ============================================================================ */
+
+:root {
+  --cvg-scale: 1;
+  --cvg-opacity: 0.82;
+  --cvg-accent: #00e5ff;
+  --cvg-accent-glow: rgba(0, 229, 255, 0.35);
+  --cvg-chassis: linear-gradient(180deg, #161a24 0%, #0e1118 100%);
+  --cvg-btn-bg: linear-gradient(145deg, #2b3245 0%, #181c28 100%);
+  --cvg-btn-border: rgba(255, 255, 255, 0.16);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #080a0f;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#player-shell,
+#player-shell *,
+#player-shell *::before,
+#player-shell *::after {
+  box-sizing: border-box;
+}
+
+#player-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100%;
+  overflow: hidden;
+  background: #080a0f;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#player-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+#player-stage #game {
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  touch-action: none;
+}
+
+/* Oculta gamepad virtual nativo do EmulatorJS quando o controle Continue esta ativo */
+body.cvg-active .ejs_virtualGamepad_parent,
+body.cvg-active .ejs_virtualGamepad_left,
+body.cvg-active .ejs_virtualGamepad_right,
+body.cvg-active .ejs_virtualGamepad_top,
+body.cvg-active .ejs_virtualGamepad_bottom {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+/* ============================================================================
+ * HUD Flutuante no Canto Superior Esquerdo (nunca colide com menu ≡ direito)
+ * ============================================================================ */
+.cvg-hud {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.cvg-hud-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 18, 28, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f1f5f9;
+  font: 700 12px/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  touch-action: manipulation;
+}
+
+.cvg-hud-pill:active {
+  transform: scale(0.95);
+}
+
+.cvg-hud-pill.is-primary {
+  border-color: rgba(0, 229, 255, 0.45);
+  color: #e0faff;
+}
+
+.cvg-hud-pill svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .cvg-hud-pill .cvg-hud-label-hide-xs {
+    display: none;
+  }
+}
+
+/* ============================================================================
+ * Barra Lateral (Drawer) — Desliza da Esquerda
+ * ============================================================================ */
+.cvg-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9590;
+  background: rgba(3, 5, 10, 0.65);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.cvg-drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cvg-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 9600;
+  width: min(320px, 86vw);
+  padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, #121724 0%, #0b0e16 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.75);
+  color: #e2e8f0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  transform: translateX(-106%);
+  transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.25, 1);
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.cvg-drawer.open {
+  transform: translateX(0);
+}
+
+.cvg-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cvg-drawer-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cvg-drawer-badge {
+  font: 800 10px/1 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cvg-accent);
+}
+
+.cvg-drawer-gamename {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cvg-drawer-close {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cvg-drawer-fs-btn {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(0, 128, 255, 0.16));
+  color: #ffffff;
+  font: 800 13px/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.16);
+}
+
+.cvg-drawer-fs-btn.is-active {
+  border-color: rgba(255, 82, 82, 0.55);
+  background: linear-gradient(135deg, rgba(255, 42, 75, 0.25), rgba(180, 20, 45, 0.2));
+}
+
+.cvg-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cvg-drawer-section-title {
+  font: 800 10px/1 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.cvg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.cvg-row small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.cvg-seg {
+  display: inline-flex;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.cvg-seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font: 700 11px/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  padding: 6px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.cvg-seg button.active {
+  background: var(--cvg-accent);
+  color: #080a0f;
+}
+
+.cvg-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.cvg-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.cvg-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.18s ease;
+  cursor: pointer;
+}
+
+.cvg-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.18s ease;
+}
+
+.cvg-switch input:checked + .cvg-switch-track {
+  background: var(--cvg-accent);
+}
+
+.cvg-switch input:checked + .cvg-switch-track::after {
+  transform: translateX(18px);
+  background: #080a0f;
+}
+
+.cvg-range {
+  width: 100%;
+  accent-color: var(--cvg-accent);
+  cursor: pointer;
+}
+
+.cvg-extra-btn {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f1f5f9;
+  font: 600 12px/1.2 'Plus Jakarta Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* ============================================================================
+ * Deck do Controle Virtual — Modo Retrato (Estilo Portátil 2 Zonas)
+ * ============================================================================ */
+.cvg-deck {
+  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body.cvg-active .cvg-deck {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 9100;
+  width: 100%;
+  min-height: 255px;
+  max-height: 54dvh;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--cvg-chassis);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 -10px 28px rgba(0, 0, 0, 0.7);
+  gap: 8px;
+}
+
+/* Textura sutil de chassi */
+body.cvg-active .cvg-deck::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 10px 10px;
+  opacity: 0.55;
+}
+
+/* Barra superior de ombros (L / Z / R / L1 / L2 / R1 / R2) */
+.cvg-shoulders {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+}
+
+.cvg-shoulder-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cvg-console-brand {
+  font: 800 10px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.36);
+  text-align: center;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Corpo principal (Esquerda: D-Pad / Stick | Direita: Face Buttons) */
+.cvg-main-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 158px;
+}
+
+.cvg-zone-left,
+.cvg-zone-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.cvg-zone-left {
+  flex: 0 0 auto;
+}
+
+.cvg-zone-right {
+  flex: 0 0 auto;
+}
+
+/* Barra inferior de sistema (SELECT / COIN / MODE / START) */
+.cvg-system-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-top: 2px;
+}
+
+/* ============================================================================
+ * Botões Base (Com Multi-Touch Real e Feedback Instantâneo)
+ * ============================================================================ */
+.cvg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--cvg-btn-border);
+  background: var(--cvg-btn-bg);
+  color: #f8fafc;
+  font: 800 calc(15px * var(--cvg-scale)) / 1 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 5px 12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.5);
+  touch-action: none;
+  cursor: pointer;
+  transition: transform 0.05s ease, filter 0.05s ease, box-shadow 0.05s ease;
+  padding: 0;
+  margin: 0;
+}
+
+.cvg-btn span {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.cvg-btn.is-pressed {
+  transform: translateY(2px) scale(0.95);
+  filter: brightness(1.22);
+  box-shadow:
+    0 0 16px var(--cvg-btn-glow, var(--cvg-accent-glow)),
+    inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* Botões de Ombro */
+.cvg-btn-shoulder {
+  height: calc(34px * var(--cvg-scale));
+  min-width: calc(56px * var(--cvg-scale));
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: calc(12px * var(--cvg-scale));
+  font-family: 'JetBrains Mono', monospace;
+  background: linear-gradient(180deg, #272e3f 0%, #161a24 100%);
+}
+
+.cvg-btn-shoulder.is-z {
+  --cvg-btn-glow: rgba(255, 68, 88, 0.65);
+  border-color: rgba(255, 82, 102, 0.55);
+  color: #ffd5dc;
+  background: linear-gradient(180deg, #4b1a28 0%, #240c14 100%);
+}
+
+/* Botões Start / Select / Mode / Coin */
+.cvg-btn-sys {
+  height: calc(26px * var(--cvg-scale));
+  min-width: calc(64px * var(--cvg-scale));
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: calc(10px * var(--cvg-scale));
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+  background: linear-gradient(180deg, #242a38 0%, #151922 100%);
+}
+
+/* ============================================================================
+ * D-Pad Vetorial 8 Direções (Estilo Cruz Clássica Ergonômica)
+ * ============================================================================ */
+.cvg-dpad {
+  position: relative;
+  width: calc(136px * var(--cvg-scale));
+  height: calc(136px * var(--cvg-scale));
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.42) 72%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.65);
+  touch-action: none;
+}
+
+.cvg-dpad-cross-v,
+.cvg-dpad-cross-h {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(180deg, #2b3242 0%, #171b26 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+.cvg-dpad-cross-v {
+  width: 34%;
+  height: 84%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.cvg-dpad-cross-h {
+  width: 84%;
+  height: 34%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.cvg-dpad-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24%;
+  height: 24%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #141822 0%, #232938 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.cvg-dpad-arm {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: calc(11px * var(--cvg-scale));
+  pointer-events: none;
+  z-index: 3;
+  transition: color 0.05s ease, text-shadow 0.05s ease;
+}
+
+.cvg-dpad-arm.up { top: 8%; left: 50%; transform: translateX(-50%); }
+.cvg-dpad-arm.down { bottom: 8%; left: 50%; transform: translateX(-50%); }
+.cvg-dpad-arm.left { left: 8%; top: 50%; transform: translateY(-50%); }
+.cvg-dpad-arm.right { right: 8%; top: 50%; transform: translateY(-50%); }
+
+.cvg-dpad-arm.active {
+  color: var(--cvg-accent);
+  text-shadow: 0 0 10px var(--cvg-accent-glow);
+}
+
+/* ============================================================================
+ * Stick Analógico Virtual Suave
+ * ============================================================================ */
+.cvg-stick {
+  position: relative;
+  width: calc(134px * var(--cvg-scale));
+  height: calc(134px * var(--cvg-scale));
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #171d2c 0%, #0b0e15 74%);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.8), 0 4px 12px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+}
+
+.cvg-stick-gate {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.cvg-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  height: 44%;
+  margin-left: -22%;
+  margin-top: -22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #46526d 0%, #1f2535 65%, #121620 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75), inset 0 2px 3px rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cvg-stick.is-active .cvg-stick-knob {
+  border-color: var(--cvg-accent);
+  box-shadow: 0 0 16px var(--cvg-accent-glow), 0 6px 16px rgba(0, 0, 0, 0.75);
+}
+
+/* Alternador compacto Analogico / D-Pad no deck (quando suportado) */
+.cvg-left-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.cvg-mode-chip {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font: 700 10px/1 'JetBrains Mono', monospace;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ============================================================================
+ * Clusters de Face Buttons (Multi-Touch + Slide-Across)
+ * ============================================================================ */
+.cvg-face-cluster {
+  position: relative;
+  touch-action: none;
+}
+
+/* Diamante 4 botões (SNES, PS1, PSP) */
+.cvg-cluster-diamond {
+  width: calc(150px * var(--cvg-scale));
+  height: calc(146px * var(--cvg-scale));
+}
+
+.cvg-cluster-diamond .cvg-btn-face {
+  position: absolute;
+  width: calc(52px * var(--cvg-scale));
+  height: calc(52px * var(--cvg-scale));
+}
+
+.cvg-cluster-diamond .pos-n { top: 0; left: 50%; transform: translateX(-50%); }
+.cvg-cluster-diamond .pos-s { bottom: 0; left: 50%; transform: translateX(-50%); }
+.cvg-cluster-diamond .pos-w { left: 0; top: 50%; transform: translateY(-50%); }
+.cvg-cluster-diamond .pos-e { right: 0; top: 50%; transform: translateY(-50%); }
+
+.cvg-cluster-diamond .pos-n.is-pressed { transform: translateX(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-s.is-pressed { transform: translateX(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-w.is-pressed { transform: translateY(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-e.is-pressed { transform: translateY(-50%) translateY(2px) scale(0.95); }
+
+/* 2 botões inclinados (Game Boy, NES) */
+.cvg-cluster-duo {
+  width: calc(142px * var(--cvg-scale));
+  height: calc(114px * var(--cvg-scale));
+}
+
+.cvg-cluster-duo .cvg-btn-face {
+  position: absolute;
+  width: calc(60px * var(--cvg-scale));
+  height: calc(60px * var(--cvg-scale));
+  font-size: calc(17px * var(--cvg-scale));
+}
+
+.cvg-cluster-duo .pos-b { left: 4px; bottom: 8px; }
+.cvg-cluster-duo .pos-a { right: 4px; top: 8px; }
+
+/* N64: C-Buttons em diamante + B (verde) e A (azul) ergonômicos abaixo */
+.cvg-cluster-n64 {
+  width: calc(164px * var(--cvg-scale));
+  height: calc(162px * var(--cvg-scale));
+}
+
+.cvg-cluster-n64 .cvg-btn-c {
+  position: absolute;
+  width: calc(36px * var(--cvg-scale));
+  height: calc(36px * var(--cvg-scale));
+  font-size: calc(13px * var(--cvg-scale));
+  background: linear-gradient(145deg, #facc15 0%, #ca8a04 100%);
+  border-color: rgba(254, 240, 138, 0.55);
+  color: #1c1402;
+  --cvg-btn-glow: rgba(250, 204, 21, 0.65);
+}
+
+.cvg-cluster-n64 .pos-cu { top: 0; right: calc(40px * var(--cvg-scale)); }
+.cvg-cluster-n64 .pos-cd { top: calc(56px * var(--cvg-scale)); right: calc(40px * var(--cvg-scale)); }
+.cvg-cluster-n64 .pos-cl { top: calc(28px * var(--cvg-scale)); right: calc(74px * var(--cvg-scale)); }
+.cvg-cluster-n64 .pos-cr { top: calc(28px * var(--cvg-scale)); right: calc(6px * var(--cvg-scale)); }
+
+.cvg-cluster-n64 .cvg-btn-b {
+  position: absolute;
+  left: 4px;
+  bottom: calc(24px * var(--cvg-scale));
+  width: calc(54px * var(--cvg-scale));
+  height: calc(54px * var(--cvg-scale));
+  font-size: calc(17px * var(--cvg-scale));
+}
+
+.cvg-cluster-n64 .cvg-btn-a {
+  position: absolute;
+  right: calc(44px * var(--cvg-scale));
+  bottom: 0;
+  width: calc(56px * var(--cvg-scale));
+  height: calc(56px * var(--cvg-scale));
+  font-size: calc(18px * var(--cvg-scale));
+}
+
+/* Neo Geo: 4 botões em arco estilo arcade */
+.cvg-cluster-neogeo {
+  width: calc(174px * var(--cvg-scale));
+  height: calc(134px * var(--cvg-scale));
+}
+
+.cvg-cluster-neogeo .cvg-btn-face {
+  position: absolute;
+  width: calc(48px * var(--cvg-scale));
+  height: calc(48px * var(--cvg-scale));
+}
+
+.cvg-cluster-neogeo .pos-a { left: 0; bottom: calc(12px * var(--cvg-scale)); }
+.cvg-cluster-neogeo .pos-b { left: calc(40px * var(--cvg-scale)); top: calc(28px * var(--cvg-scale)); }
+.cvg-cluster-neogeo .pos-c { left: calc(84px * var(--cvg-scale)); top: calc(10px * var(--cvg-scale)); }
+.cvg-cluster-neogeo .pos-d { right: 0; top: 0; }
+
+/* Mega Drive: 6 botões em 2 fileiras curvadas (X Y Z em cima, A B C embaixo) */
+.cvg-cluster-sega6 {
+  width: calc(172px * var(--cvg-scale));
+  height: calc(130px * var(--cvg-scale));
+}
+
+.cvg-cluster-sega6 .cvg-btn-top {
+  position: absolute;
+  width: calc(42px * var(--cvg-scale));
+  height: calc(42px * var(--cvg-scale));
+  font-size: calc(13px * var(--cvg-scale));
+}
+
+.cvg-cluster-sega6 .cvg-btn-bot {
+  position: absolute;
+  width: calc(48px * var(--cvg-scale));
+  height: calc(48px * var(--cvg-scale));
+  font-size: calc(15px * var(--cvg-scale));
+}
+
+.cvg-cluster-sega6 .pos-x { left: calc(8px * var(--cvg-scale)); top: calc(14px * var(--cvg-scale)); }
+.cvg-cluster-sega6 .pos-y { left: calc(62px * var(--cvg-scale)); top: calc(2px * var(--cvg-scale)); }
+.cvg-cluster-sega6 .pos-z { right: calc(6px * var(--cvg-scale)); top: calc(6px * var(--cvg-scale)); }
+
+.cvg-cluster-sega6 .pos-a { left: calc(4px * var(--cvg-scale)); bottom: calc(12px * var(--cvg-scale)); }
+.cvg-cluster-sega6 .pos-b { left: calc(58px * var(--cvg-scale)); bottom: calc(22px * var(--cvg-scale)); }
+.cvg-cluster-sega6 .pos-c { right: calc(4px * var(--cvg-scale)); bottom: calc(14px * var(--cvg-scale)); }
+
+/* ============================================================================
+ * Paletas & Identidade Visual por Console
+ * ============================================================================ */
+.cvg-c-red {
+  background: linear-gradient(145deg, #ef4444 0%, #991b1b 100%);
+  border-color: rgba(254, 202, 202, 0.45);
+  --cvg-btn-glow: rgba(239, 68, 68, 0.65);
+}
+
+.cvg-c-blue {
+  background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 100%);
+  border-color: rgba(191, 219, 254, 0.45);
+  --cvg-btn-glow: rgba(59, 130, 246, 0.65);
+}
+
+.cvg-c-green {
+  background: linear-gradient(145deg, #22c55e 0%, #15803d 100%);
+  border-color: rgba(187, 247, 208, 0.45);
+  --cvg-btn-glow: rgba(34, 197, 94, 0.65);
+}
+
+.cvg-c-yellow {
+  background: linear-gradient(145deg, #eab308 0%, #a16207 100%);
+  border-color: rgba(254, 240, 138, 0.45);
+  color: #1a1202;
+  --cvg-btn-glow: rgba(234, 179, 8, 0.65);
+}
+
+.cvg-c-magenta {
+  background: linear-gradient(145deg, #a81c5a 0%, #6b0f38 100%);
+  border-color: rgba(251, 207, 232, 0.4);
+  --cvg-btn-glow: rgba(219, 39, 119, 0.6);
+}
+
+/* Símbolos PlayStation / PSP */
+.cvg-sym-tri { color: #4ade80; border-color: rgba(74, 222, 128, 0.45); --cvg-btn-glow: rgba(74, 222, 128, 0.55); }
+.cvg-sym-cir { color: #f87171; border-color: rgba(248, 113, 113, 0.45); --cvg-btn-glow: rgba(248, 113, 113, 0.55); }
+.cvg-sym-cro { color: #60a5fa; border-color: rgba(96, 165, 250, 0.45); --cvg-btn-glow: rgba(96, 165, 250, 0.55); }
+.cvg-sym-squ { color: #f472b6; border-color: rgba(244, 114, 182, 0.45); --cvg-btn-glow: rgba(244, 114, 182, 0.55); }
+
+/* Temas por console */
+.cvg-deck[data-console="snes"] { --cvg-accent: #ff4757; --cvg-chassis: linear-gradient(180deg, #1b1d26 0%, #101219 100%); }
+.cvg-deck[data-console="n64"] { --cvg-accent: #00e5ff; --cvg-chassis: linear-gradient(180deg, #121828 0%, #090d16 100%); }
+.cvg-deck[data-console="psx"] { --cvg-accent: #3b82f6; --cvg-chassis: linear-gradient(180deg, #151924 0%, #0b0d14 100%); }
+.cvg-deck[data-console="psp"] { --cvg-accent: #00e5ff; --cvg-chassis: linear-gradient(180deg, #101726 0%, #070b14 100%); }
+.cvg-deck[data-console="neogeo"] { --cvg-accent: #f59e0b; --cvg-chassis: linear-gradient(180deg, #1c1518 0%, #0f0b0d 100%); }
+.cvg-deck[data-console="gb"] { --cvg-accent: #84cc16; --cvg-chassis: linear-gradient(180deg, #272b25 0%, #171a16 100%); }
+.cvg-deck[data-console="sega"] { --cvg-accent: #38bdf8; --cvg-chassis: linear-gradient(180deg, #121726 0%, #090c14 100%); }
+.cvg-deck[data-console="nes"] { --cvg-accent: #ef4444; --cvg-chassis: linear-gradient(180deg, #1b1b20 0%, #0e0e12 100%); }
+
+/* ============================================================================
+ * Modo Paisagem (Landscape) — Overlay Translúcido Lateral
+ * ============================================================================ */
+@media (orientation: landscape) {
+  body.cvg-active #player-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    flex: none;
+  }
+
+  body.cvg-active .cvg-deck {
+    position: absolute;
+    inset: 0;
+    z-index: 9100;
+    min-height: 0;
+    max-height: none;
+    height: 100%;
+    background: transparent;
+    border-top: 0;
+    box-shadow: none;
+    pointer-events: none;
+    padding:
+      max(46px, calc(env(safe-area-inset-top) + 38px))
+      max(14px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
+    justify-content: space-between;
+    opacity: var(--cvg-opacity);
+  }
+
+  body.cvg-active .cvg-deck::before {
+    display: none;
+  }
+
+  body.cvg-active .cvg-console-brand {
+    display: none;
+  }
+
+  body.cvg-active .cvg-shoulders,
+  body.cvg-active .cvg-main-row,
+  body.cvg-active .cvg-system-row {
+    pointer-events: none;
+  }
+
+  body.cvg-active .cvg-shoulder-group,
+  body.cvg-active .cvg-zone-left,
+  body.cvg-active .cvg-zone-right,
+  body.cvg-active .cvg-system-row .cvg-btn {
+    pointer-events: auto;
+  }
+
+  body.cvg-active .cvg-main-row {
+    align-items: flex-end;
+    padding-bottom: 4px;
+  }
+
+  body.cvg-active .cvg-btn,
+  body.cvg-active .cvg-dpad,
+  body.cvg-active .cvg-stick {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+
+  body.cvg-active .cvg-system-row {
+    gap: 10px;
+  }
+}
+
+/* Telas muito baixas no landscape (ex: celular 360px de altura) */
+@media (orientation: landscape) and (max-height: 430px) {
+  body.cvg-active .cvg-deck {
+    padding-top: max(40px, calc(env(safe-area-inset-top) + 34px));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  body.cvg-active .cvg-main-row {
+    min-height: 0;
+  }
+}

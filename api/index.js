@@ -1,6 +1,7 @@
 /**
  * Handler Serverless Consolidado Vercel (1/12 Serverless Functions)
- * Centraliza todas as rotas de API de catálogo JSON e páginas HTML dos emuladores.
+ * Centraliza todas as rotas de API de catálogo JSON e fallback 404.
+ * As páginas HTML dos consoles e players são servidas diretamente como arquivos estáticos pela Vercel.
  */
 
 // Catálogos JSON
@@ -14,20 +15,7 @@ const catalogs = {
   psp: JSON.stringify(require('../psp-games.json')),
 };
 
-// Bundles HTML dos Emuladores
-const pages = {
-  neogeo: require('../lib/html-bundles/neogeo-html-data.cjs'),
-  'neogeo-player': require('../lib/html-bundles/neogeo-player-data.cjs'),
-  n64: require('../lib/html-bundles/n64-html-data.cjs'),
-  'n64-player': require('../lib/html-bundles/n64-player-data.cjs'),
-  psp: require('../lib/html-bundles/psp-html-data.cjs'),
-  'psp-player': require('../lib/html-bundles/psp-player-data.cjs'),
-  gameboy: require('../lib/html-bundles/gameboy-html-data.cjs'),
-  'gameboy-player': require('../lib/html-bundles/gameboy-player-data.cjs'),
-  sega: require('../lib/html-bundles/sega-html-data.cjs'),
-  'sega-player': require('../lib/html-bundles/sega-player-data.cjs'),
-  '404': require('../lib/html-bundles/page-404-data.cjs'),
-};
+const page404 = require('../lib/html-bundles/page-404-data.cjs');
 
 const ROUTE_MAP = {
   // APIs de catálogo JSON
@@ -46,33 +34,9 @@ const ROUTE_MAP = {
   '/api/psp': { type: 'json', body: catalogs.psp },
   '/psp-games.json': { type: 'json', body: catalogs.psp },
 
-  // Páginas de catálogo HTML
-  '/neogeo': { type: 'html', body: pages.neogeo },
-  '/neogeo.html': { type: 'html', body: pages.neogeo },
-  '/n64': { type: 'html', body: pages.n64 },
-  '/n64.html': { type: 'html', body: pages.n64 },
-  '/psp': { type: 'html', body: pages.psp },
-  '/psp.html': { type: 'html', body: pages.psp },
-  '/gameboy': { type: 'html', body: pages.gameboy },
-  '/gameboy.html': { type: 'html', body: pages.gameboy },
-  '/sega': { type: 'html', body: pages.sega },
-  '/sega.html': { type: 'html', body: pages.sega },
-
-  // Páginas de player HTML
-  '/neogeo-player': { type: 'html', body: pages['neogeo-player'] },
-  '/neogeo-player.html': { type: 'html', body: pages['neogeo-player'] },
-  '/n64-player': { type: 'html', body: pages['n64-player'] },
-  '/n64-player.html': { type: 'html', body: pages['n64-player'] },
-  '/psp-player': { type: 'html', body: pages['psp-player'] },
-  '/psp-player.html': { type: 'html', body: pages['psp-player'] },
-  '/gameboy-player': { type: 'html', body: pages['gameboy-player'] },
-  '/gameboy-player.html': { type: 'html', body: pages['gameboy-player'] },
-  '/sega-player': { type: 'html', body: pages['sega-player'] },
-  '/sega-player.html': { type: 'html', body: pages['sega-player'] },
-
   // Página 404 Interativa (Neon Runner)
-  '/404': { type: 'html', body: pages['404'] },
-  '/404.html': { type: 'html', body: pages['404'] },
+  '/404': { type: 'html', body: page404 },
+  '/404.html': { type: 'html', body: page404 },
 
   // Status / Gateway Info
   '/': { type: 'json', body: JSON.stringify({ status: 'ok', service: 'Arcade Continue Serverless Gateway' }) },
@@ -147,7 +111,6 @@ module.exports = (req, res) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
-  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800');
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -160,14 +123,17 @@ module.exports = (req, res) => {
 
   if (!route) {
     res.statusCode = 404;
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(pages['404']);
+    res.end(page404);
     return;
   }
 
   if (route.type === 'html') {
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
   } else {
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=86400, stale-while-revalidate=604800');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
   }
 

@@ -9,21 +9,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/virtual-gamepad.css?v=1">
 <style>
-  html, body, #game {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 360px;
-    background: #111111;
-    color: #F5F5F5;
-    font: 13px 'Plus Jakarta Sans', 'JetBrains Mono', sans-serif;
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
-  }
   #notice {
-    position: fixed;
+    position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
@@ -32,24 +21,13 @@
     color: #9E9E9E;
     line-height: 1.6;
     pointer-events: none;
+    z-index: 20;
   }
   #notice b { color: #E60012; display: block; font-size: 16px; margin-bottom: 6px; }
-
-  /* Botões na tela do celular (Touch) maiores e mais visíveis para crianças */
-  body.touch-large .ejs_virtual_gamepad_button {
-    transform: scale(1.18);
-    font-weight: 800 !important;
-    border-width: 2px !important;
-    background-color: rgba(230, 0, 18, 0.32) !important;
-    border-color: rgba(255, 255, 255, 0.65) !important;
-    color: #FFFFFF !important;
-  }
-  body.touch-large .ejs_dpad_container {
-    transform: scale(1.15);
-  }
 </style>
-<script src="assets/storage-config.js"></script>
-<script src="assets/gamepad-mapper.js"></script>
+<script src="assets/storage-config.js?v=2"></script>
+<script src="assets/gamepad-mapper.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=1"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -57,18 +35,19 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div id="game"></div>
-<div id="notice">
-  <div>
-    <b>🎮 PREPARANDO SUPER NINTENDO…</b>
-    📱 No celular, os botões aparecem sozinhos na tela!<br>
-    💡 Dica: Vire o celular deitado e toque em "Tela Cheia" para jogar melhor.
+<div id="player-shell">
+  <div id="player-stage">
+    <div id="game"></div>
+    <div id="notice">
+      <div>
+        <b>🎮 PREPARANDO SUPER NINTENDO…</b>
+        📱 No celular, os controles aparecem logo abaixo da tela.<br>
+        💡 Dica: Toque em "Controles" no topo esquerdo para ajustar tamanho e Tela Cheia.
+      </div>
+    </div>
   </div>
 </div>
 <script>
-const touchCfg = window.ContinueControls ? window.ContinueControls.getTouchSettings() : { size: 'large' };
-if (touchCfg.size === 'large') document.body.classList.add('touch-large');
-
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -80,6 +59,10 @@ const rom = query.get('rom') || '';
 const title = query.get('title') || 'Super Nintendo';
 const notice = document.querySelector('#notice');
 document.title = title + ' — Continue?';
+
+if (window.ContinueVirtualGamepad) {
+  window.ContinueVirtualGamepad.init({ console: 'snes', title: title });
+}
 
 const isVSCode = /Electron|Code\//i.test(navigator.userAgent);
 const isCloudWithoutStorage = window.ContinueStorage ? window.ContinueStorage.isCloudWithoutStorage() : false;
@@ -95,7 +78,10 @@ function launchEmulator(gameUrl) {
   window.EJS_language = 'pt-BR';
   window.EJS_startOnLoaded = true;
   if (window.ContinueControls) {
-    window.EJS_defaultControls = window.ContinueControls.getEJSControls();
+    window.EJS_defaultControls = window.ContinueControls.getEJSControls('snes');
+  }
+  if (window.ContinueVirtualGamepad) {
+    window.ContinueVirtualGamepad.prepareEJS();
   }
   window.EJS_onGameStart = () => { notice.style.display = 'none'; };
   window.EJS_ready = () => { notice.style.display = 'none'; };

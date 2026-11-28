@@ -9,23 +9,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/virtual-gamepad.css?v=1">
 <style>
-  html, body, #game {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 360px;
-    background: #080b16;
-    color: #F0F4FF;
-    font: 13px 'Plus Jakarta Sans', 'JetBrains Mono', sans-serif;
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
-    overflow: hidden;
-  }
-
   #notice {
-    position: fixed;
+    position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
@@ -38,55 +25,10 @@
     background: radial-gradient(circle at 50% 40%, rgba(0, 102, 255, 0.15), rgba(8, 11, 22, 0.98) 70%);
   }
   #notice b { color: #00E5FF; display: block; font-size: 16px; margin-bottom: 6px; }
-
-  /* EmulatorJS Touch Gamepad - Tema Sega Arcade Neon */
-  body.touch-large .ejs_virtual_gamepad_button {
-    transform: scale(1.15);
-    font-weight: 800 !important;
-    border-width: 2px !important;
-    background-color: rgba(0, 102, 255, 0.35) !important;
-    border-color: rgba(0, 229, 255, 0.8) !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 0 12px rgba(0, 102, 255, 0.45) !important;
-  }
-  body.touch-large .ejs_dpad_container {
-    transform: scale(1.14);
-  }
-
-  /* BOTÃO FLUTUANTE DE TELA CHEIA */
-  .quick-floating-tools {
-    position: fixed;
-    top: 10px;
-    right: 10px;
-    z-index: 90;
-    display: flex;
-    gap: 8px;
-  }
-
-  .floating-pill {
-    background: rgba(12, 18, 36, 0.9);
-    border: 1px solid rgba(0, 229, 255, 0.4);
-    color: #F0F4FF;
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.2s ease;
-  }
-  .floating-pill:hover {
-    background: rgba(18, 28, 54, 0.95);
-    border-color: #00E5FF;
-    box-shadow: 0 0 14px rgba(0, 229, 255, 0.45);
-  }
 </style>
-<script src="assets/storage-config.js"></script>
-<script src="assets/gamepad-mapper.js"></script>
+<script src="assets/storage-config.js?v=2"></script>
+<script src="assets/gamepad-mapper.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=1"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -94,45 +36,20 @@
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div id="game"></div>
-
-<div class="quick-floating-tools">
-  <button type="button" class="floating-pill" id="btn-fullscreen-toggle" title="Tela Cheia">
-    ⛶ Tela Cheia
-  </button>
-</div>
-
-<div id="notice">
-  <div>
-    <b>⚡ PREPARANDO MEGA DRIVE / GENESIS…</b>
-    🕹️ Carregando clássicos velozes de 16-bits da Sega.<br>
-    📱 No celular, D-Pad e os botões A, B, C (e X, Y, Z) aparecem direto na tela!
+<div id="player-shell">
+  <div id="player-stage">
+    <div id="game"></div>
+    <div id="notice">
+      <div>
+        <b>⚡ PREPARANDO MEGA DRIVE / GENESIS…</b>
+        🕹️ Carregando clássicos velozes de 16-bits da Sega.<br>
+        📱 No celular, D-Pad e os 6 botões A, B, C, X, Y, Z aparecem direto na tela!
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
-function toggleFullscreen() {
-  const elem = document.documentElement;
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-    if (elem.requestFullscreen) {
-      elem.requestFullscreen();
-    } else if (elem.webkitRequestFullscreen) {
-      elem.webkitRequestFullscreen();
-    }
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen();
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-    }
-  }
-}
-
-document.getElementById('btn-fullscreen-toggle')?.addEventListener('click', toggleFullscreen);
-
-const touchCfg = window.ContinueControls ? window.ContinueControls.getTouchSettings() : { size: 'large' };
-if (touchCfg.size === 'large') document.body.classList.add('touch-large');
-
 function escapeHtml(str) {
   return String(str || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -144,6 +61,10 @@ const rom = query.get('rom') || '';
 const title = query.get('title') || 'Jogo de Mega Drive';
 const notice = document.querySelector('#notice');
 document.title = title + ' — Sega Mega Drive / Genesis';
+
+if (window.ContinueVirtualGamepad) {
+  window.ContinueVirtualGamepad.init({ console: 'sega', title: title });
+}
 
 const isVSCode = /Electron|Code\//i.test(navigator.userAgent);
 const isCloudWithoutStorage = window.ContinueStorage ? window.ContinueStorage.isCloudWithoutStorage() : false;
@@ -159,10 +80,13 @@ function launchEmulator(gameUrl) {
   window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
   window.EJS_language = 'pt-BR';
   window.EJS_startOnLoaded = true;
+  if (window.ContinueVirtualGamepad) {
+    window.ContinueVirtualGamepad.prepareEJS();
+  }
 
   // Controles Mega Drive (D-Pad, A, B, C, X, Y, Z, Start, Mode)
   window.EJS_defaultControls = window.ContinueControls
-    ? window.ContinueControls.getEJSControls()
+    ? window.ContinueControls.getEJSControls('segaMD')
     : {
         0: {
           1: { value: 'z', value2: 'BUTTON_3' },          // Sega A

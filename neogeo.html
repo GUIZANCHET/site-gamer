@@ -1216,8 +1216,43 @@ button {
     grid-template-columns: 1fr;
   }
   #game-frame {
-    min-height: 220px;
+    height: min(82dvh, 720px);
+    min-height: 480px;
+    aspect-ratio: auto;
   }
+}
+
+body.pseudo-fullscreen {
+  overflow: hidden !important;
+}
+body.pseudo-fullscreen .player-dock {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #080a0f !important;
+}
+body.pseudo-fullscreen .player-head {
+  flex-shrink: 0;
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px !important;
+}
+body.pseudo-fullscreen #game-frame {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
 }
 
 @media (max-width: 600px) {
@@ -1293,7 +1328,7 @@ button {
   }
 }
 </style>
-<script src="assets/gamepad-mapper.js" defer></script>
+<script src="assets/gamepad-mapper.js?v=2" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <!-- Vercel Web Analytics -->
 <script>
@@ -1399,7 +1434,7 @@ button {
         <span>🪙 <b>FICHA:</b> Aperte <b>V</b>, <b>C</b> ou <b>5</b> · ▶ <b>START:</b> Aperte <b>Enter</b> ou <b>1</b> · 📱 <b>CELULAR:</b> Botões virtuais na tela! · ⌨️ <b>TECLADO:</b> Z, X, A, S</span>
         <span>Quer mudar os botões? Toque em <b>🕹️ Controle</b> acima!</span>
       </div>
-      <iframe id="game-frame" title="Emulador Neo Geo Arcade" allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+      <iframe id="game-frame" title="Emulador Neo Geo Arcade" allow="cross-origin-isolated; autoplay; fullscreen; gamepad; screen-wake-lock" allowfullscreen></iframe>
     </section>
 
     <!-- SEÇÃO A: DESTAQUES FLIPERAMA NEO GEO -->
@@ -1759,6 +1794,7 @@ function start(file) {
 
   syncDockFavButton();
   frame.src = 'neogeo-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  document.body.classList.add('emulator-running');
   player.classList.add('open');
   player.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -1850,17 +1886,76 @@ document.querySelector('#btn-random-neogeo').addEventListener('click', () => {
   start(pick);
 });
 
+function syncPseudoFullscreenToFrame() {
+  const active = document.body.classList.contains('pseudo-fullscreen');
+  const fsBtn = document.querySelector('#dock-fullscreen');
+  if (fsBtn) fsBtn.textContent = active ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+  try {
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'continue:fullscreen-state', active }, '*');
+    }
+  } catch {}
+}
+
+async function toggleDockFullscreen(forceState) {
+  if (forceState === false) {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+    }
+    document.body.classList.remove('pseudo-fullscreen');
+    syncPseudoFullscreenToFrame();
+    return;
+  }
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch {}
+    return;
+  }
+  if (document.body.classList.contains('pseudo-fullscreen')) {
+    document.body.classList.remove('pseudo-fullscreen');
+    syncPseudoFullscreenToFrame();
+    return;
+  }
+  let entered = false;
+  if (frame) {
+    try {
+      if (frame.requestFullscreen) {
+        await frame.requestFullscreen({ navigationUI: 'hide' });
+        entered = true;
+      } else if (frame.webkitRequestFullscreen) {
+        frame.webkitRequestFullscreen();
+        entered = true;
+      }
+    } catch { entered = false; }
+  }
+  if (!entered) {
+    document.body.classList.add('pseudo-fullscreen');
+    syncPseudoFullscreenToFrame();
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e && e.data && e.data.type === 'continue:toggle-fullscreen') {
+    toggleDockFullscreen(typeof e.data.active === 'boolean' ? e.data.active : undefined);
+  }
+});
+
 // Controles do Player Dock
 document.querySelector('#close').addEventListener('click', () => {
   frame.src = 'about:blank';
+  document.body.classList.remove('emulator-running', 'pseudo-fullscreen');
+  syncPseudoFullscreenToFrame();
   player.classList.remove('open');
   currentPlayingFile = null;
 });
 
 document.querySelector('#dock-fullscreen').addEventListener('click', () => {
-  if (!frame) return;
-  if (frame.requestFullscreen) frame.requestFullscreen();
-  else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+  toggleDockFullscreen();
 });
 
 document.querySelector('#dock-fav').addEventListener('click', () => {

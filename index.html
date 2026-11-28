@@ -1373,6 +1373,57 @@ button {
   margin: 10px 0;
 }
 
+@media (max-width: 860px) {
+  .modal {
+    padding: 8px;
+  }
+  .modal-box {
+    padding: 12px;
+    max-height: 96dvh;
+  }
+  #emulator-frame {
+    height: min(82dvh, 720px);
+    min-height: 480px;
+    margin: 6px 0;
+  }
+}
+
+body.pseudo-fullscreen {
+  overflow: hidden !important;
+}
+body.pseudo-fullscreen .modal.open {
+  padding: 0 !important;
+}
+body.pseudo-fullscreen .modal-box {
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+body.pseudo-fullscreen .modal-head {
+  padding: max(8px, env(safe-area-inset-top)) 12px 8px !important;
+  flex-shrink: 0;
+}
+body.pseudo-fullscreen .modal-copy,
+body.pseudo-fullscreen #modal-extra-actions,
+body.pseudo-fullscreen #game-help {
+  display: none !important;
+}
+body.pseudo-fullscreen #emulator-frame {
+  flex: 1 1 auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
 .game-help {
   display: none;
   font: 600 12px var(--sans);
@@ -1510,7 +1561,7 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
-<script src="assets/gamepad-mapper.js" defer></script>
+<script src="assets/gamepad-mapper.js?v=2" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <!-- Vercel Web Analytics -->
 <script>
@@ -1956,7 +2007,7 @@ body.emulator-running .topbar-wrap {
     <canvas id="game-canvas" width="900" height="320" aria-label="Jogo Neon Runner"></canvas>
     <button type="button" id="runner-touch-jump" class="runner-jump-btn">TOQUE AQUI PARA PULAR</button>
 
-    <iframe id="emulator-frame" title="Emulador Continue?" allow="cross-origin-isolated; autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+    <iframe id="emulator-frame" title="Emulador Continue?" allow="cross-origin-isolated; autoplay; fullscreen; gamepad; screen-wake-lock" allowfullscreen></iframe>
 
     <div class="game-help" id="game-help">
       <span>COMO JOGAR:</span> Toque no botão de pular acima (no celular), aperte <span>ESPAÇO ou SETA PARA CIMA</span> no teclado, ou use o botão de <span>PULAR</span> no controle!
@@ -2569,8 +2620,65 @@ function openBuiltInModal(title) {
   if (playable) startRunner();
 }
 
+function syncModalPseudoFullscreen() {
+  const active = document.body.classList.contains('pseudo-fullscreen');
+  modalFullscreen.textContent = active ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+  try {
+    if (emulatorFrame && emulatorFrame.contentWindow) {
+      emulatorFrame.contentWindow.postMessage({ type: 'continue:fullscreen-state', active }, '*');
+    }
+  } catch {}
+}
+
+async function toggleModalFullscreen(forceState) {
+  if (forceState === false) {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+    }
+    document.body.classList.remove('pseudo-fullscreen');
+    syncModalPseudoFullscreen();
+    return;
+  }
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch {}
+    return;
+  }
+  if (document.body.classList.contains('pseudo-fullscreen')) {
+    document.body.classList.remove('pseudo-fullscreen');
+    syncModalPseudoFullscreen();
+    return;
+  }
+  let entered = false;
+  try {
+    if (emulatorFrame.requestFullscreen) {
+      await emulatorFrame.requestFullscreen({ navigationUI: 'hide' });
+      entered = true;
+    } else if (emulatorFrame.webkitRequestFullscreen) {
+      emulatorFrame.webkitRequestFullscreen();
+      entered = true;
+    }
+  } catch { entered = false; }
+  if (!entered) {
+    document.body.classList.add('pseudo-fullscreen');
+    syncModalPseudoFullscreen();
+  }
+}
+
+window.addEventListener('message', e => {
+  if (e && e.data && e.data.type === 'continue:toggle-fullscreen') {
+    toggleModalFullscreen(typeof e.data.active === 'boolean' ? e.data.active : undefined);
+  }
+});
+
 function closeModal() {
-  document.body.classList.remove('emulator-running');
+  document.body.classList.remove('emulator-running', 'pseudo-fullscreen');
+  syncModalPseudoFullscreen();
   modal.classList.remove('open');
   resetModalMedia();
 }
@@ -2579,8 +2687,7 @@ document.querySelector('#modal-close').addEventListener('click', closeModal);
 modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
 modalFullscreen.addEventListener('click', () => {
-  if (emulatorFrame.requestFullscreen) emulatorFrame.requestFullscreen();
-  else if (emulatorFrame.webkitRequestFullscreen) emulatorFrame.webkitRequestFullscreen();
+  toggleModalFullscreen();
 });
 
 document.addEventListener('keydown', e => {
