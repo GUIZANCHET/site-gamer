@@ -27,7 +27,7 @@
 </style>
 <script src="assets/storage-config.js?v=2"></script>
 <script src="assets/gamepad-mapper.js?v=2"></script>
-<script src="assets/virtual-gamepad.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=3"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -74,6 +74,8 @@ function launchEmulator(gameUrl) {
   
   window.EJS_player = '#game';
   window.EJS_core = 'n64';
+  window.EJS_CacheLimit = 0;
+  window.EJS_cacheConfig = { enabled: false };
   window.EJS_gameUrl = gameUrl;
   window.EJS_gameName = title;
   window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
@@ -83,12 +85,21 @@ function launchEmulator(gameUrl) {
     window.ContinueVirtualGamepad.prepareEJS();
   }
 
-  // Opções gráficas para alta compatibilidade e performance
-  window.EJS_defaultOptions = {
-    'mupen64plus-next-GlideN64-BilinearMode': 'standard',
-    'mupen64plus-next-GlideN64-EnableFBEmulation': 'True',
-    'mupen64plus-next-pak1': 'memory'
-  };
+  // Opções gráficas adaptativas (Modo Turbo/TV desliga Framebuffer Emulation pesado)
+  const perf = window.ContinueVirtualGamepad ? window.ContinueVirtualGamepad.getPerfProfile() : { mode: 'quality' };
+  window.EJS_defaultOptions = perf.mode === 'turbo'
+    ? {
+        'mupen64plus-next-GlideN64-BilinearMode': '3point',
+        'mupen64plus-next-GlideN64-EnableFBEmulation': 'False',
+        'mupen64plus-next-GlideN64-NativeResFactor': '1',
+        'mupen64plus-next-cpucore': 'dynamic_recompiler',
+        'mupen64plus-next-pak1': 'memory'
+      }
+    : {
+        'mupen64plus-next-GlideN64-BilinearMode': 'standard',
+        'mupen64plus-next-GlideN64-EnableFBEmulation': 'True',
+        'mupen64plus-next-pak1': 'memory'
+      };
 
   // Controles padrão N64 otimizados para teclado e gamepad
   window.EJS_defaultControls = window.ContinueControls

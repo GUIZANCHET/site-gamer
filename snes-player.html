@@ -27,7 +27,7 @@
 </style>
 <script src="assets/storage-config.js?v=2"></script>
 <script src="assets/gamepad-mapper.js?v=2"></script>
-<script src="assets/virtual-gamepad.js?v=2"></script></script>
+<script src="assets/virtual-gamepad.js?v=3"></script></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -77,6 +77,15 @@ function launchEmulator(gameUrl) {
   window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
   window.EJS_language = 'pt-BR';
   window.EJS_startOnLoaded = true;
+  const perf = window.ContinueVirtualGamepad ? window.ContinueVirtualGamepad.getPerfProfile() : { mode: 'quality' };
+  if (perf.mode === 'turbo') {
+    window.EJS_defaultOptions = {
+      'snes9x_frameskip': 'auto',
+      'snes9x_frameskip_threshold': '33',
+      'snes9x_reduce_sprite_flicker': 'disabled',
+      'snes9x_blargg': 'disabled'
+    };
+  }
   if (window.ContinueControls) {
     window.EJS_defaultControls = window.ContinueControls.getEJSControls('snes');
   }

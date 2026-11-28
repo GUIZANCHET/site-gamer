@@ -1429,6 +1429,10 @@ function start(file) {
 
   syncDockFavButton();
   const playerUrl = 'psp-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
+    window.location.href = playerUrl + '&back=' + encodeURIComponent(location.pathname);
+    return;
+  }
   frame.src = playerUrl;
   const directBtn = document.querySelector('#dock-direct-window');
   if (directBtn) {

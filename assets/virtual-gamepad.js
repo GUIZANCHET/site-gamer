@@ -20,6 +20,7 @@
     autoLandscapeFs: true,
     screenFit: 'auto',    // 'auto' | 'tv' | 'compact' | 'full'
     crispPixels: true,
+    perfMode: 'auto',     // 'auto' | 'turbo' | 'quality'
     leftModeByConsole: {
       n64: 'analog',
       psx: 'dpad',
@@ -215,6 +216,34 @@
     } catch (_) {
       return false;
     }
+  }
+
+  function isSmartTVOrWeakDevice() {
+    try {
+      var ua = navigator.userAgent || '';
+      if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(ua)) {
+        return true;
+      }
+      var cores = navigator.hardwareConcurrency || 0;
+      var mem = navigator.deviceMemory || 0;
+      if ((cores > 0 && cores <= 4) || (mem > 0 && mem <= 4)) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function getPerfProfile() {
+    var prefs = loadPrefs();
+    var prefMode = prefs.perfMode || 'auto';
+    var isTV = isSmartTVOrWeakDevice();
+    var mode = prefMode === 'auto' ? (isTV ? 'turbo' : 'quality') : prefMode;
+    return {
+      prefMode: prefMode,
+      mode: mode,
+      isTV: isTV,
+      threadsSafe: typeof SharedArrayBuffer !== 'undefined' && window.crossOriginIsolated === true
+    };
   }
 
   function loadPrefs() {
@@ -517,7 +546,15 @@
       '</div>' +
 
       '<div class="cvg-drawer-section">' +
-        '<div class="cvg-drawer-section-title">Tela &amp; Orientação</div>' +
+        '<div class="cvg-drawer-section-title">Tela &amp; Desempenho (TV / PC)</div>' +
+        '<div class="cvg-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+          '<span>Perfil de Desempenho<small>Turbo reduz peso da GPU/CPU em TVs e celulares</small></span>' +
+          '<div class="cvg-seg" id="cvg-seg-perf" style="width:100%;justify-content:space-between;">' +
+            '<button type="button" data-val="auto" style="flex:1">Auto</button>' +
+            '<button type="button" data-val="turbo" style="flex:1">Turbo (TV)</button>' +
+            '<button type="button" data-val="quality" style="flex:1">Qualidade</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="cvg-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
           '<span>Enquadramento (TV / PC)<small>Evita corte na TV e melhora o FPS</small></span>' +
           '<div class="cvg-seg" id="cvg-seg-fit" style="width:100%;justify-content:space-between;">' +
@@ -539,6 +576,7 @@
           '<span>Manter tela acesa</span>' +
           '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-wakelock"><span class="cvg-switch-track"></span></span>' +
         '</label>' +
+        '<button type="button" class="cvg-extra-btn" id="cvg-direct-mode-btn"></button>' +
       '</div>' +
 
       extraHtml;
@@ -1108,6 +1146,10 @@
       document.querySelectorAll('#cvg-seg-fit button').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-val') === currentFit);
       });
+      var currentPerf = prefs.perfMode || 'auto';
+      document.querySelectorAll('#cvg-seg-perf button').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-val') === currentPerf);
+      });
       var lm = getLeftMode();
       document.querySelectorAll('#cvg-seg-leftmode button').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-val') === lm);
@@ -1286,6 +1328,56 @@
       });
     });
 
+    document.querySelectorAll('#cvg-seg-perf button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var nextPerf = b.getAttribute('data-val') || 'auto';
+        var prevEffective = getPerfProfile().mode;
+        prefs.perfMode = nextPerf;
+        savePrefs(prefs);
+        syncPrefsUI();
+        if (getPerfProfile().mode !== prevEffective) {
+          window.location.reload();
+        }
+      });
+    });
+
+    // Botão de Abertura Direta (Sem Iframe / Mais FPS) ou Voltar ao Catálogo
+    var directBtn = document.getElementById('cvg-direct-mode-btn');
+    if (directBtn) {
+      var backParam = '';
+      try {
+        backParam = new URLSearchParams(location.search).get('back') || '';
+      } catch (_) {}
+      var inIframe = window.top !== window.self;
+      if (inIframe) {
+        directBtn.textContent = '⚡ Modo Direto (Sem Iframe / Mais FPS)';
+        directBtn.addEventListener('click', function () {
+          try {
+            var directUrl = new URL(window.location.href);
+            if (!directUrl.searchParams.get('back') && document.referrer) {
+              var refUrl = new URL(document.referrer);
+              if (refUrl.origin === window.location.origin) {
+                directUrl.searchParams.set('back', refUrl.pathname);
+              }
+            }
+            window.top.location.href = directUrl.toString();
+          } catch (_) {
+            window.open(window.location.href, '_blank', 'noopener,noreferrer');
+          }
+        });
+      } else if (backParam && backParam.startsWith('/')) {
+        directBtn.textContent = '← Voltar ao Catálogo';
+        directBtn.addEventListener('click', function () {
+          window.location.href = backParam;
+        });
+      } else {
+        directBtn.textContent = '🏠 Voltar ao Início';
+        directBtn.addEventListener('click', function () {
+          window.location.href = 'index.html';
+        });
+      }
+    }
+
     document.getElementById('cvg-opt-autoland').addEventListener('change', function (e) {
       prefs.autoLandscapeFs = !!e.target.checked;
       savePrefs(prefs);
@@ -1369,6 +1461,8 @@
     prepareEJS: prepareEJS,
     init: init,
     getInstance: function () { return instance; },
+    getPerfProfile: getPerfProfile,
+    isSmartTVOrWeakDevice: isSmartTVOrWeakDevice,
     CONSOLE_PROFILES: CONSOLE_PROFILES
   };
 })();

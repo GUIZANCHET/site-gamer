@@ -29,7 +29,7 @@
 </style>
 <script src="assets/storage-config.js?v=2"></script>
 <script src="assets/gamepad-mapper.js?v=2"></script>
-<script src="assets/virtual-gamepad.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=3"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -205,6 +205,8 @@ function launchEmulator(gameUrl) {
   }
 
   // Otimizações oficiais case-sensitive do core @emulatorjs/core-ppsspp (libretro.cpp)
+  const perf = window.ContinueVirtualGamepad ? window.ContinueVirtualGamepad.getPerfProfile() : { mode: 'quality' };
+  const isTurboPsp = perf.mode === 'turbo' && resParam !== '2x';
   window.EJS_defaultOptions = {
     'ppsspp_cpu_core': 'IR JIT',
     'ppsspp_fast_memory': 'enabled',
@@ -214,9 +216,9 @@ function launchEmulator(gameUrl) {
     'ppsspp_locked_cpu_speed': 'disabled',
     'ppsspp_cache_iso': 'disabled',
     'ppsspp_internal_resolution': internalRes,
-    'ppsspp_frameskip': 'disabled',
+    'ppsspp_frameskip': isTurboPsp ? '1' : 'disabled',
     'ppsspp_frameskiptype': 'Number of frames',
-    'ppsspp_auto_frameskip': 'disabled',
+    'ppsspp_auto_frameskip': isTurboPsp ? 'enabled' : 'disabled',
     'ppsspp_frame_duplication': 'enabled',
     'ppsspp_inflight_frames': 'No buffer',
     'ppsspp_skip_buffer_effects': 'disabled',

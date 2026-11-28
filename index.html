@@ -2584,7 +2584,12 @@ function openRomInModal({ title, romUrl, player, page }) {
               : '// SUPER NINTENDO · EMULAÇÃO 16-BIT')))));
   modalTitle.textContent = title;
   modalCopy.textContent = 'No celular, os botões touch aparecem direto na tela! Para personalizar ou conectar um controle USB/Bluetooth, toque em "Controle" acima.';
-  emulatorFrame.src = `${player}?rom=${encodeURIComponent(romUrl)}&title=${encodeURIComponent(title)}`;
+  const directPlayerUrl = `${player}?rom=${encodeURIComponent(romUrl)}&title=${encodeURIComponent(title)}`;
+  if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
+    window.location.href = directPlayerUrl + '&back=' + encodeURIComponent(location.pathname);
+    return;
+  }
+  emulatorFrame.src = directPlayerUrl;
   emulatorFrame.style.display = 'block';
   modalOpenPage.href = page;
   modalOpenPage.style.display = 'inline-flex';

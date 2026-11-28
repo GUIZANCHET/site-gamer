@@ -29,7 +29,7 @@
 </style>
 <script src="assets/storage-config.js?v=2"></script>
 <script src="assets/gamepad-mapper.js?v=2"></script>
-<script src="assets/virtual-gamepad.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=3"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -90,13 +90,26 @@ function launchEmulator(gameUrl) {
   window.EJS_cacheConfig = { enabled: false };
   window.EJS_gameUrl = gameUrl;
   window.EJS_biosUrl = '';
-  window.EJS_defaultOptions = {
-    'pcsx_rearmed_pad1type': 'dualshock',
-    'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
-    'pcsx_rearmed_drc': 'enabled',
-    'pcsx_rearmed_frameskip_type': 'disabled',
-    'pcsx_rearmed_neon_interlace_enable': 'disabled'
-  };
+  const perf = window.ContinueVirtualGamepad ? window.ContinueVirtualGamepad.getPerfProfile() : { mode: 'quality' };
+  window.EJS_defaultOptions = perf.mode === 'turbo'
+    ? {
+        'pcsx_rearmed_pad1type': 'dualshock',
+        'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
+        'pcsx_rearmed_drc': 'enabled',
+        'pcsx_rearmed_frameskip_type': 'auto',
+        'pcsx_rearmed_frameskip_threshold': '33',
+        'pcsx_rearmed_frameskip_interval': '1',
+        'pcsx_rearmed_neon_enhancement_enable': 'disabled',
+        'pcsx_rearmed_neon_interlace_enable': 'disabled',
+        'pcsx_rearmed_dithering': 'disabled'
+      }
+    : {
+        'pcsx_rearmed_pad1type': 'dualshock',
+        'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
+        'pcsx_rearmed_drc': 'enabled',
+        'pcsx_rearmed_frameskip_type': 'disabled',
+        'pcsx_rearmed_neon_interlace_enable': 'disabled'
+      };
   window.EJS_defaultControls = window.ContinueControls
     ? window.ContinueControls.getEJSControls('psx')
     : {

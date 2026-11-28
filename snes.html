@@ -1756,7 +1756,12 @@ function start(file) {
   if (file.cover) thumb.src = file.cover;
 
   syncDockFavButton();
-  frame.src = 'snes-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  const playerUrl = 'snes-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
+    window.location.href = playerUrl + '&back=' + encodeURIComponent(location.pathname);
+    return;
+  }
+  frame.src = playerUrl;
   document.body.classList.add('emulator-running');
   player.classList.add('open');
   player.scrollIntoView({ behavior: 'smooth', block: 'start' });
