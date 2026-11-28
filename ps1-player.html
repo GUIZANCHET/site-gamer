@@ -9,7 +9,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/virtual-gamepad.css?v=1">
+<link rel="preconnect" href="https://pub-d47b5e32ad1342f086599fd4c17f1622.r2.dev" crossorigin>
+<link rel="preconnect" href="https://cdn.emulatorjs.org" crossorigin>
+<link rel="stylesheet" href="assets/virtual-gamepad.css?v=2">
 <style>
   #notice {
     position: absolute;
@@ -27,7 +29,7 @@
 </style>
 <script src="assets/storage-config.js?v=2"></script>
 <script src="assets/gamepad-mapper.js?v=2"></script>
-<script src="assets/virtual-gamepad.js?v=1"></script>
+<script src="assets/virtual-gamepad.js?v=2"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -68,15 +70,32 @@ const isVSCode = /Electron|Code\//i.test(navigator.userAgent);
 const isCloudWithoutStorage = window.ContinueStorage ? window.ContinueStorage.isCloudWithoutStorage() : false;
 
 function launchEmulator(gameUrl) {
+  try {
+    if (window.indexedDB && typeof window.indexedDB.databases === 'function') {
+      window.indexedDB.databases().then(dbs => {
+        (dbs || []).forEach(db => {
+          if (db && db.name && /rom|cache/i.test(db.name)) {
+            try { window.indexedDB.deleteDatabase(db.name); } catch (e) {}
+          }
+        });
+      }).catch(() => {});
+    }
+  } catch (e) {}
+
   notice.style.display = 'grid';
-  notice.innerHTML = '<span><b>💿 PREPARANDO SEU JOGO DE PLAYSTATION…</b>Iniciando emulador, aguarde alguns segundos...</span>';
+  notice.innerHTML = '<span><b>💿 PREPARANDO SEU JOGO DE PLAYSTATION…</b>Carregando emulador otimizado, aguarde alguns segundos...</span>';
   window.EJS_player = '#game';
   window.EJS_core = 'psx';
+  window.EJS_CacheLimit = 0; // Evita clonar 550-700MB no IndexedDB travando o boot
+  window.EJS_cacheConfig = { enabled: false };
   window.EJS_gameUrl = gameUrl;
   window.EJS_biosUrl = '';
   window.EJS_defaultOptions = {
     'pcsx_rearmed_pad1type': 'dualshock',
-    'pcsx_rearmed_analog_combo': 'L1 + R1 + Select'
+    'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
+    'pcsx_rearmed_drc': 'enabled',
+    'pcsx_rearmed_frameskip_type': 'disabled',
+    'pcsx_rearmed_neon_interlace_enable': 'disabled'
   };
   window.EJS_defaultControls = window.ContinueControls
     ? window.ContinueControls.getEJSControls('psx')
@@ -154,21 +173,7 @@ if (isVSCode) {
   notice.innerHTML = '<span><b>✕ JOGO NÃO ENCONTRADO</b>Escolha outro disco na lista abaixo.</span>';
 } else {
   const finalRom = window.ContinueStorage ? window.ContinueStorage.resolveUrl(rom) : rom;
-  if (finalRom.startsWith('http://') || finalRom.startsWith('https://')) {
-    notice.style.display = 'grid';
-    notice.innerHTML = '<span><b>💿 CONECTANDO AO SERVIDOR DE JOGOS…</b>Verificando se o jogo está disponível na nuvem...</span>';
-    fetch(finalRom, { method: 'HEAD' }).then(res => {
-      if (!res.ok && res.status === 404) {
-        showRomMissingScreen();
-      } else {
-        launchEmulator(finalRom);
-      }
-    }).catch(() => {
-      launchEmulator(finalRom);
-    });
-  } else {
-    launchEmulator(finalRom);
-  }
+  launchEmulator(finalRom);
 }
 </script>
 </body>

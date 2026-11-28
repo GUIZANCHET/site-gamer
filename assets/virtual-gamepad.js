@@ -18,6 +18,8 @@
     showTouch: null,      // null = auto (on em dispositivos touch, off em desktop)
     wakeLock: true,
     autoLandscapeFs: true,
+    screenFit: 'auto',    // 'auto' | 'tv' | 'compact' | 'full'
+    crispPixels: true,
     leftModeByConsole: {
       n64: 'analog',
       psx: 'dpad',
@@ -516,6 +518,19 @@
 
       '<div class="cvg-drawer-section">' +
         '<div class="cvg-drawer-section-title">Tela &amp; Orientação</div>' +
+        '<div class="cvg-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
+          '<span>Enquadramento (TV / PC)<small>Evita corte na TV e melhora o FPS</small></span>' +
+          '<div class="cvg-seg" id="cvg-seg-fit" style="width:100%;justify-content:space-between;">' +
+            '<button type="button" data-val="auto" style="flex:1">Auto</button>' +
+            '<button type="button" data-val="tv" style="flex:1">TV 84%</button>' +
+            '<button type="button" data-val="compact" style="flex:1">72%</button>' +
+            '<button type="button" data-val="full" style="flex:1">100%</button>' +
+          '</div>' +
+        '</div>' +
+        '<label class="cvg-row">' +
+          '<span>Pixel Nítido (Mais FPS)<small>Visual retrô nítido e mais leve na TV</small></span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-crisp"><span class="cvg-switch-track"></span></span>' +
+        '</label>' +
         '<label class="cvg-row">' +
           '<span>Girar para horizontal<small>Tenta travar em paisagem na tela cheia</small></span>' +
           '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-autoland"><span class="cvg-switch-track"></span></span>' +
@@ -1030,6 +1045,28 @@
     // =========================================================================
     // Sincronização de Preferências, Wake Lock e Tela Cheia
     // =========================================================================
+    function resolveEffectiveFit() {
+      var mode = prefs.screenFit || 'auto';
+      if (mode !== 'auto') return mode;
+      if (!isTouchDevice() && window.innerWidth >= 1024 && (isAnyFullscreen() || window.innerWidth >= 1280)) {
+        return 'tv';
+      }
+      return 'full';
+    }
+
+    function applyScreenFit(triggerResize) {
+      var eff = resolveEffectiveFit();
+      shell.classList.remove('cvg-fit-tv', 'cvg-fit-compact', 'cvg-fit-full');
+      shell.classList.add('cvg-fit-' + eff);
+      document.body.classList.toggle('cvg-pixel-crisp', prefs.crispPixels !== false);
+      if (triggerResize) {
+        try {
+          window.dispatchEvent(new Event('resize'));
+          setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 120);
+        } catch (_) {}
+      }
+    }
+
     function applyPrefsToDOM() {
       var scale = SIZE_SCALE[prefs.size] || 1.0;
       document.documentElement.style.setProperty('--cvg-scale', String(scale));
@@ -1042,6 +1079,7 @@
       } else {
         input.releaseAll();
       }
+      applyScreenFit(false);
     }
 
     function syncPrefsUI() {
@@ -1050,6 +1088,7 @@
       var hapticsInput = document.getElementById('cvg-opt-haptics');
       var opacityInput = document.getElementById('cvg-opt-opacity');
       var opacityVal = document.getElementById('cvg-opacity-val');
+      var crispInput = document.getElementById('cvg-opt-crisp');
       var autolandInput = document.getElementById('cvg-opt-autoland');
       var wakeInput = document.getElementById('cvg-opt-wakelock');
 
@@ -1058,11 +1097,16 @@
       if (hapticsInput) hapticsInput.checked = !!prefs.haptics;
       if (opacityInput) opacityInput.value = String(Math.round(prefs.opacity * 100));
       if (opacityVal) opacityVal.textContent = Math.round(prefs.opacity * 100) + '%';
+      if (crispInput) crispInput.checked = prefs.crispPixels !== false;
       if (autolandInput) autolandInput.checked = !!prefs.autoLandscapeFs;
       if (wakeInput) wakeInput.checked = !!prefs.wakeLock;
 
       document.querySelectorAll('#cvg-seg-size button').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-val') === prefs.size);
+      });
+      var currentFit = prefs.screenFit || 'auto';
+      document.querySelectorAll('#cvg-seg-fit button').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-val') === currentFit);
       });
       var lm = getLeftMode();
       document.querySelectorAll('#cvg-seg-leftmode button').forEach(function (b) {
@@ -1161,9 +1205,26 @@
       }
     }
 
+    var hudIdleTimer = null;
+    function wakeHud() {
+      hud.classList.remove('is-idle');
+      if (hudIdleTimer) {
+        clearTimeout(hudIdleTimer);
+        hudIdleTimer = null;
+      }
+      if (isAnyFullscreen() && !isTouchDevice() && !drawer.classList.contains('open')) {
+        hudIdleTimer = setTimeout(function () {
+          if (isAnyFullscreen() && !drawer.classList.contains('open')) {
+            hud.classList.add('is-idle');
+          }
+        }, 2800);
+      }
+    }
+
     function openDrawer() {
       drawer.classList.add('open');
       backdrop.classList.add('open');
+      wakeHud();
       syncPrefsUI();
       updateFullscreenButtons();
     }
@@ -1171,6 +1232,7 @@
     function closeDrawer() {
       drawer.classList.remove('open');
       backdrop.classList.remove('open');
+      wakeHud();
     }
 
     // Bind HUD & Drawer events
@@ -1209,6 +1271,21 @@
       syncPrefsUI();
     });
 
+    document.getElementById('cvg-opt-crisp').addEventListener('change', function (e) {
+      prefs.crispPixels = !!e.target.checked;
+      savePrefs(prefs);
+      applyScreenFit(false);
+    });
+
+    document.querySelectorAll('#cvg-seg-fit button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        prefs.screenFit = b.getAttribute('data-val') || 'auto';
+        savePrefs(prefs);
+        applyScreenFit(true);
+        syncPrefsUI();
+      });
+    });
+
     document.getElementById('cvg-opt-autoland').addEventListener('change', function (e) {
       prefs.autoLandscapeFs = !!e.target.checked;
       savePrefs(prefs);
@@ -1239,13 +1316,22 @@
     });
 
     // Listeners de sistema
-    document.addEventListener('fullscreenchange', updateFullscreenButtons);
-    document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
+    function onFullscreenOrResizeChange() {
+      updateFullscreenButtons();
+      applyScreenFit(false);
+      wakeHud();
+    }
+    document.addEventListener('fullscreenchange', onFullscreenOrResizeChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenOrResizeChange);
+    window.addEventListener('resize', function () { applyScreenFit(false); });
+    document.addEventListener('mousemove', wakeHud, { passive: true });
+    document.addEventListener('keydown', wakeHud, { passive: true });
+    document.addEventListener('touchstart', wakeHud, { passive: true });
 
     window.addEventListener('message', function (e) {
       if (e && e.data && e.data.type === 'continue:fullscreen-state') {
         parentPseudoFs = !!e.data.active;
-        updateFullscreenButtons();
+        onFullscreenOrResizeChange();
       }
     });
 
