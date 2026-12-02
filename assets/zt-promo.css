@@ -1,0 +1,817 @@
+/* ZT-Connect Fibra Óptica — Promo & Partnership Styles (Prefixo isolado .zt-) */
+
+:root {
+  --zt-orange: #ff7a00;
+  --zt-orange-bright: #ff9a2e;
+  --zt-orange-soft: rgba(255, 122, 0, 0.14);
+  --zt-orange-border: rgba(255, 122, 0, 0.42);
+  --zt-blue: #00a8ff;
+  --zt-blue-bright: #38c2ff;
+  --zt-blue-soft: rgba(0, 168, 255, 0.14);
+  --zt-blue-border: rgba(0, 168, 255, 0.4);
+  --zt-whatsapp: #25d366;
+  --zt-whatsapp-hover: #2ee673;
+  --zt-whatsapp-dark: #072613;
+}
+
+/* ==========================================================================
+   1. SEÇÃO DESTAQUE NA HOME (.zt-showcase)
+   ========================================================================== */
+
+.zt-showcase {
+  position: relative;
+  margin: 44px 0 40px;
+  padding: 24px 26px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(255, 122, 0, 0.14), transparent 44%),
+    radial-gradient(circle at 92% 88%, rgba(0, 168, 255, 0.16), transparent 46%),
+    linear-gradient(135deg, #111622 0%, #141a29 52%, #0e1420 100%);
+  border: 1px solid rgba(255, 122, 0, 0.34);
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+  z-index: 5;
+}
+
+.zt-showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, transparent 0%, rgba(255, 122, 0, 0.06) 24%, transparent 26%),
+    linear-gradient(125deg, transparent 70%, rgba(0, 168, 255, 0.07) 73%, transparent 76%);
+  pointer-events: none;
+}
+
+.zt-showcase::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--zt-orange), #ffffff 48%, var(--zt-blue));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.zt-showcase-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.zt-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 11px var(--mono, 'JetBrains Mono', monospace);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--zt-blue-bright);
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--zt-blue-soft);
+  border: 1px solid var(--zt-blue-border);
+}
+
+.zt-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--zt-orange);
+  box-shadow: 0 0 10px var(--zt-orange);
+  animation: ztPulseGlow 2.2s ease-in-out infinite;
+}
+
+@keyframes ztPulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.85); }
+}
+
+.zt-perk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 11px var(--mono, 'JetBrains Mono', monospace);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #ffb86c;
+  background: var(--zt-orange-soft);
+  border: 1px solid var(--zt-orange-border);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.zt-showcase-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.zt-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.zt-brand-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zt-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+
+.zt-wifi-icon {
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 10px rgba(255, 122, 0, 0.35));
+}
+
+.zt-wordmark {
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-weight: 800;
+  font-size: clamp(26px, 3.2vw, 34px);
+  letter-spacing: -0.8px;
+  line-height: 1;
+}
+
+.zt-wordmark-zt {
+  color: var(--zt-orange);
+}
+
+.zt-wordmark-conne {
+  color: #ffffff;
+}
+
+.zt-wordmark-ct {
+  color: var(--zt-blue);
+}
+
+.zt-slogan {
+  font: 800 13px var(--mono, 'JetBrains Mono', monospace);
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #e2e8f0;
+  margin: 2px 0 0;
+}
+
+.zt-slogan span {
+  color: var(--zt-orange-bright);
+}
+
+.zt-lead {
+  margin: 0;
+  font: 500 14px/1.55 var(--sans, 'Plus Jakarta Sans', sans-serif);
+  color: #94a3b8;
+  max-width: 68ch;
+}
+
+.zt-lead strong {
+  color: #f8fafc;
+}
+
+/* Cards dos Planos */
+.zt-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.zt-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(12, 16, 26, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.zt-plan-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--zt-blue-border);
+  box-shadow: 0 10px 24px rgba(0, 168, 255, 0.12);
+}
+
+.zt-plan-card.zt-plan-gamer {
+  background:
+    radial-gradient(circle at 90% 10%, rgba(255, 122, 0, 0.16), transparent 55%),
+    rgba(15, 20, 32, 0.92);
+  border-color: var(--zt-orange-border);
+  box-shadow: 0 0 24px rgba(255, 122, 0, 0.14);
+}
+
+.zt-plan-card.zt-plan-gamer:hover {
+  border-color: var(--zt-orange);
+  box-shadow: 0 12px 28px rgba(255, 122, 0, 0.24);
+}
+
+.zt-plan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zt-plan-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zt-plan-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--zt-blue-soft);
+  border: 1px solid var(--zt-blue-border);
+  color: var(--zt-blue-bright);
+  flex-shrink: 0;
+}
+
+.zt-plan-gamer .zt-plan-icon {
+  background: var(--zt-orange-soft);
+  border-color: var(--zt-orange-border);
+  color: var(--zt-orange-bright);
+}
+
+.zt-plan-name {
+  font: 800 13px var(--mono, 'JetBrains Mono', monospace);
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.zt-plan-tag {
+  font: 800 9.5px var(--mono, 'JetBrains Mono', monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 122, 0, 0.2);
+  border: 1px solid var(--zt-orange);
+  color: #ffd19e;
+  white-space: nowrap;
+}
+
+.zt-plan-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.zt-plan-speed {
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.05;
+  color: #ffffff;
+}
+
+.zt-plan-speed span {
+  color: var(--zt-orange);
+}
+
+.zt-plan-price {
+  font: 800 16px var(--mono, 'JetBrains Mono', monospace);
+  color: var(--zt-blue-bright);
+  white-space: nowrap;
+}
+
+.zt-plan-gamer .zt-plan-price {
+  color: #ffb86c;
+}
+
+.zt-plan-price small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.zt-plan-desc {
+  margin: 0;
+  font: 500 12.5px/1.45 var(--sans, 'Plus Jakarta Sans', sans-serif);
+  color: #94a3b8;
+}
+
+.zt-plan-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  font: 700 12px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  background: rgba(37, 211, 102, 0.14);
+  border: 1px solid rgba(37, 211, 102, 0.45);
+  color: #86efac;
+  transition: all 0.18s ease;
+}
+
+.zt-plan-cta:hover {
+  background: var(--zt-whatsapp);
+  border-color: var(--zt-whatsapp);
+  color: var(--zt-whatsapp-dark);
+}
+
+.zt-plan-gamer .zt-plan-cta {
+  background: linear-gradient(135deg, var(--zt-orange), #ff5500);
+  border-color: rgba(255, 160, 70, 0.7);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(255, 122, 0, 0.28);
+}
+
+.zt-plan-gamer .zt-plan-cta:hover {
+  filter: brightness(1.08);
+  color: #ffffff;
+}
+
+/* Preview do Panfleto (Coluna Direita Desktop) */
+.zt-flyer-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(10, 14, 22, 0.85);
+  border: 1px solid var(--zt-blue-border);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  color: #e2e8f0;
+}
+
+.zt-flyer-preview:hover {
+  transform: translateY(-2px);
+  border-color: var(--zt-orange);
+  box-shadow: 0 10px 26px rgba(255, 122, 0, 0.22);
+}
+
+.zt-flyer-thumb-wrap {
+  position: relative;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  aspect-ratio: 3 / 4;
+  background: #0a0c12;
+}
+
+.zt-flyer-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.zt-flyer-preview:hover .zt-flyer-thumb-wrap img {
+  transform: scale(1.03);
+}
+
+.zt-flyer-zoom-chip {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(10, 12, 18, 0.88);
+  border: 1px solid rgba(0, 168, 255, 0.45);
+  font: 700 11px var(--mono, 'JetBrains Mono', monospace);
+  color: #ffffff;
+  text-align: center;
+  backdrop-filter: blur(4px);
+}
+
+.zt-flyer-caption {
+  font: 700 11px var(--mono, 'JetBrains Mono', monospace);
+  color: var(--zt-blue-bright);
+  letter-spacing: 0.4px;
+}
+
+/* Barra Inferior de Contato da Home */
+.zt-showcase-footer {
+  position: relative;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.zt-coverage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.zt-coverage-title {
+  font: 700 13px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  color: #f8fafc;
+}
+
+.zt-site-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 13.5px var(--mono, 'JetBrains Mono', monospace);
+  color: var(--zt-orange-bright);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.zt-site-link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.zt-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.zt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font: 700 12.5px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.zt-btn-wa {
+  background: var(--zt-whatsapp);
+  border-color: var(--zt-whatsapp);
+  color: var(--zt-whatsapp-dark);
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.26);
+}
+
+.zt-btn-wa:hover {
+  background: var(--zt-whatsapp-hover);
+  border-color: var(--zt-whatsapp-hover);
+  transform: translateY(-1px);
+}
+
+.zt-btn-wa-outline {
+  background: rgba(37, 211, 102, 0.12);
+  border-color: rgba(37, 211, 102, 0.48);
+  color: #86efac;
+}
+
+.zt-btn-wa-outline:hover {
+  background: rgba(37, 211, 102, 0.24);
+  border-color: var(--zt-whatsapp);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.zt-btn-flyer {
+  background: var(--zt-blue-soft);
+  border-color: var(--zt-blue-border);
+  color: #bae6fd;
+}
+
+.zt-btn-flyer:hover {
+  background: rgba(0, 168, 255, 0.24);
+  border-color: var(--zt-blue-bright);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   2. FAIXA COMPACTA NOS CATÁLOGOS (.zt-catalog-strip)
+   ========================================================================== */
+
+.zt-catalog-strip {
+  position: relative;
+  margin: 16px 0 4px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background:
+    linear-gradient(90deg, rgba(255, 122, 0, 0.12) 0%, rgba(15, 20, 32, 0.94) 38%, rgba(0, 168, 255, 0.12) 100%);
+  border: 1px solid rgba(255, 122, 0, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  z-index: 5;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.zt-strip-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.zt-strip-badge {
+  font: 800 10px var(--mono, 'JetBrains Mono', monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--zt-orange-soft);
+  border: 1px solid var(--zt-orange-border);
+  color: #ffb86c;
+  flex-shrink: 0;
+}
+
+.zt-strip-brand {
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+
+.zt-strip-text {
+  font: 600 12.5px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  color: #cbd5e1;
+}
+
+.zt-strip-text strong {
+  color: #ffffff;
+}
+
+.zt-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.zt-strip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font: 700 11.5px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.zt-strip-btn-wa {
+  background: var(--zt-whatsapp);
+  color: var(--zt-whatsapp-dark);
+}
+
+.zt-strip-btn-wa:hover {
+  background: var(--zt-whatsapp-hover);
+}
+
+.zt-strip-btn-flyer {
+  background: var(--zt-blue-soft);
+  border-color: var(--zt-blue-border);
+  color: #bae6fd;
+}
+
+.zt-strip-btn-flyer:hover {
+  background: rgba(0, 168, 255, 0.25);
+  color: #ffffff;
+}
+
+.zt-strip-btn-site {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+  font-family: var(--mono, 'JetBrains Mono', monospace);
+}
+
+.zt-strip-btn-site:hover {
+  border-color: var(--zt-orange-border);
+  color: var(--zt-orange-bright);
+}
+
+/* ==========================================================================
+   3. FAIXA DISCRETA ACIMA DO RODAPÉ (.zt-footer-bar)
+   ========================================================================== */
+
+.zt-footer-bar {
+  position: relative;
+  margin-top: 28px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 21, 34, 0.94), rgba(11, 15, 24, 0.96));
+  border: 1px solid rgba(0, 168, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  z-index: 5;
+}
+
+.zt-footer-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.zt-footer-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.zt-footer-sub {
+  font: 500 12px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  color: #94a3b8;
+}
+
+.zt-footer-sub strong {
+  color: #e2e8f0;
+}
+
+.zt-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   4. MODAL / LIGHTBOX DO PANFLETO (.zt-flyer-modal)
+   ========================================================================== */
+
+.zt-flyer-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 9, 15, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.zt-flyer-modal.open {
+  display: flex;
+}
+
+.zt-flyer-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #111623;
+  border: 1px solid var(--zt-orange-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 36px rgba(0, 168, 255, 0.16);
+  overflow-y: auto;
+}
+
+.zt-flyer-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.zt-flyer-dialog-title {
+  margin: 0;
+  font-family: var(--display, 'Space Grotesk', sans-serif);
+  font-weight: 800;
+  font-size: 17px;
+  color: #f8fafc;
+}
+
+.zt-flyer-dialog-title span {
+  color: var(--zt-orange);
+}
+
+.zt-flyer-close {
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #1e2638;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  font: 700 12px var(--sans, 'Plus Jakarta Sans', sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.zt-flyer-close:hover {
+  background: #ff2a4b;
+  border-color: #ff2a4b;
+}
+
+.zt-flyer-img-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #090c12;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px;
+}
+
+.zt-flyer-img-box img {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  max-height: 66dvh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.zt-flyer-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   5. RESPONSIVO & PERFORMANCE DURANTE EMULAÇÃO
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .zt-showcase-body {
+    grid-template-columns: 1fr;
+  }
+  .zt-flyer-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .zt-showcase {
+    padding: 18px 16px;
+    margin: 30px 0 28px;
+  }
+  .zt-plans-grid {
+    grid-template-columns: 1fr;
+  }
+  .zt-actions-row {
+    width: 100%;
+  }
+  .zt-actions-row .zt-btn {
+    flex: 1 1 auto;
+  }
+  .zt-catalog-strip {
+    padding: 10px 12px;
+  }
+  .zt-footer-bar {
+    padding: 14px;
+  }
+}
+
+body.emulator-running .zt-showcase,
+body.emulator-running .zt-catalog-strip,
+body.emulator-running .zt-footer-bar,
+body.emulator-running .zt-pulse {
+  animation: none !important;
+  transition: none !important;
+}
