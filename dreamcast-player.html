@@ -567,7 +567,9 @@ async function bootDreamcast({ url, file }) {
 
     const Module = await window.EJS_Runtime({
       canvas: canvas,
-      locateFile: (p) => 'lib/cores/flycast/' + p,
+      locateFile: (p) => p.endsWith('.wasm')
+        ? 'lib/cores/flycast/flycast_libretro.wasm'
+        : 'lib/cores/flycast/' + p,
       print: (txt) => console.log('[Flycast]', txt),
       printErr: (txt) => console.warn('[Flycast]', txt)
     });
