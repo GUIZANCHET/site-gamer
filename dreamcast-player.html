@@ -552,8 +552,9 @@ async function bootDreamcast({ url, file }) {
   clearError();
   btnStart.disabled = true;
 
-  // Verifica suporte WebGL2
-  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+  // Verifica suporte WebGL2 em um canvas temporário (sem ocupar o contexto de #canvas)
+  const probeCanvas = document.createElement('canvas');
+  const gl = probeCanvas.getContext('webgl2');
   if (!gl) {
     showError('Seu navegador ou placa de vídeo não suporta WebGL2, necessário para o Flycast WASM.');
     return;
@@ -567,6 +568,7 @@ async function bootDreamcast({ url, file }) {
 
     const Module = await window.EJS_Runtime({
       canvas: canvas,
+      parent: document.getElementById('game'),
       locateFile: (p) => p.endsWith('.wasm')
         ? 'lib/cores/flycast/flycast_libretro.wasm'
         : 'lib/cores/flycast/' + p,
