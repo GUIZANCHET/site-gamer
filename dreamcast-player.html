@@ -221,7 +221,7 @@
 <script src="assets/storage-config.js?v=2"></script>
 <script src="assets/gamepad-mapper.js?v=2"></script>
 <script src="assets/virtual-gamepad.js?v=3"></script>
-<script src="lib/cores/flycast/flycast_libretro.js"></script>
+<script src="lib/cores/flycast/flycast_libretro.js?v=2"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -570,7 +570,7 @@ async function bootDreamcast({ url, file }) {
       canvas: canvas,
       parent: document.getElementById('game'),
       locateFile: (p) => p.endsWith('.wasm')
-        ? 'lib/cores/flycast/flycast_libretro.wasm'
+        ? 'lib/cores/flycast/flycast_libretro.wasm?v=2'
         : 'lib/cores/flycast/' + p,
       print: (txt) => console.log('[Flycast]', txt),
       printErr: (txt) => console.warn('[Flycast]', txt)
@@ -712,6 +712,8 @@ if (isVSCode) {
   showError('Jogo não especificado. Escolha um jogo na página do Dreamcast ou abra uma ROM local acima.');
 } else {
   btnStart.addEventListener('click', () => bootDreamcast({ url: romParam }));
+  // Inicia automaticamente ao abrir o jogo (como nos demais consoles do site)
+  bootDreamcast({ url: romParam });
 }
 </script>
 </body>
