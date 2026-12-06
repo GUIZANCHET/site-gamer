@@ -236,6 +236,7 @@
     </div>
 
     <div id="dc-hud">
+      <button type="button" class="hud-btn" id="btn-start-pad">▶ Start</button>
       <button type="button" class="hud-btn" id="btn-pause">⏸ Pausar</button>
       <button type="button" class="hud-btn" id="btn-reset">↻ Reiniciar</button>
       <button type="button" class="hud-btn" id="btn-show-bios">⚙️ BIOS / ROM</button>
@@ -243,36 +244,39 @@
 
     <div id="notice">
       <div class="dc-card" id="dc-card">
-        <div class="dc-badge">🌀 SEGA DREAMCAST • FLYCAST WASM (EXPERIMENTAL)</div>
+        <div class="dc-badge">🌀 SEGA DREAMCAST • FLYCAST WASM</div>
         <h2 class="dc-title" id="dc-game-title">Sega Dreamcast</h2>
         <p class="dc-desc">
-          Emulação 128-bit experimental rodando via <b>Flycast WebAssembly + WebGL2</b> direto no navegador.
-          O pacote compactado (~200 MB) é descompactado na memória do navegador; recomenda-se PC com boa RAM.
+          Carregando emulador 128-bit com <b>BIOS integrada automática</b>, teclado, controle USB/Bluetooth e botões virtuais. Aguarde a barra abaixo chegar a 100%.
         </p>
 
-        <button type="button" class="dc-btn-primary" id="btn-start-dc">
-          ▶ Iniciar no Navegador (Flycast WASM)
-        </button>
-
-        <div class="dc-secondary-row">
-          <label class="dc-file-btn" title="Opcional: selecione dc_boot.bin e dc_flash.bin">
-            💾 Carregar BIOS (dc_boot / dc_flash)
-            <input type="file" id="bios-input" accept=".bin" multiple style="display:none">
-          </label>
-          <label class="dc-file-btn" title="Carregar ROM do seu computador (.zip / .chd / .cdi / .gdi)">
-            📁 Abrir ROM Local (.zip/.chd/.cdi)
-            <input type="file" id="local-rom-input" accept=".zip,.chd,.cdi,.gdi" style="display:none">
-          </label>
-        </div>
-
-        <div class="dc-bios-status" id="bios-status">
-          Verificando BIOS salva no navegador…
-        </div>
-
-        <div class="dc-progress-wrap" id="progress-wrap">
+        <div class="dc-progress-wrap visible" id="progress-wrap">
           <div class="dc-progress-bar-bg"><div class="dc-progress-bar" id="progress-bar"></div></div>
           <div class="dc-progress-text" id="progress-text">Preparando…</div>
         </div>
+
+        <button type="button" class="dc-btn-primary" id="btn-start-dc" style="margin-top:14px;display:none">
+          ▶ Tentar Iniciar Novamente
+        </button>
+
+        <details style="margin-top:14px;text-align:left">
+          <summary style="cursor:pointer;font-size:12px;color:#94a3b8;font-weight:700;user-select:none">
+            ⚙️ Opções avançadas (BIOS opcional / abrir ROM local)
+          </summary>
+          <div class="dc-secondary-row" style="margin-top:10px">
+            <label class="dc-file-btn" title="Opcional: selecione dc_boot.bin e dc_flash.bin">
+              💾 BIOS Real (opcional)
+              <input type="file" id="bios-input" accept=".bin" multiple style="display:none">
+            </label>
+            <label class="dc-file-btn" title="Carregar ROM do seu computador (.zip / .chd / .cdi / .gdi)">
+              📁 Abrir ROM Local (.zip/.chd/.cdi)
+              <input type="file" id="local-rom-input" accept=".zip,.chd,.cdi,.gdi" style="display:none">
+            </label>
+          </div>
+          <div class="dc-bios-status" id="bios-status">
+            ✅ BIOS integrada (HLE) pronta automaticamente.
+          </div>
+        </details>
 
         <div class="dc-error" id="dc-error"></div>
       </div>
@@ -380,6 +384,7 @@ function setProgress(pct, msg) {
 function showError(msg) {
   errorBox.textContent = msg;
   errorBox.classList.add('visible');
+  btnStart.style.display = 'inline-flex';
   btnStart.disabled = false;
 }
 function clearError() {
@@ -548,6 +553,61 @@ function bindKeyboardControls(Module) {
   });
 }
 
+let gamepadLoopStarted = false;
+function bindGamepadControls(Module) {
+  if (gamepadLoopStarted) return;
+  gamepadLoopStarted = true;
+
+  // Estado anterior por jogador (até 2 controles USB/Bluetooth)
+  const prev = [{}, {}];
+  const DEADZONE = 0.4;
+
+  function setInput(player, idx, pressed) {
+    const val = pressed ? 1 : 0;
+    if (prev[player][idx] === val) return;
+    prev[player][idx] = val;
+    if (Module && typeof Module._simulate_input === 'function') {
+      try { Module._simulate_input(player, idx, val); } catch (_) {}
+    }
+  }
+
+  function isBtn(pad, i) {
+    const b = pad.buttons && pad.buttons[i];
+    return Boolean(b && (b.pressed || b.value > 0.5));
+  }
+
+  function pollGamepads() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    let playerIdx = 0;
+    for (let i = 0; i < pads.length && playerIdx < 2; i++) {
+      const pad = pads[i];
+      if (!pad || !pad.connected) continue;
+
+      const axX = (pad.axes && pad.axes.length > 0) ? pad.axes[0] : 0;
+      const axY = (pad.axes && pad.axes.length > 1) ? pad.axes[1] : 0;
+
+      // D-Pad + Analógico Esquerdo
+      setInput(playerIdx, 4, isBtn(pad, 12) || axY < -DEADZONE); // Cima
+      setInput(playerIdx, 5, isBtn(pad, 13) || axY > DEADZONE);  // Baixo
+      setInput(playerIdx, 6, isBtn(pad, 14) || axX < -DEADZONE); // Esquerda
+      setInput(playerIdx, 7, isBtn(pad, 15) || axX > DEADZONE);  // Direita
+
+      // Botões Dreamcast (padrão W3C: Xbox / PlayStation / 8BitDo / USB)
+      setInput(playerIdx, 0, isBtn(pad, 0));                     // A (Sul: A / Cruz)
+      setInput(playerIdx, 8, isBtn(pad, 1));                     // B (Leste: B / Círculo)
+      setInput(playerIdx, 1, isBtn(pad, 2));                     // X (Oeste: X / Quadrado)
+      setInput(playerIdx, 9, isBtn(pad, 3));                     // Y (Norte: Y / Triângulo)
+      setInput(playerIdx, 10, isBtn(pad, 4) || isBtn(pad, 6));   // L (LB/L1 ou LT/L2)
+      setInput(playerIdx, 11, isBtn(pad, 5) || isBtn(pad, 7));   // R (RB/R1 ou RT/R2)
+      setInput(playerIdx, 3, isBtn(pad, 9) || isBtn(pad, 8));    // START (Start/Options ou Select)
+
+      playerIdx++;
+    }
+    requestAnimationFrame(pollGamepads);
+  }
+  requestAnimationFrame(pollGamepads);
+}
+
 async function bootDreamcast({ url, file }) {
   clearError();
   btnStart.disabled = true;
@@ -600,7 +660,7 @@ async function bootDreamcast({ url, file }) {
     if (bios['dc_boot.bin']) Module.FS.writeFile(userRoot + '/system/dc/dc_boot.bin', bios['dc_boot.bin']);
     if (bios['dc_flash.bin']) Module.FS.writeFile(userRoot + '/system/dc/dc_flash.bin', bios['dc_flash.bin']);
 
-    // Configura retroarch.cfg e opções do Flycast
+    // Configura retroarch.cfg e opções do Flycast (mantendo o driver de joypad padrão para _simulate_input funcionar)
     const raCfg = [
       `system_directory = "${userRoot}/system"`,
       `savefile_directory = "${userRoot}/saves"`,
@@ -608,8 +668,7 @@ async function bootDreamcast({ url, file }) {
       'video_driver = "gl"',
       'audio_driver = "al"',
       'video_vsync = "true"',
-      'menu_driver = "null"',
-      'input_joypad_driver = "null"'
+      'menu_driver = "null"'
     ].join('\n') + '\n';
     Module.FS.writeFile(userRoot + '/retroarch.cfg', raCfg);
 
@@ -670,9 +729,12 @@ async function bootDreamcast({ url, file }) {
 
     setProgress(96, 'Iniciando Sega Dreamcast (Flycast WASM)…');
     bindKeyboardControls(Module);
+    bindGamepadControls(Module);
 
     notice.style.display = 'none';
     hud.classList.add('visible');
+    canvas.addEventListener('pointerdown', () => { window.focus(); canvas.focus(); });
+    window.focus();
     canvas.focus();
 
     Module.callMain(['-v', bootPath]);
@@ -682,6 +744,18 @@ async function bootDreamcast({ url, file }) {
     showError('Falha ao iniciar Dreamcast: ' + (err && err.message ? err.message : String(err)));
   }
 }
+
+document.getElementById('btn-start-pad').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  window.focus();
+  canvas.focus();
+  if (flycastModule && typeof flycastModule._simulate_input === 'function') {
+    flycastModule._simulate_input(0, 3, 1);
+    setTimeout(() => {
+      try { flycastModule._simulate_input(0, 3, 0); } catch (_) {}
+    }, 180);
+  }
+});
 
 document.getElementById('btn-pause').addEventListener('click', () => {
   if (!flycastModule || typeof flycastModule._toggleMainLoop !== 'function') return;
