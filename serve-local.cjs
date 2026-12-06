@@ -161,6 +161,7 @@ async function scanPs1Directories() {
           else if (baseKey.includes('vigilante 8') && baseKey.includes('2nd')) cover = 'assets/covers/ps1/vigilante-8-2nd-offensive.png';
           else if (baseKey.includes('vigilante 8')) cover = 'assets/covers/ps1/vigilante-8.png';
           else if (baseKey.includes('police chases')) cover = 'assets/covers/ps1/worlds-scariest-police-chases.png';
+          else if (baseKey.includes('yu-gi-oh')) cover = 'assets/covers/ps1/yu-gi-oh-forbidden-memories.png';
           else {
             const slug = slugify(baseName);
             if (fs.existsSync(path.join(root, 'assets', 'covers', 'ps1', `${slug}.png`))) {

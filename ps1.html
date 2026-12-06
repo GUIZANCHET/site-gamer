@@ -1289,7 +1289,7 @@ body.emulator-running .topbar-wrap {
     <nav class="nav" aria-label="Navegação Principal">
       <a class="nav-link" href="index.html">🏠 Início</a>
       <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge">550</span></a>
-      <a class="nav-link active" href="ps1.html">💿 PlayStation 1 <span class="nav-badge" id="nav-ps1-count">16</span></a>
+      <a class="nav-link active" href="ps1.html">💿 PlayStation 1 <span class="nav-badge" id="nav-ps1-count">17</span></a>
       <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge">165</span></a>
       <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge">7</span></a>
       <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge">6</span></a>
@@ -1311,10 +1311,10 @@ body.emulator-running .topbar-wrap {
     <!-- HERO -->
     <section class="hero">
       <div>
-        <div class="eyebrow">// 16 clássicos em cd (dublados e em português!) • celular, pc e controle</div>
+        <div class="eyebrow">// 17 clássicos em cd (dublados e em português!) • celular, pc e controle</div>
         <h1>PlayStation 1:<br><span>escolha seu CD!</span></h1>
         <p class="intro">
-          São <b>16 jogos clássicos de PlayStation 1</b> — incluindo <b>Tony Hawk's Pro Skater 4</b>, <b>Tekken 3</b>, <b>Harry Potter e a Câmara Secreta</b>, <b>Medal of Honor</b>, <b>Crash Team Racing Dublado</b>, <b>Homem-Aranha 2</b>, <b>Jackie Chan</b>, <b>Pato Donald Dublado</b>, <b>Driver 2</b> e <b>Vigilante 8</b>! <b>No celular, os botões já aparecem sozinhos na tela!</b>
+          São <b>17 jogos clássicos de PlayStation 1</b> — incluindo <b>Yu-Gi-Oh! Forbidden Memories</b>, <b>Tony Hawk's Pro Skater 4</b>, <b>Tekken 3</b>, <b>Harry Potter e a Câmara Secreta</b>, <b>Medal of Honor</b>, <b>Crash Team Racing Dublado</b>, <b>Homem-Aranha 2</b>, <b>Jackie Chan</b>, <b>Pato Donald Dublado</b>, <b>Driver 2</b> e <b>Vigilante 8</b>! <b>No celular, os botões já aparecem sozinhos na tela!</b>
         </p>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -1342,6 +1342,7 @@ body.emulator-running .topbar-wrap {
         <button type="button" class="search-tag" data-search-term="Driver">Driver 2</button>
         <button type="button" class="search-tag" data-search-term="Vigilante">Vigilante 8</button>
         <button type="button" class="search-tag" data-search-term="Marvel">Marvel vs. Capcom</button>
+        <button type="button" class="search-tag" data-search-term="Yu-Gi-Oh">Yu-Gi-Oh!</button>
       </div>
     </div>
 
@@ -1349,7 +1350,7 @@ body.emulator-running .topbar-wrap {
     <nav class="section-nav" aria-label="Atalhos da Biblioteca PlayStation">
       <div class="jump-links">
         <a class="jump-pill" href="#destaques"><span>A</span> Destaques Dublados & Favoritos (8)</a>
-        <a class="jump-pill" href="#catalogo"><span>B</span> Todos os 16 Jogos & Filtros</a>
+        <a class="jump-pill" href="#catalogo"><span>B</span> Todos os 17 Jogos & Filtros</a>
         <a class="jump-pill" href="#guia-ps1"><span>C</span> Botões & Ajuda</a>
       </div>
       <span style="font:600 12px var(--sans);color:var(--muted)">📱 Toque na capinha do jogo para começar!</span>
@@ -1396,7 +1397,7 @@ body.emulator-running .topbar-wrap {
     <section class="lib-section" id="catalogo">
       <div class="section-header">
         <div>
-          <div class="section-index">// seção B · todos os 12 discos</div>
+          <div class="section-index">// seção B · todos os 17 discos</div>
           <h2>Catálogo Completo & Filtros por Gênero</h2>
           <p class="section-sub">Escolha por tipo de jogo (Corrida, Aventura, Luta, Carros de Combate) ou procure pelo nome.</p>
         </div>
@@ -1495,7 +1496,8 @@ const descriptions = {
   'driver': 'Dirija em alta velocidade por cidades gigantes como o Rio de Janeiro, Chicago e Havana — clássico em Português!',
   'vigilante': 'Carros equipados com foguetes e armas especiais em arenas destrutíveis super divertidas — traduzido em Português!',
   'primal': 'Dinossauros e feras gigantes batalhando pelo controle da Terra em lutas cheias de efeitos clássicos — em Português!',
-  'police': 'Perseguições policiais cinematográficas em alta velocidade pelas ruas — versão DUBLADA em Português (PT-BR)!'
+  'police': 'Perseguições policiais cinematográficas em alta velocidade pelas ruas — versão DUBLADA em Português (PT-BR)!',
+  'yu-gi-oh': 'Clássico duelo de cartas de Monstros de Duelo no Antigo Egito, totalmente traduzido para português (PT-BR)!'
 };
 
 function getFavorites() {
@@ -1553,6 +1555,7 @@ function getGameDescription(f) {
   if (lower.includes('vigilante')) return descriptions.vigilante;
   if (lower.includes('primal')) return descriptions.primal;
   if (lower.includes('police')) return descriptions.police;
+  if (lower.includes('yu-gi-oh')) return descriptions['yu-gi-oh'];
   return 'Jogo clássico de PlayStation 1 pronto para jogar no celular, computador ou controle.';
 }
 

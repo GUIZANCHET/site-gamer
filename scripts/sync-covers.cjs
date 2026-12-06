@@ -518,6 +518,10 @@ async function syncPs1() {
     {
       slug: 'worlds-scariest-police-chases',
       file: "World's Scariest Police Chases (USA).png"
+    },
+    {
+      slug: 'yu-gi-oh-forbidden-memories',
+      file: 'Yu-Gi-Oh! Forbidden Memories (USA).png'
     }
   ];
 
@@ -679,6 +683,15 @@ async function syncPs1() {
       featured: true,
       url: '/ps1/' + encodeSeg("World's Scariest Police Chases (BR) (DUB) (T1.0) (www.romsportugues.com).bin"),
       cover: 'assets/covers/ps1/worlds-scariest-police-chases.png'
+    },
+    {
+      name: 'Yu-Gi-Oh! Forbidden Memories (PT-BR)',
+      title: 'Yu-Gi-Oh! Forbidden Memories',
+      region: 'BR (Português)',
+      genre: 'Cartas / Estratégia',
+      featured: true,
+      url: '/ps1/' + encodeSeg('Yu-Gi-Oh! Forbidden Memories (PT-BR).bin'),
+      cover: 'assets/covers/ps1/yu-gi-oh-forbidden-memories.png'
     }
   ];
 
