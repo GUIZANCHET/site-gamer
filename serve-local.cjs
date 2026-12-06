@@ -30,7 +30,9 @@ const types = {
   '.n64': 'application/octet-stream',
   '.v64': 'application/octet-stream',
   '.chd': 'application/octet-stream',
-  '.pbp': 'application/octet-stream'
+  '.pbp': 'application/octet-stream',
+  '.gdi': 'text/plain; charset=utf-8',
+  '.cdi': 'application/octet-stream'
 };
 
 function slugify(str) {
@@ -581,6 +583,17 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' })
       .end(JSON.stringify({ error: 'Catálogo de PSP não encontrado.' }));
+    return;
+  }
+
+  if (pathname === '/api/dreamcast') {
+    const catalogPath = path.join(root, 'dreamcast-games.json');
+    if (fs.existsSync(catalogPath)) {
+      serveStaticFile(catalogPath, req, res);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' })
+      .end(JSON.stringify({ error: 'Catálogo de Dreamcast não encontrado.' }));
     return;
   }
 

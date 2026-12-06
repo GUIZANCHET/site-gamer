@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d111a">
+<title>Sega Dreamcast (DC) — 128-Bit Experimental — Continue?</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap');
+
+:root {
+  --bg: #0c1018;
+  --bg-soft: #121826;
+  --panel: #172033;
+  --panel-elevated: #1f2b42;
+  --panel-hover: #273654;
+  --line: #263450;
+  --line-bright: #3a4f78;
+  --ink: #eef4ff;
+  --muted: #9eb0d0;
+  --dim: #6c7f9e;
+
+  --dc-orange: #ff6b00;
+  --dc-orange-light: #ff8c38;
+  --dc-orange-soft: rgba(255, 107, 0, 0.16);
+  --dc-orange-border: rgba(255, 107, 0, 0.48);
+  --dc-blue: #0088ff;
+
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --display: 'Space Grotesk', sans-serif;
+  --radius-lg: 14px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-x: hidden; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, a { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+.shell { max-width: 1380px; margin: 0 auto; padding: 0 36px; }
+
+/* STICKY TOPBAR */
+.topbar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(12, 16, 24, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; flex-shrink: 0; order: 1; }
+.brand-logo-img { height: 40px; width: auto; display: block; }
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--dc-orange-light);
+  text-transform: uppercase;
+  background: var(--dc-orange-soft);
+  border: 1px solid var(--dc-orange-border);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 107, 0, 0.48) rgba(255, 255, 255, 0.05);
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px 10px 4px;
+  order: 2;
+}
+.nav::-webkit-scrollbar { height: 5px; display: block; }
+.nav::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 999px; margin: 0 4px; }
+.nav::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #ff6b00, #0088ff); border-radius: 999px; }
+.nav-link {
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.nav-link:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.06); }
+.nav-link.active { color: #FFFFFF; background: var(--dc-orange-soft); border: 1px solid var(--dc-orange-border); }
+.nav-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-bright);
+}
+.nav-badge.orange { background: var(--dc-orange-soft); color: var(--dc-orange-light); border-color: var(--dc-orange-border); }
+.top-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  order: 3;
+  padding-left: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+.btn-top-mapper {
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-bright);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.18s ease;
+}
+.btn-top-mapper:hover { border-color: var(--dc-orange); background: var(--panel-hover); box-shadow: 0 0 14px var(--dc-orange-soft); }
+
+/* HERO */
+.hero { padding: 42px 0 28px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 36px; align-items: center; }
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dc-orange-light);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.hero h1 { font-family: var(--display); font-size: 38px; font-weight: 800; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.5px; }
+.hero h1 span {
+  background: linear-gradient(90deg, #ff6b00, #ffae42, #00a8ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.intro { color: var(--muted); font-size: 14.5px; line-height: 1.65; margin: 0 0 16px; }
+.exp-banner {
+  background: rgba(255, 107, 0, 0.1);
+  border: 1px solid var(--dc-orange-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: #ffd7b5;
+  line-height: 1.5;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-hero-dc {
+  background: linear-gradient(135deg, #ff6b00, #d94800);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 12px 22px;
+  border-radius: var(--radius-sm);
+  border: none;
+  box-shadow: 0 4px 18px rgba(255, 107, 0, 0.35);
+  transition: all 0.18s ease;
+}
+.btn-hero-dc:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(255, 107, 0, 0.5); }
+
+/* SEARCH BANNER */
+.top-search-banner {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 18px 22px;
+  margin: 16px 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.top-search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-soft);
+  border: 1.5px solid var(--line-bright);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+}
+.top-search-box:focus-within { border-color: var(--dc-orange); box-shadow: 0 0 14px var(--dc-orange-soft); }
+.top-search-box input { background: transparent; border: none; outline: none; width: 100%; font-size: 14.5px; color: #FFFFFF; }
+.top-clear-btn {
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-bright);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--muted);
+  display: none;
+}
+.top-clear-btn.visible { display: block; }
+.top-search-hints { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.search-tag {
+  background: var(--panel-elevated);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+.search-tag:hover { border-color: var(--dc-orange); color: #FFFFFF; }
+
+/* SECTION NAV */
+.section-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.jump-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.jump-pill {
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.jump-pill span { font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--dc-orange-light); }
+.jump-pill:hover { border-color: var(--dc-orange); color: #FFFFFF; }
+
+/* PLAYER DOCK */
+.player-dock {
+  display: none;
+  background: var(--panel);
+  border: 2px solid var(--dc-orange);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  margin-bottom: 40px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 30px var(--dc-orange-soft);
+}
+.player-dock.open { display: block; }
+.player-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 12px; }
+.player-now { display: flex; align-items: center; gap: 14px; }
+.player-thumb { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line-bright); }
+.player-kicker { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--dc-orange-light); letter-spacing: 1px; }
+.player-title { font-family: var(--display); font-size: 19px; font-weight: 700; color: #FFFFFF; }
+.player-controls-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+.dock-btn {
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-bright);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+}
+.dock-btn:hover { background: var(--panel-hover); border-color: var(--dc-orange); }
+.dock-btn.danger { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+.dock-btn.danger:hover { background: #dc2626; color: #FFF; }
+.control-note {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  padding: 8px 14px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.control-note b { color: var(--dc-orange-light); }
+#game-frame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 600px;
+  min-height: 440px;
+  border: 1px solid var(--line-bright);
+  border-radius: 8px;
+  background: #000;
+}
+
+/* SECTIONS & CARDS */
+.lib-section { margin-bottom: 54px; }
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.section-index { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--dc-orange-light); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px; }
+.section-header h2 { font-family: var(--display); font-size: 26px; font-weight: 800; margin: 0; color: #FFFFFF; }
+.section-sub { color: var(--muted); font-size: 13.5px; margin: 4px 0 0; }
+.dc-showcase { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; }
+.showcase-card, .game-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.22s ease;
+}
+.showcase-card:hover, .game-card:hover { transform: translateY(-4px); border-color: var(--dc-orange); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 20px var(--dc-orange-soft); }
+.showcase-art, .game-thumb { width: 100%; aspect-ratio: 1 / 1; max-height: 240px; background: var(--bg-soft); overflow: hidden; cursor: pointer; }
+.showcase-art img, .game-thumb img { width: 100%; height: 100%; object-fit: contain; padding: 12px; transition: transform 0.3s ease; }
+.showcase-card:hover .showcase-art img, .game-card:hover .game-thumb img { transform: scale(1.05); }
+.showcase-body, .game-info { padding: 18px; display: flex; flex-direction: column; justify-content: space-between; flex: 1; gap: 14px; }
+.badge-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag-badge {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-bright);
+  color: var(--dc-orange-light);
+}
+.card-title, .game-title { font-family: var(--display); font-size: 18px; font-weight: 700; color: #FFFFFF; margin: 0; line-height: 1.3; }
+.card-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; }
+.card-actions { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.btn-play-card {
+  background: linear-gradient(135deg, #ff6b00, #d94800);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  border: none;
+}
+.btn-fav-card {
+  background: transparent;
+  border: 1px solid var(--line-bright);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.btn-fav-card:hover, .btn-fav-card.active { border-color: #FFD700; color: #FFD700; background: rgba(255, 215, 0, 0.1); }
+.control-deck { margin-bottom: 22px; }
+.genre-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.genre-pill {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+}
+.genre-pill:hover { color: #FFFFFF; border-color: var(--dc-orange); }
+.genre-pill.active { background: var(--dc-orange-soft); border-color: var(--dc-orange); color: #FFFFFF; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+
+.guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.guide-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 22px; }
+.guide-card h3 { font-family: var(--display); font-size: 18px; font-weight: 700; color: #FFFFFF; margin: 0 0 16px; }
+.keymap-grid { display: flex; flex-direction: column; gap: 10px; }
+.key-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--bg-soft);
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.key-row b { font-family: var(--mono); font-size: 11.5px; background: var(--panel-elevated); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line-bright); }
+.key-row b.orange { color: var(--dc-orange-light); border-color: var(--dc-orange-border); }
+
+.footer {
+  margin: 48px 0 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 12px var(--sans);
+  color: var(--dim);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.footer b { color: #FFFFFF; }
+.empty { text-align: center; padding: 48px 20px; background: var(--panel); border-radius: var(--radius-md); border: 1px dashed var(--line-bright); color: var(--muted); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .shell { padding: 0 16px; }
+  .topbar { flex-wrap: wrap; padding: 10px 16px 6px; min-height: unset; gap: 0; }
+  .brand { order: 1; }
+  .top-right-actions { order: 2; margin-left: auto; padding-left: 0; border-left: none; }
+  .nav { order: 3; width: 100%; flex: 0 0 100%; margin-top: 8px; padding: 8px 0 10px; border-top: 1px solid var(--line); }
+  .hero { grid-template-columns: 1fr; padding: 24px 0 20px; gap: 20px; }
+  .guide-grid, .dc-showcase { grid-template-columns: 1fr; }
+}
+
+body.pseudo-fullscreen { overflow: hidden !important; }
+body.pseudo-fullscreen .player-dock {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  z-index: 99999 !important; display: flex !important; flex-direction: column !important; background: #080a0f !important;
+}
+body.pseudo-fullscreen .player-head { flex-shrink: 0; padding: max(8px, env(safe-area-inset-top)) 12px 8px !important; }
+body.pseudo-fullscreen #game-frame { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; max-height: none !important; min-height: 0 !important; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; }
+body.emulator-running .topbar-wrap { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+</style>
+<script src="assets/gamepad-mapper.js?v=2" defer></script>
+<script src="assets/retro-bg.js" defer></script>
+<link rel="stylesheet" href="assets/zt-promo.css?v=1">
+<script src="assets/zt-promo.js?v=1" defer></script>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+
+<div class="topbar-wrap">
+  <header class="topbar">
+    <a class="brand" href="index.html" title="Continue? — Videogame Grátis">
+      <img src="assets/continue-logo.png" alt="Continue?" class="brand-logo-img">
+      <span class="brand-sub">DREAMCAST</span>
+    </a>
+    <nav class="nav" aria-label="Navegação Principal">
+      <a class="nav-link" href="index.html">🏠 Início</a>
+      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge">550</span></a>
+      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge">17</span></a>
+      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge">165</span></a>
+      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge">7</span></a>
+      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge">6</span></a>
+      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge">1</span></a>
+      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge">6</span></a>
+      <a class="nav-link active" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge orange" id="nav-dc-count">1</span></a>
+      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge">2</span></a>
+      <a class="nav-link" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge" id="fav-nav-count">0</span></a>
+    </nav>
+    <div class="top-right-actions">
+      <button type="button" class="btn-top-mapper" data-open-mapper title="Configurar Controle, Teclado ou Botões do Celular">
+        <span class="pad-dot"></span> 🕹️ Configurar Controle
+      </button>
+    </div>
+  </header>
+</div>
+
+<div class="shell">
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">// 128-Bit Sega • Flycast WebAssembly (Experimental)</div>
+        <h1>Sega Dreamcast:<br><span>a era 128-bit direto no navegador!</span></h1>
+        <p class="intro">
+          O lendário console da Sega com poder de fliperama NAOMI! Enfrente 56 lutadores em batalhas frenéticas 3v3 em <b>Marvel vs. Capcom 2: New Age of Heroes</b> usando o núcleo experimental <b>Flycast WASM + WebGL2</b>.
+        </p>
+        <div class="exp-banner">
+          ⚠️ <b>Emulação 128-Bit Experimental:</b> requer navegador com <b>WebGL2</b> e boa memória RAM (recomendado PC). O player tenta iniciar com HLE BIOS automaticamente e também permite carregar sua própria BIOS (<code>dc_boot.bin</code> / <code>dc_flash.bin</code>).
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="btn-hero-dc" id="btn-random-dc" type="button">🌀 Jogar Dreamcast Agora!</button>
+        <button class="btn-top-mapper" type="button" data-open-mapper style="padding:12px 20px">🕹️ Configurar Controle</button>
+      </div>
+    </section>
+
+    <div class="top-search-banner">
+      <label class="top-search-box">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+        </svg>
+        <input id="search-top" type="search" placeholder="🔍 Digite o nome do jogo de Dreamcast (ex: Marvel, Capcom, Luta)..." aria-label="Buscar jogo">
+        <button class="top-clear-btn" id="clear-search-top" type="button">LIMPAR ✕</button>
+      </label>
+      <div class="top-search-hints">
+        <span>⚡ <b>Busca Rápida:</b></span>
+        <button type="button" class="search-tag" data-search-term="Todos">Todos</button>
+        <button type="button" class="search-tag" data-search-term="Marvel">Marvel vs. Capcom 2</button>
+        <button type="button" class="search-tag" data-search-term="Luta">Luta / Arcade</button>
+      </div>
+    </div>
+
+    <nav class="section-nav" aria-label="Atalhos da Biblioteca Dreamcast">
+      <div class="jump-links">
+        <a class="jump-pill" href="#destaques"><span>A</span> Destaques Dreamcast</a>
+        <a class="jump-pill" href="#catalogo"><span>B</span> Catálogo & Filtros</a>
+        <a class="jump-pill" href="#guia-dc"><span>C</span> Guia de Comandos & BIOS</a>
+      </div>
+      <span style="font:600 12px var(--sans);color:var(--muted)">🌀 Toque no jogo para abrir o player Flycast WASM!</span>
+    </nav>
+
+    <section class="player-dock" id="player" aria-label="Emulador Sega Dreamcast">
+      <div class="player-head">
+        <div class="player-now">
+          <img class="player-thumb" id="playing-thumb" src="assets/covers/dreamcast/marvel-vs-capcom-2.png" alt="Capa do jogo">
+          <div>
+            <div class="player-kicker" id="playing-meta">// JOGANDO AGORA • SEGA DREAMCAST • FLYCAST WASM</div>
+            <div class="player-title" id="playing">Carregando jogo…</div>
+          </div>
+        </div>
+        <div class="player-controls-bar">
+          <button class="dock-btn" type="button" data-open-mapper>🕹️ Controle</button>
+          <button class="dock-btn" id="dock-fav" type="button">★ Favoritar</button>
+          <button class="dock-btn" id="dock-fullscreen" type="button">⛶ Tela Cheia</button>
+          <button class="dock-btn danger" id="close" type="button">✕ Fechar Jogo</button>
+        </div>
+      </div>
+      <div class="control-note">
+        <span>🕹️ <b>D-PAD:</b> Setas · <b>A/B/X/Y:</b> Z / X / A / S · <b>L/R:</b> Q / E · ▶ <b>START:</b> Enter</span>
+        <span>Quer mudar ou usar gamepad USB/Bluetooth? Toque em <b>🕹️ Controle</b>!</span>
+      </div>
+      <iframe id="game-frame" title="Emulador Sega Dreamcast" allow="cross-origin-isolated; autoplay; fullscreen; gamepad; screen-wake-lock" allowfullscreen></iframe>
+    </section>
+
+    <section class="lib-section" id="destaques">
+      <div class="section-header">
+        <div>
+          <div class="section-index">// seção A · clássicos 128-bit</div>
+          <h2>Destaques Sega Dreamcast (DC)</h2>
+          <p class="section-sub">Os maiores sucessos do fliperama NAOMI e do console mais cult da Sega.</p>
+        </div>
+      </div>
+      <div class="dc-showcase" id="dc-showcase"></div>
+    </section>
+
+    <section class="lib-section" id="catalogo">
+      <div class="section-header">
+        <div>
+          <div class="section-index">// seção B · acervo dreamcast</div>
+          <h2>Catálogo de Jogos & Filtros</h2>
+          <p class="section-sub">Filtre por gênero ou pesquise pelo nome.</p>
+        </div>
+        <span id="count" style="font:700 12.5px var(--mono);color:#FFFFFF">Carregando jogos…</span>
+      </div>
+      <div class="control-deck"><div class="genre-tabs" id="genre-tabs"></div></div>
+      <div class="grid" id="grid"><div class="empty">Carregando os jogos de Dreamcast…</div></div>
+    </section>
+
+    <section class="lib-section" id="guia-dc">
+      <div class="section-header">
+        <div>
+          <div class="section-index">// seção C · comandos & dicas flycast wasm</div>
+          <h2>Layout do Sega Dreamcast</h2>
+          <p class="section-sub">Comandos padrão no teclado, gamepad e controles virtuais touch:</p>
+        </div>
+        <button class="btn-hero-dc" type="button" data-open-mapper style="padding:8px 16px;font-size:12px">🎯 Mapear Meu Controle</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>🕹️ Mapeamento Padrão Teclado & Gamepad</h3>
+          <div class="keymap-grid">
+            <div class="key-row"><span>🕹️ Direcional D-Pad</span><b class="orange">Setas / Analógico Esquerdo</b></div>
+            <div class="key-row"><span>🔴 Botão A / 🔵 Botão B</span><b>Tecla Z / Tecla X</b></div>
+            <div class="key-row"><span>🟡 Botão X / 🟢 Botão Y</span><b>Tecla A / Tecla S</b></div>
+            <div class="key-row"><span>🎯 Gatilhos L / R</span><b>Tecla Q / Tecla E</b></div>
+            <div class="key-row"><span>▶ Botão START</span><b class="orange">Enter / Botão Start</b></div>
+          </div>
+        </div>
+        <div class="guide-card">
+          <h3>💡 Dicas sobre Flycast WASM & BIOS</h3>
+          <ol style="color:var(--ink);font-size:13.5px;line-height:1.7;padding-left:18px;margin:0">
+            <li><b>BIOS Opcional:</b> O player ativa a HLE BIOS integrada por padrão; se quiser máxima compatibilidade, clique em <b>💾 Carregar BIOS</b> dentro do player e selecione <code>dc_boot.bin</code> (fica salvo no navegador).</li>
+            <li><b>Memória & Carregamento:</b> O pacote de ~200 MB é baixado e descompactado em memória na primeira abertura — aguarde a barra chegar a 100%.</li>
+            <li><b>WebGL2 Obrigatório:</b> Use Google Chrome, Edge ou Firefox atualizados com aceleração de hardware ativada.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>SEGA DREAMCAST NO NAVEGADOR (EXPERIMENTAL) • <b>CONTINUE?</b></span>
+    <span>SUPER NINTENDO • PLAYSTATION 1 • NEO GEO • NINTENDO 64 • GAME BOY • GAME BOY COLOR • SEGA • DREAMCAST • PSP • 2026</span>
+  </footer>
+</div>
+
+<script>
+const FAV_KEY = 'continue_favorites_v1';
+const grid = document.querySelector('#grid');
+const dcShowcase = document.querySelector('#dc-showcase');
+const searchTop = document.querySelector('#search-top');
+const clearSearchTop = document.querySelector('#clear-search-top');
+const count = document.querySelector('#count');
+const player = document.querySelector('#player');
+const frame = document.querySelector('#game-frame');
+const genreTabs = document.querySelector('#genre-tabs');
+
+let roms = [];
+let selectedCategory = 'Todos';
+let currentPlayingFile = null;
+
+function getFavorites() { try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; } }
+function toggleFavorite(name) {
+  const favs = getFavorites();
+  const idx = favs.indexOf(name);
+  if (idx >= 0) favs.splice(idx, 1); else favs.unshift(name);
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  updateFavCount(); renderShowcase(); renderGenreTabs(); render(); syncDockFavButton();
+}
+function updateFavCount() { const b = document.querySelector('#fav-nav-count'); if (b) b.textContent = getFavorites().length; }
+function cleanName(file) { return file.title || file.name.replace(/\.[^.]+$/, ''); }
+function escapeHtml(str) { return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function renderGenreTabs() {
+  const genres = new Set();
+  roms.forEach(r => { if (r.genre) genres.add(r.genre.split('/')[0].trim()); });
+  const list = ['Todos', ...Array.from(genres), 'Favoritos'];
+  genreTabs.innerHTML = list.map(g => `<button type="button" class="genre-pill ${selectedCategory === g ? 'active' : ''}" data-genre="${escapeHtml(g)}">${escapeHtml(g)}</button>`).join('');
+}
+
+function renderShowcase() {
+  if (!dcShowcase) return;
+  const favs = getFavorites();
+  dcShowcase.innerHTML = roms.map(file => {
+    const isFav = favs.includes(file.name);
+    const title = cleanName(file);
+    return `
+      <article class="showcase-card">
+        <div class="showcase-art" data-play-name="${escapeHtml(file.name)}">
+          <img src="${escapeHtml(file.cover || 'assets/covers/dreamcast/marvel-vs-capcom-2.png')}" alt="${escapeHtml(title)}" loading="lazy">
+        </div>
+        <div class="showcase-body">
+          <div>
+            <div class="badge-row">
+              <span class="tag-badge">${escapeHtml(file.genre || 'Arcade')}</span>
+              <span class="tag-badge" style="color:#FFF">${escapeHtml(file.year || 'DC')}</span>
+              <span class="tag-badge" style="color:#FFD700">${escapeHtml(file.region || 'USA')}</span>
+            </div>
+            <h3 class="card-title" style="margin-top:10px">${escapeHtml(title)}</h3>
+            <p class="card-desc" style="margin-top:6px">${escapeHtml(file.description || '')}</p>
+          </div>
+          <div class="card-actions">
+            <button class="btn-play-card" type="button" data-play-name="${escapeHtml(file.name)}">▶ Jogar no Dreamcast</button>
+            <button class="btn-fav-card ${isFav ? 'active' : ''}" type="button" data-fav-name="${escapeHtml(file.name)}">${isFav ? '★ Favorito' : '☆ Salvar'}</button>
+          </div>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function render() {
+  const q = (searchTop.value || '').trim().toLocaleLowerCase('pt-BR');
+  const favs = getFavorites();
+  const filtered = roms.filter(file => {
+    const title = cleanName(file).toLocaleLowerCase('pt-BR');
+    const genre = (file.genre || '').toLocaleLowerCase('pt-BR');
+    if (q && !title.includes(q) && !genre.includes(q)) return false;
+    if (selectedCategory === 'Favoritos') return favs.includes(file.name);
+    if (selectedCategory !== 'Todos') return (file.genre || '').includes(selectedCategory);
+    return true;
+  });
+  count.textContent = `${filtered.length} ${filtered.length === 1 ? 'jogo' : 'jogos'}`;
+  if (!filtered.length) { grid.innerHTML = '<div class="empty">Nenhum jogo de Dreamcast encontrado com esses filtros.</div>'; return; }
+  grid.innerHTML = filtered.map(file => {
+    const isFav = favs.includes(file.name);
+    const title = cleanName(file);
+    return `
+      <article class="game-card">
+        <div class="game-thumb" data-play-name="${escapeHtml(file.name)}">
+          <img src="${escapeHtml(file.cover || 'assets/covers/dreamcast/marvel-vs-capcom-2.png')}" alt="${escapeHtml(title)}" loading="lazy">
+        </div>
+        <div class="game-info">
+          <div>
+            <span class="tag-badge">${escapeHtml(file.genre || 'Dreamcast')}</span>
+            <h3 class="game-title" style="margin-top:8px">${escapeHtml(title)}</h3>
+          </div>
+          <div class="card-actions">
+            <button class="btn-play-card" type="button" data-play-name="${escapeHtml(file.name)}">▶ Jogar</button>
+            <button class="btn-fav-card ${isFav ? 'active' : ''}" type="button" data-fav-name="${escapeHtml(file.name)}">${isFav ? '★' : '☆'}</button>
+          </div>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+function syncDockFavButton() {
+  const btn = document.querySelector('#dock-fav');
+  if (!btn || !currentPlayingFile) return;
+  const isFav = getFavorites().includes(currentPlayingFile.name);
+  btn.classList.toggle('active', isFav);
+  btn.textContent = isFav ? '★ Favoritado' : '☆ Favoritar';
+}
+
+function start(file) {
+  if (!file) return;
+  currentPlayingFile = file;
+  const title = cleanName(file);
+  document.querySelector('#playing').textContent = title;
+  document.querySelector('#playing-meta').textContent = `// JOGANDO AGORA • SEGA DREAMCAST • ${file.genre || '128-BIT'}`;
+  const thumb = document.querySelector('#playing-thumb');
+  if (file.cover) thumb.src = file.cover;
+  syncDockFavButton();
+  const playerUrl = 'dreamcast-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  frame.src = playerUrl;
+  document.body.classList.add('emulator-running');
+  player.classList.add('open');
+  player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.addEventListener('click', (e) => {
+  const playTarget = e.target.closest('[data-play-name]');
+  if (playTarget) { const item = roms.find(r => r.name === playTarget.dataset.playName); if (item) start(item); return; }
+  const favTarget = e.target.closest('[data-fav-name]');
+  if (favTarget) { e.stopPropagation(); toggleFavorite(favTarget.dataset.favName); return; }
+  const genreTarget = e.target.closest('[data-genre]');
+  if (genreTarget) { selectedCategory = genreTarget.dataset.genre; renderGenreTabs(); render(); return; }
+  const searchTag = e.target.closest('[data-search-term]');
+  if (searchTag) {
+    const term = searchTag.dataset.searchTerm;
+    searchTop.value = term === 'Todos' ? '' : term;
+    selectedCategory = 'Todos';
+    clearSearchTop.classList.toggle('visible', searchTop.value.length > 0);
+    renderGenreTabs(); render();
+  }
+});
+
+searchTop.addEventListener('input', () => { clearSearchTop.classList.toggle('visible', searchTop.value.length > 0); render(); });
+clearSearchTop.addEventListener('click', () => { searchTop.value = ''; clearSearchTop.classList.remove('visible'); render(); });
+document.querySelector('#btn-random-dc').addEventListener('click', () => { if (roms.length) start(roms[Math.floor(Math.random() * roms.length)]); });
+
+function syncPseudoFullscreenToFrame() {
+  const active = document.body.classList.contains('pseudo-fullscreen');
+  const fsBtn = document.querySelector('#dock-fullscreen');
+  if (fsBtn) fsBtn.textContent = active ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+}
+async function toggleDockFullscreen(forceState) {
+  if (forceState === false || document.fullscreenElement || document.webkitFullscreenElement) {
+    try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch {}
+    document.body.classList.remove('pseudo-fullscreen'); syncPseudoFullscreenToFrame(); return;
+  }
+  if (document.body.classList.contains('pseudo-fullscreen')) { document.body.classList.remove('pseudo-fullscreen'); syncPseudoFullscreenToFrame(); return; }
+  let entered = false;
+  if (frame) {
+    try {
+      if (frame.requestFullscreen) { await frame.requestFullscreen({ navigationUI: 'hide' }); entered = true; }
+      else if (frame.webkitRequestFullscreen) { frame.webkitRequestFullscreen(); entered = true; }
+    } catch { entered = false; }
+  }
+  if (!entered) { document.body.classList.add('pseudo-fullscreen'); syncPseudoFullscreenToFrame(); }
+}
+
+document.querySelector('#close').addEventListener('click', () => {
+  frame.src = 'about:blank';
+  document.body.classList.remove('emulator-running', 'pseudo-fullscreen');
+  syncPseudoFullscreenToFrame();
+  player.classList.remove('open');
+  currentPlayingFile = null;
+});
+document.querySelector('#dock-fullscreen').addEventListener('click', () => toggleDockFullscreen());
+document.querySelector('#dock-fav').addEventListener('click', () => { if (currentPlayingFile) toggleFavorite(currentPlayingFile.name); });
+document.querySelector('#nav-fav-trigger')?.addEventListener('click', (e) => {
+  e.preventDefault(); selectedCategory = 'Favoritos'; renderGenreTabs(); render();
+  document.querySelector('#catalogo').scrollIntoView({ behavior: 'smooth' });
+});
+
+async function fetchDreamcastCatalogWithFallback() {
+  try {
+    const res = await fetch('/api/dreamcast', { cache: 'no-store' });
+    if (res.ok) { const data = await res.json(); if (Array.isArray(data) && data.length) return data; }
+  } catch {}
+  const fallback = await fetch('dreamcast-games.json', { cache: 'no-store' });
+  if (!fallback.ok) throw new Error('Não consegui carregar o catálogo de Dreamcast.');
+  return await fallback.json();
+}
+
+async function loadLibrary() {
+  updateFavCount();
+  try {
+    const payload = await fetchDreamcastCatalogWithFallback();
+    roms = (Array.isArray(payload) ? payload : []).filter(item => item && typeof item.name === 'string' && typeof item.url === 'string');
+    document.querySelector('#nav-dc-count').textContent = roms.length;
+    renderShowcase(); renderGenreTabs(); render();
+    const playParam = new URLSearchParams(location.search).get('play');
+    if (playParam) {
+      const target = roms.find(r => r.name === playParam || cleanName(r).toLocaleLowerCase('pt-BR') === playParam.toLocaleLowerCase('pt-BR'));
+      if (target) start(target);
+    }
+  } catch (error) {
+    count.textContent = 'Erro ao carregar catálogo';
+    grid.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+loadLibrary();
+</script>
+</body>
+</html>

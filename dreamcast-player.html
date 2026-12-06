@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0d111a">
+<title>Sega Dreamcast — Continue?</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/virtual-gamepad.css?v=2">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #080b12;
+    color: #f0f4fc;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  #player-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  #player-stage {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+  #game {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+  #canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #000;
+    outline: none;
+  }
+  #dc-hud {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 15;
+    display: none;
+    gap: 6px;
+    flex-wrap: wrap;
+    background: rgba(10, 14, 24, 0.82);
+    border: 1px solid rgba(255, 107, 0, 0.35);
+    padding: 5px 8px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+  }
+  #dc-hud.visible { display: flex; }
+  .hud-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hud-btn:hover {
+    border-color: #ff6b00;
+    background: rgba(255, 107, 0, 0.2);
+  }
+  #notice {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 25;
+    background: radial-gradient(circle at 50% 35%, rgba(255, 107, 0, 0.16), rgba(9, 12, 20, 0.98) 70%);
+    overflow-y: auto;
+  }
+  .dc-card {
+    background: #131926;
+    border: 1px solid rgba(255, 107, 0, 0.45);
+    border-radius: 14px;
+    padding: 24px 22px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.85);
+    line-height: 1.55;
+  }
+  .dc-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: #ff8c38;
+    background: rgba(255, 107, 0, 0.14);
+    border: 1px solid rgba(255, 107, 0, 0.4);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .dc-title {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .dc-desc {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: #a9b6cf;
+  }
+  .dc-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: linear-gradient(135deg, #ff6b00, #e04800);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 13px 20px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255, 107, 0, 0.35);
+    transition: transform 0.15s ease;
+  }
+  .dc-btn-primary:hover { transform: translateY(-1px); }
+  .dc-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  .dc-secondary-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    justify-content: center;
+  }
+  .dc-file-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1d2638;
+    border: 1px solid #33425e;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .dc-file-btn:hover { border-color: #0088ff; color: #fff; }
+  .dc-bios-status {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: #94a3b8;
+    background: #0d121d;
+    border: 1px solid #243047;
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: left;
+  }
+  .dc-bios-status b { color: #38bdf8; }
+  .dc-progress-wrap {
+    margin-top: 14px;
+    display: none;
+  }
+  .dc-progress-wrap.visible { display: block; }
+  .dc-progress-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #0c101a;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #2a3750;
+  }
+  .dc-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff6b00, #0088ff);
+    transition: width 0.15s ease;
+  }
+  .dc-progress-text {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #cbd5e1;
+    font-family: monospace;
+  }
+  .dc-error {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+    font-size: 12px;
+    text-align: left;
+    display: none;
+  }
+  .dc-error.visible { display: block; }
+</style>
+<script src="assets/storage-config.js?v=2"></script>
+<script src="assets/gamepad-mapper.js?v=2"></script>
+<script src="assets/virtual-gamepad.js?v=3"></script>
+<script src="lib/cores/flycast/flycast_libretro.js"></script>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<div id="player-shell">
+  <div id="player-stage">
+    <div id="game">
+      <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    </div>
+
+    <div id="dc-hud">
+      <button type="button" class="hud-btn" id="btn-pause">⏸ Pausar</button>
+      <button type="button" class="hud-btn" id="btn-reset">↻ Reiniciar</button>
+      <button type="button" class="hud-btn" id="btn-show-bios">⚙️ BIOS / ROM</button>
+    </div>
+
+    <div id="notice">
+      <div class="dc-card" id="dc-card">
+        <div class="dc-badge">🌀 SEGA DREAMCAST • FLYCAST WASM (EXPERIMENTAL)</div>
+        <h2 class="dc-title" id="dc-game-title">Sega Dreamcast</h2>
+        <p class="dc-desc">
+          Emulação 128-bit experimental rodando via <b>Flycast WebAssembly + WebGL2</b> direto no navegador.
+          O pacote compactado (~200 MB) é descompactado na memória do navegador; recomenda-se PC com boa RAM.
+        </p>
+
+        <button type="button" class="dc-btn-primary" id="btn-start-dc">
+          ▶ Iniciar no Navegador (Flycast WASM)
+        </button>
+
+        <div class="dc-secondary-row">
+          <label class="dc-file-btn" title="Opcional: selecione dc_boot.bin e dc_flash.bin">
+            💾 Carregar BIOS (dc_boot / dc_flash)
+            <input type="file" id="bios-input" accept=".bin" multiple style="display:none">
+          </label>
+          <label class="dc-file-btn" title="Carregar ROM do seu computador (.zip / .chd / .cdi / .gdi)">
+            📁 Abrir ROM Local (.zip/.chd/.cdi)
+            <input type="file" id="local-rom-input" accept=".zip,.chd,.cdi,.gdi" style="display:none">
+          </label>
+        </div>
+
+        <div class="dc-bios-status" id="bios-status">
+          Verificando BIOS salva no navegador…
+        </div>
+
+        <div class="dc-progress-wrap" id="progress-wrap">
+          <div class="dc-progress-bar-bg"><div class="dc-progress-bar" id="progress-bar"></div></div>
+          <div class="dc-progress-text" id="progress-text">Preparando…</div>
+        </div>
+
+        <div class="dc-error" id="dc-error"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const query = new URLSearchParams(location.search);
+const romParam = query.get('rom') || '';
+const title = query.get('title') || 'Jogo de Sega Dreamcast';
+document.title = title + ' — Sega Dreamcast';
+document.getElementById('dc-game-title').textContent = title;
+
+if (window.ContinueVirtualGamepad) {
+  window.ContinueVirtualGamepad.init({ console: 'dreamcast', title: title });
+}
+
+const isVSCode = /Electron|Code\//i.test(navigator.userAgent);
+const notice = document.getElementById('notice');
+const hud = document.getElementById('dc-hud');
+const btnStart = document.getElementById('btn-start-dc');
+const biosInput = document.getElementById('bios-input');
+const localRomInput = document.getElementById('local-rom-input');
+const biosStatusEl = document.getElementById('bios-status');
+const progressWrap = document.getElementById('progress-wrap');
+const progressBar = document.getElementById('progress-bar');
+const progressText = document.getElementById('progress-text');
+const errorBox = document.getElementById('dc-error');
+const canvas = document.getElementById('canvas');
+
+let flycastModule = null;
+let paused = false;
+
+// --- IndexedDB para persistir BIOS do Dreamcast (dc_boot.bin / dc_flash.bin) ---
+const BIOS_DB = 'continue_dc_bios_v1';
+function openBiosDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(BIOS_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('files');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function saveBiosFile(name, uint8) {
+  const db = await openBiosDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('files', 'readwrite');
+    tx.objectStore('files').put(uint8, name);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function loadSavedBios() {
+  try {
+    const db = await openBiosDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction('files', 'readonly');
+      const store = tx.objectStore('files');
+      const result = {};
+      const r1 = store.get('dc_boot.bin');
+      const r2 = store.get('dc_flash.bin');
+      tx.oncomplete = () => {
+        if (r1.result) result['dc_boot.bin'] = new Uint8Array(r1.result);
+        if (r2.result) result['dc_flash.bin'] = new Uint8Array(r2.result);
+        resolve(result);
+      };
+      tx.onerror = () => resolve({});
+    });
+  } catch {
+    return {};
+  }
+}
+
+async function refreshBiosStatus() {
+  const bios = await loadSavedBios();
+  const hasBoot = Boolean(bios['dc_boot.bin']);
+  const hasFlash = Boolean(bios['dc_flash.bin']);
+  if (hasBoot) {
+    biosStatusEl.innerHTML = `✅ <b>BIOS Real Detectada:</b> dc_boot.bin ${hasFlash ? '+ dc_flash.bin' : '(opcional: dc_flash.bin)'} pronta para uso!`;
+  } else {
+    biosStatusEl.innerHTML = `💡 <b>BIOS:</b> Nenhuma BIOS carregada — o emulador tentará iniciar com <b>HLE BIOS integrada</b>. Se o jogo pedir BIOS real, clique em <b>💾 Carregar BIOS</b> e selecione <code>dc_boot.bin</code>.`;
+  }
+}
+refreshBiosStatus();
+
+biosInput.addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const f of files) {
+    const lower = f.name.toLowerCase();
+    const buf = new Uint8Array(await f.arrayBuffer());
+    if (lower.includes('boot')) await saveBiosFile('dc_boot.bin', buf);
+    else if (lower.includes('flash')) await saveBiosFile('dc_flash.bin', buf);
+    else if (buf.length === 2097152) await saveBiosFile('dc_boot.bin', buf);
+    else if (buf.length === 131072) await saveBiosFile('dc_flash.bin', buf);
+  }
+  await refreshBiosStatus();
+});
+
+function setProgress(pct, msg) {
+  progressWrap.classList.add('visible');
+  progressBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  progressText.textContent = msg;
+}
+function showError(msg) {
+  errorBox.textContent = msg;
+  errorBox.classList.add('visible');
+  btnStart.disabled = false;
+}
+function clearError() {
+  errorBox.textContent = '';
+  errorBox.classList.remove('visible');
+}
+
+// --- Descompactador ZIP nativo (Stored + Deflate via DecompressionStream) ---
+async function inflateRaw(compressedBytes) {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new Error('Seu navegador não suporta DecompressionStream. Use Chrome, Edge ou Firefox atualizado.');
+  }
+  const ds = new DecompressionStream('deflate-raw');
+  const writer = ds.writable.getWriter();
+  const writePromise = writer.write(compressedBytes).then(() => writer.close());
+  const reader = ds.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    total += value.byteLength;
+  }
+  await writePromise;
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out;
+}
+
+async function unzipToModuleFS(zipUint8, Module, targetDir, onFileProgress) {
+  const view = new DataView(zipUint8.buffer, zipUint8.byteOffset, zipUint8.byteLength);
+  // Localiza End of Central Directory (0x06054b50)
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, zipUint8.byteLength - 65557);
+  for (let i = zipUint8.byteLength - 22; i >= minOffset; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) {
+    throw new Error('Arquivo ZIP inválido (assinatura EOCD não encontrada).');
+  }
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  const cdOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder('utf-8');
+  const extractedNames = [];
+
+  let ptr = cdOffset;
+  for (let i = 0; i < totalEntries; i++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const method = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commentLen = view.getUint16(ptr + 32, true);
+    const localHeaderOffset = view.getUint32(ptr + 42, true);
+    const rawName = decoder.decode(zipUint8.subarray(ptr + 46, ptr + 46 + nameLen));
+    ptr += 46 + nameLen + extraLen + commentLen;
+
+    const baseName = rawName.split('/').pop();
+    if (!baseName) continue;
+
+    if (onFileProgress) onFileProgress(i + 1, totalEntries, baseName);
+
+    const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+    const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+    const compSlice = zipUint8.subarray(dataStart, dataStart + compSize);
+
+    let fileData;
+    if (method === 0) {
+      fileData = new Uint8Array(compSlice);
+    } else if (method === 8) {
+      fileData = await inflateRaw(compSlice);
+    } else {
+      throw new Error(`Método de compressão ZIP (${method}) não suportado para ${baseName}.`);
+    }
+
+    const fsPath = targetDir + '/' + baseName;
+    Module.FS.writeFile(fsPath, fileData);
+    extractedNames.push(fsPath);
+  }
+  return extractedNames;
+}
+
+function ensureDir(FS, dir) {
+  const parts = dir.split('/').filter(Boolean);
+  let cur = '';
+  for (const p of parts) {
+    cur += '/' + p;
+    try { FS.mkdir(cur); } catch (_) {}
+  }
+}
+
+async function fetchWithProgress(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Erro HTTP ${res.status} ao baixar o jogo.`);
+  const total = Number(res.headers.get('content-length') || 0);
+  if (!res.body) {
+    const ab = await res.arrayBuffer();
+    return new Uint8Array(ab);
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    const mb = (loaded / (1024 * 1024)).toFixed(1);
+    if (total > 0) {
+      const totalMb = (total / (1024 * 1024)).toFixed(1);
+      const pct = Math.round((loaded / total) * 65);
+      setProgress(pct, `Baixando jogo: ${mb} / ${totalMb} MB (${Math.round((loaded / total) * 100)}%)`);
+    } else {
+      setProgress(35, `Baixando jogo: ${mb} MB…`);
+    }
+  }
+  const merged = new Uint8Array(loaded);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return merged;
+}
+
+function bindKeyboardControls(Module) {
+  const KEY_MAP = {
+    ArrowUp: 4,
+    ArrowDown: 5,
+    ArrowLeft: 6,
+    ArrowRight: 7,
+    KeyZ: 0,     // Dreamcast A
+    KeyX: 8,     // Dreamcast B
+    KeyA: 1,     // Dreamcast X
+    KeyS: 9,     // Dreamcast Y
+    KeyQ: 10,    // Dreamcast L
+    KeyE: 11,    // Dreamcast R
+    Enter: 3,    // Dreamcast Start
+    Space: 3
+  };
+  const sendKey = (code, pressed) => {
+    const idx = KEY_MAP[code];
+    if (idx === undefined || !Module || typeof Module._simulate_input !== 'function') return;
+    try { Module._simulate_input(0, idx, pressed ? 1 : 0); } catch (_) {}
+  };
+  window.addEventListener('keydown', (e) => {
+    if (KEY_MAP[e.code] !== undefined) {
+      e.preventDefault();
+      sendKey(e.code, true);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (KEY_MAP[e.code] !== undefined) {
+      e.preventDefault();
+      sendKey(e.code, false);
+    }
+  });
+}
+
+async function bootDreamcast({ url, file }) {
+  clearError();
+  btnStart.disabled = true;
+
+  // Verifica suporte WebGL2
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+  if (!gl) {
+    showError('Seu navegador ou placa de vídeo não suporta WebGL2, necessário para o Flycast WASM.');
+    return;
+  }
+
+  try {
+    setProgress(5, 'Inicializando núcleo Flycast WebAssembly (~10 MB)…');
+    if (typeof window.EJS_Runtime !== 'function') {
+      throw new Error('Core flycast_libretro.js não carregou.');
+    }
+
+    const Module = await window.EJS_Runtime({
+      canvas: canvas,
+      locateFile: (p) => 'lib/cores/flycast/' + p,
+      print: (txt) => console.log('[Flycast]', txt),
+      printErr: (txt) => console.warn('[Flycast]', txt)
+    });
+    flycastModule = Module;
+
+    // Ponte para ContinueVirtualGamepad e gamepad-mapper.js
+    window.EJS_emulator = {
+      gameManager: {
+        simulateInput(player, id, val) {
+          if (typeof Module._simulate_input === 'function') {
+            Module._simulate_input(player, id, val);
+          }
+        }
+      }
+    };
+
+    const userRoot = '/home/web_user/retroarch/userdata';
+    ensureDir(Module.FS, userRoot + '/system/dc');
+    ensureDir(Module.FS, userRoot + '/saves');
+    ensureDir(Module.FS, userRoot + '/states');
+    ensureDir(Module.FS, '/game');
+
+    // Grava BIOS salva (se houver)
+    const bios = await loadSavedBios();
+    const hasRealBios = Boolean(bios['dc_boot.bin']);
+    if (bios['dc_boot.bin']) Module.FS.writeFile(userRoot + '/system/dc/dc_boot.bin', bios['dc_boot.bin']);
+    if (bios['dc_flash.bin']) Module.FS.writeFile(userRoot + '/system/dc/dc_flash.bin', bios['dc_flash.bin']);
+
+    // Configura retroarch.cfg e opções do Flycast
+    const raCfg = [
+      `system_directory = "${userRoot}/system"`,
+      `savefile_directory = "${userRoot}/saves"`,
+      `savestate_directory = "${userRoot}/states"`,
+      'video_driver = "gl"',
+      'audio_driver = "al"',
+      'video_vsync = "true"',
+      'menu_driver = "null"',
+      'input_joypad_driver = "null"'
+    ].join('\n') + '\n';
+    Module.FS.writeFile(userRoot + '/retroarch.cfg', raCfg);
+
+    const coreOpts = [
+      'reicast_boot_to_bios = "disabled"',
+      `reicast_hle_bios = "${hasRealBios ? 'disabled' : 'enabled'}"`,
+      'reicast_threaded_rendering = "disabled"',
+      'reicast_synchronous_rendering = "disabled"',
+      'reicast_internal_resolution = "640x480"',
+      'reicast_mipmapping = "disabled"',
+      'reicast_anisotropic_filtering = "1"',
+      'reicast_texupscale = "disabled"',
+      'reicast_enable_rttb = "disabled"',
+      'reicast_enable_purupuru = "disabled"',
+      'reicast_alpha_sorting = "per-strip (fast, least accurate)"',
+      'reicast_delay_frame_swapping = "disabled"',
+      'reicast_frame_skipping = "enabled"',
+      'reicast_framerate = "normal"'
+    ].join('\n') + '\n';
+    Module.FS.writeFile(userRoot + '/retroarch-core-options.cfg', coreOpts);
+
+    // Baixa ou lê ROM
+    let rawBytes;
+    let romName;
+    if (file) {
+      setProgress(25, `Lendo arquivo local: ${file.name}…`);
+      rawBytes = new Uint8Array(await file.arrayBuffer());
+      romName = file.name;
+    } else {
+      const finalUrl = window.ContinueStorage ? window.ContinueStorage.resolveUrl(url) : url;
+      rawBytes = await fetchWithProgress(finalUrl);
+      romName = decodeURIComponent(finalUrl.split('/').pop().split('?')[0] || 'game.zip');
+    }
+
+    let bootPath = '';
+    if (/\.zip$/i.test(romName)) {
+      setProgress(70, 'Descompactando imagem GD-ROM na memória do navegador…');
+      const extracted = await unzipToModuleFS(rawBytes, Module, '/game', (idx, total, fname) => {
+        const pct = 70 + Math.round((idx / Math.max(1, total)) * 24);
+        setProgress(pct, `Extraindo (${idx}/${total}): ${fname}`);
+      });
+      rawBytes = null; // libera buffer ZIP da memória
+      bootPath =
+        extracted.find(p => /\.gdi$/i.test(p)) ||
+        extracted.find(p => /\.chd$/i.test(p)) ||
+        extracted.find(p => /\.cdi$/i.test(p)) ||
+        extracted.find(p => /\.cue$/i.test(p)) ||
+        extracted[0];
+    } else {
+      bootPath = '/game/' + romName;
+      Module.FS.writeFile(bootPath, rawBytes);
+      rawBytes = null;
+    }
+
+    if (!bootPath) {
+      throw new Error('Nenhum arquivo .gdi / .chd / .cdi encontrado dentro do pacote.');
+    }
+
+    setProgress(96, 'Iniciando Sega Dreamcast (Flycast WASM)…');
+    bindKeyboardControls(Module);
+
+    notice.style.display = 'none';
+    hud.classList.add('visible');
+    canvas.focus();
+
+    Module.callMain(['-v', bootPath]);
+  } catch (err) {
+    console.error('[Dreamcast]', err);
+    notice.style.display = 'grid';
+    showError('Falha ao iniciar Dreamcast: ' + (err && err.message ? err.message : String(err)));
+  }
+}
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  if (!flycastModule || typeof flycastModule._toggleMainLoop !== 'function') return;
+  paused = !paused;
+  flycastModule._toggleMainLoop(paused ? 0 : 1);
+  document.getElementById('btn-pause').textContent = paused ? '▶ Retomar' : '⏸ Pausar';
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (!flycastModule || typeof flycastModule._system_restart !== 'function') return;
+  flycastModule._system_restart();
+});
+
+document.getElementById('btn-show-bios').addEventListener('click', () => {
+  notice.style.display = notice.style.display === 'none' ? 'grid' : 'none';
+});
+
+localRomInput.addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) bootDreamcast({ file });
+});
+
+if (isVSCode) {
+  btnStart.disabled = true;
+  showError('O navegador interno do VS Code não suporta WebGL2/áudio. Abra http://localhost:4175 no Google Chrome ou Firefox.');
+} else if (!romParam.startsWith('/dreamcast/') && !romParam.startsWith('http://') && !romParam.startsWith('https://') && !romParam.startsWith('blob:')) {
+  btnStart.disabled = true;
+  showError('Jogo não especificado. Escolha um jogo na página do Dreamcast ou abra uma ROM local acima.');
+} else {
+  btnStart.addEventListener('click', () => bootDreamcast({ url: romParam }));
+}
+</script>
+</body>
+</html>

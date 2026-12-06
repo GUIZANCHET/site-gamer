@@ -20,7 +20,7 @@ COPY licenses/ ./licenses/
 COPY scripts/ ./scripts/
 
 # Cria pontos de montagem para as pastas de jogos
-RUN mkdir -p "/app/Super nintendo/GAMES" "/app/ps1" "/app/PlayStation/GAMES" "/app/neogeo" "/app/n64" "/app/gameboy" "/app/gbc" "/app/segagenisi" "/app/psp"
+RUN mkdir -p "/app/Super nintendo/GAMES" "/app/ps1" "/app/PlayStation/GAMES" "/app/neogeo" "/app/n64" "/app/gameboy" "/app/gbc" "/app/segagenisi" "/app/dreamcast" "/app/psp"
 
 EXPOSE 4175
 

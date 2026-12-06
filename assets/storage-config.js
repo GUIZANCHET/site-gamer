@@ -105,7 +105,7 @@
       const cleanRelative = relativeUrl.startsWith('/') ? relativeUrl : '/' + relativeUrl;
       const decoded = decodeURIComponent(cleanRelative).toLowerCase();
 
-      // Direciona Super Nintendo, Neo Geo, Nintendo 64, Game Boy, Game Boy Color, Sega Genesis e PSP para o bucket retro (Conta 2 - Alta Disponibilidade)
+      // Direciona Super Nintendo, Neo Geo, Nintendo 64, Game Boy, Game Boy Color, Sega Genesis, Dreamcast e PSP para o bucket retro (Conta 2 - Alta Disponibilidade)
       if (
         decoded.startsWith('/super nintendo/') ||
         decoded.startsWith('/neogeo/') ||
@@ -114,6 +114,7 @@
         decoded.startsWith('/gbc/') ||
         decoded.startsWith('/segagenisi/') ||
         decoded.startsWith('/sega/') ||
+        decoded.startsWith('/dreamcast/') ||
         decoded.startsWith('/psp/')
       ) {
         const retroBase = this.getRetroUrl();

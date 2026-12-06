@@ -75,6 +75,12 @@ const TARGETS = [
     localDir: path.join(root, 'segagenisi'),
     filter: f => /\.(zip|bin|md|gen)$/i.test(f),
     contentType: 'application/zip'
+  },
+  {
+    prefix: 'dreamcast',
+    localDir: path.join(root, 'dreamcast'),
+    filter: f => /\.(zip|chd|cdi|gdi)$/i.test(f),
+    contentType: 'application/zip'
   }
 ];
 

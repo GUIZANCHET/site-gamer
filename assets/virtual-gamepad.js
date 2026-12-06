@@ -204,6 +204,25 @@
         ]
       }
     },
+    dreamcast: {
+      brand: 'SEGA DREAMCAST',
+      accent: '#ff6b00',
+      shouldersLeft: [{ id: 10, label: 'L' }],
+      shouldersRight: [{ id: 11, label: 'R' }],
+      leftType: 'dpad',
+      system: [
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'diamond',
+        buttons: [
+          { id: 9, label: 'Y', cls: 'pos-top cvg-c-green' },
+          { id: 1, label: 'X', cls: 'pos-left cvg-c-yellow' },
+          { id: 8, label: 'B', cls: 'pos-right cvg-c-blue' },
+          { id: 0, label: 'A', cls: 'pos-bottom cvg-c-red' }
+        ]
+      }
+    },
     nes: {
       brand: 'NINTENDO 8-BIT',
       accent: '#ef4444',

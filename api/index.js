@@ -13,6 +13,7 @@ const catalogs = {
   gameboy: JSON.stringify(require('../gameboy-games.json')),
   gbc: JSON.stringify(require('../gbc-games.json')),
   sega: JSON.stringify(require('../sega-games.json')),
+  dreamcast: JSON.stringify(require('../dreamcast-games.json')),
   psp: JSON.stringify(require('../psp-games.json')),
 };
 
@@ -34,6 +35,8 @@ const ROUTE_MAP = {
   '/gbc-games.json': { type: 'json', body: catalogs.gbc },
   '/api/sega': { type: 'json', body: catalogs.sega },
   '/sega-games.json': { type: 'json', body: catalogs.sega },
+  '/api/dreamcast': { type: 'json', body: catalogs.dreamcast },
+  '/dreamcast-games.json': { type: 'json', body: catalogs.dreamcast },
   '/api/psp': { type: 'json', body: catalogs.psp },
   '/psp-games.json': { type: 'json', body: catalogs.psp },
 

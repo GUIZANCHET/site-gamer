@@ -72,6 +72,8 @@
     { "source": "/gbc-games.json", "destination": "/api/index.js" },
     { "source": "/api/sega", "destination": "/api/index.js" },
     { "source": "/sega-games.json", "destination": "/api/index.js" },
+    { "source": "/api/dreamcast", "destination": "/api/index.js" },
+    { "source": "/dreamcast-games.json", "destination": "/api/index.js" },
     { "source": "/api/psp", "destination": "/api/index.js" },
     { "source": "/psp-games.json", "destination": "/api/index.js" },
 
@@ -89,6 +91,9 @@
 
     { "source": "/sega", "destination": "/sega.html" },
     { "source": "/sega-player", "destination": "/sega-player.html" },
+
+    { "source": "/dreamcast", "destination": "/dreamcast.html" },
+    { "source": "/dreamcast-player", "destination": "/dreamcast-player.html" },
 
     { "source": "/psp", "destination": "/psp.html" },
     { "source": "/psp-player", "destination": "/psp-player.html" }
