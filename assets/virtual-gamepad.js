@@ -186,6 +186,24 @@
         ]
       }
     },
+    gbc: {
+      brand: 'GAME BOY COLOR',
+      accent: '#a855f7',
+      shouldersLeft: [],
+      shouldersRight: [],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'duo',
+        buttons: [
+          { id: 0, label: 'B', cls: 'pos-b cvg-c-magenta' },
+          { id: 8, label: 'A', cls: 'pos-a cvg-c-magenta' }
+        ]
+      }
+    },
     nes: {
       brand: 'NINTENDO 8-BIT',
       accent: '#ef4444',

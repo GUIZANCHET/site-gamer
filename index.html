@@ -831,6 +831,11 @@ button {
   --card-glow: rgba(155, 188, 15, 0.25);
 }
 
+.theme-gbc {
+  --card-accent: #a855f7;
+  --card-glow: rgba(168, 85, 247, 0.28);
+}
+
 .theme-sega {
   --card-accent: #0066ff;
   --card-glow: rgba(0, 102, 255, 0.25);
@@ -1087,6 +1092,12 @@ button {
   background: rgba(155, 188, 15, 0.18);
   color: #9bbc0f;
   border-color: rgba(155, 188, 15, 0.4);
+}
+
+.pill.gbc {
+  background: rgba(168, 85, 247, 0.18);
+  color: #c084fc;
+  border-color: rgba(168, 85, 247, 0.45);
 }
 
 .pill.sega {
@@ -1579,7 +1590,7 @@ body.emulator-running .topbar-wrap {
   <header class="topbar">
     <a class="brand" href="index.html" title="Continue? — Videogame Grátis">
       <img src="assets/continue-logo.png" alt="Continue?" class="brand-logo-img">
-      <span class="brand-sub">749 Jogos</span>
+      <span class="brand-sub">753 Jogos</span>
     </a>
 
     <nav class="nav" aria-label="Navegação Principal">
@@ -1606,6 +1617,10 @@ body.emulator-running .topbar-wrap {
       <a class="nav-link" href="gameboy.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(155,188,15,0.4)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="currentColor"/><circle cx="16.5" cy="15" r=".75" fill="currentColor"/></svg>
         Game Boy <span class="nav-badge">6</span>
+      </a>
+      <a class="nav-link" href="gbc.html">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(168,85,247,0.45)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="#ec4899"/><circle cx="16.5" cy="15" r=".75" fill="#06b6d4"/></svg>
+        Game Boy Color <span class="nav-badge">1</span>
       </a>
       <a class="nav-link" href="sega.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.2"/></svg>
@@ -1638,7 +1653,7 @@ body.emulator-running .topbar-wrap {
       <div>
         <div class="arcade-eyebrow">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          ARCADE DE BOLSO • 749 JOGOS RETRÔ DISPONÍVEIS
+          ARCADE DE BOLSO • 753 JOGOS RETRÔ DISPONÍVEIS
         </div>
         <h1>Escolha seu videogame e <em>divirta-se!</em></h1>
         <p class="hero-lead">
@@ -1647,7 +1662,7 @@ body.emulator-running .topbar-wrap {
         <div class="hero-action-row">
           <a class="btn-arcade-cta" href="#consoles">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 6h10c2.76 0 5 2.24 5 5v2c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5v-2c0-2.76 2.24-5 5-5zm-1 4v1.5H4.5v1H6V14h1v-1.5h1.5v-1H7V10H6zm11 1.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>
-            Explorar 7 Consoles
+            Explorar 8 Consoles
           </a>
           <button class="btn-arcade-outline" type="button" data-open-mapper>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 11h4m-2-2v4m10-2h.01m-2.5-1.5h.01M6 6h12a4 4 0 0 1 4 4v5a3 3 0 0 1-5 2.2L14.4 15H9.6L7 17.2A3 3 0 0 1 2 15v-5a4 4 0 0 1 4-4Z"/></svg>
@@ -1719,7 +1734,7 @@ body.emulator-running .topbar-wrap {
     <section class="hub-section" id="consoles">
       <div class="section-header">
         <div>
-          <div class="section-index">// SELEÇÃO DE HARDWARE · 7 PLATAFORMAS</div>
+          <div class="section-index">// SELEÇÃO DE HARDWARE · 8 PLATAFORMAS</div>
           <h2>Escolha seu Videogame</h2>
           <p class="section-desc">Toque em qualquer console para abrir seu catálogo completo com capas e busca exclusiva.</p>
         </div>
@@ -1832,6 +1847,28 @@ body.emulator-running .topbar-wrap {
           </div>
           <div class="hub-card-footer">
             <span>Acessar Catálogo Game Boy</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </a>
+
+        <!-- Game Boy Color -->
+        <a class="console-hub-card theme-gbc" href="gbc.html">
+          <div class="hub-card-top">
+            <div class="hub-card-icon-wrap">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(168,85,247,0.45)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="#ec4899"/><circle cx="16.5" cy="15" r=".75" fill="#06b6d4"/></svg>
+            </div>
+            <span class="hub-card-count">1 Clássico</span>
+          </div>
+          <div>
+            <h3 class="hub-card-title">Game Boy Color</h3>
+            <span class="hub-card-gen">Portátil 8-Bit Colorido • Pokémon Silver em cores vibrantes</span>
+            <div class="hw-spec req-light">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              Leve • Roda em qualquer aparelho
+            </div>
+          </div>
+          <div class="hub-card-footer">
+            <span>Acessar Catálogo GBC</span>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
           </div>
         </a>
@@ -2010,7 +2047,7 @@ body.emulator-running .topbar-wrap {
       <!-- INTERACTIVE CONSOLE FILTER TABS -->
       <div class="console-tabs-wrap" id="console-tabs" role="tablist">
         <button class="console-tab active" data-tab-system="Todos" type="button">
-          Todos os Consoles <span class="tab-badge" id="tab-count-todos">25</span>
+          Todos os Consoles <span class="tab-badge" id="tab-count-todos">26</span>
         </button>
         <button class="console-tab" data-tab-system="SNES" type="button">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 6h10c2.76 0 5 2.24 5 5v2c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5v-2c0-2.76 2.24-5 5-5zm-1 4v1.5H4.5v1H6V14h1v-1.5h1.5v-1H7V10H6zm11 1.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>
@@ -2031,6 +2068,10 @@ body.emulator-running .topbar-wrap {
         <button class="console-tab" data-tab-system="GAMEBOY" type="button">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="14" cy="16.5" r=".75" fill="currentColor"/></svg>
           Game Boy
+        </button>
+        <button class="console-tab" data-tab-system="GBC" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(168,85,247,0.45)"/><circle cx="14" cy="16.5" r=".75" fill="currentColor"/></svg>
+          Game Boy Color
         </button>
         <button class="console-tab" data-tab-system="SEGA" type="button">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -2092,7 +2133,7 @@ body.emulator-running .topbar-wrap {
 
   <footer class="footer" id="sobre">
     <span>PROJETO GRATUITO PARA A COMUNIDADE · <strong>CONTINUE?</strong></span>
-    <span>749 JOGOS RETRÔ · SUPER NINTENDO · PS1 · NEO GEO · N64 · GAME BOY · SEGA · PSP</span>
+    <span>753 JOGOS RETRÔ · SUPER NINTENDO · PS1 · NEO GEO · N64 · GAME BOY · GAME BOY COLOR · SEGA · PSP</span>
   </footer>
 </div>
 
@@ -2477,6 +2518,22 @@ const curatedGames = [
     consolePage: 'gameboy.html'
   },
 
+  // Game Boy Color (2D Leve)
+  {
+    id: 'Pokemon_ Silver Version.zip',
+    title: 'Pokémon Silver Version',
+    system: 'GBC',
+    systemPill: 'gbc',
+    region: 'Portátil Color',
+    genre: 'RPG de Monstros',
+    hwReq: 'light',
+    hwText: 'Leve',
+    cover: 'assets/covers/gbc/pokemon-silver-version.png',
+    romUrl: '/gbc/Pokemon_%20Silver%20Version.zip',
+    player: 'gbc-player.html',
+    consolePage: 'gbc.html'
+  },
+
   // Mega Drive (2D Leve)
   {
     id: 'Sonic The Hedgehog 2 (World) (Rev A).zip',
@@ -2694,11 +2751,13 @@ function openRomInModal({ title, romUrl, player, page }) {
         ? '// NINTENDO 64 · EMULAÇÃO 3D'
         : (player.includes('psp')
           ? '// PSP · EMULAÇÃO WIDESCREEN'
-          : (player.includes('gameboy')
-            ? '// GAME BOY · EMULAÇÃO PORTÁTIL'
-            : (player.includes('sega')
-              ? '// MEGA DRIVE · EMULAÇÃO 16-BIT'
-              : '// SUPER NINTENDO · EMULAÇÃO 16-BIT')))));
+          : (player.includes('gbc')
+            ? '// GAME BOY COLOR · EMULAÇÃO PORTÁTIL'
+            : (player.includes('gameboy')
+              ? '// GAME BOY · EMULAÇÃO PORTÁTIL'
+              : (player.includes('sega')
+                ? '// MEGA DRIVE · EMULAÇÃO 16-BIT'
+                : '// SUPER NINTENDO · EMULAÇÃO 16-BIT'))))));
   modalTitle.textContent = title;
   modalCopy.textContent = 'No celular, os botões touch aparecem direto na tela! Para personalizar ou conectar um controle USB/Bluetooth, toque em "Controle" acima.';
   const directPlayerUrl = `${player}?rom=${encodeURIComponent(romUrl)}&title=${encodeURIComponent(title)}`;

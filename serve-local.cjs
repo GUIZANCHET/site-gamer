@@ -550,6 +550,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/api/gbc') {
+    const catalogPath = path.join(root, 'gbc-games.json');
+    if (fs.existsSync(catalogPath)) {
+      serveStaticFile(catalogPath, req, res);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' })
+      .end(JSON.stringify({ error: 'Catálogo de Game Boy Color não encontrado.' }));
+    return;
+  }
+
   if (pathname === '/api/sega') {
     const catalogPath = path.join(root, 'sega-games.json');
     if (fs.existsSync(catalogPath)) {

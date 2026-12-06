@@ -11,6 +11,7 @@ const catalogs = {
   neogeo: JSON.stringify(require('../neogeo-games.json')),
   n64: JSON.stringify(require('../n64-games.json')),
   gameboy: JSON.stringify(require('../gameboy-games.json')),
+  gbc: JSON.stringify(require('../gbc-games.json')),
   sega: JSON.stringify(require('../sega-games.json')),
   psp: JSON.stringify(require('../psp-games.json')),
 };
@@ -29,6 +30,8 @@ const ROUTE_MAP = {
   '/n64-games.json': { type: 'json', body: catalogs.n64 },
   '/api/gameboy': { type: 'json', body: catalogs.gameboy },
   '/gameboy-games.json': { type: 'json', body: catalogs.gameboy },
+  '/api/gbc': { type: 'json', body: catalogs.gbc },
+  '/gbc-games.json': { type: 'json', body: catalogs.gbc },
   '/api/sega': { type: 'json', body: catalogs.sega },
   '/sega-games.json': { type: 'json', body: catalogs.sega },
   '/api/psp': { type: 'json', body: catalogs.psp },

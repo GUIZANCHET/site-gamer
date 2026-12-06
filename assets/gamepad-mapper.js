@@ -426,7 +426,7 @@
         1: {}, 2: {}, 3: {}
       };
     }
-    if (c === 'gb') {
+    if (c === 'gb' || c === 'gbc') {
       return {
         0: {
           8: { value: 'x', value2: 'BUTTON_2' },
