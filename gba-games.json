@@ -108,5 +108,27 @@
     "cover": "assets/covers/gba/cars.png",
     "year": "2006",
     "description": "Acelere com Relâmpago McQueen por Radiator Springs e dispute a Copa Pistão em corridas divertidas e minigames baseados no filme da Disney Pixar, em Português."
+  },
+  {
+    "name": "Zatch Bell! - Electric Arena (PT-BR).zip",
+    "title": "Zatch Bell! Electric Arena (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Luta / Anime",
+    "featured": false,
+    "url": "/gba/Zatch%20Bell!%20-%20Electric%20Arena%20(PT-BR).zip",
+    "cover": "assets/covers/gba/zatchbell-electric-arena.png",
+    "year": "2005",
+    "description": "Solte o poder dos feitiços Mamodo em batalhas eletrizantes com Zatch, Kiyo, Tia e Brago nesta arena de luta baseada no anime clássico, traduzida para Português (PT-BR)!"
+  },
+  {
+    "name": "Nicktoons - Attack of the Toybots (PT-BR).zip",
+    "title": "Nicktoons: Attack of the Toybots (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / Plataforma",
+    "featured": false,
+    "url": "/gba/Nicktoons%20-%20Attack%20of%20the%20Toybots%20(PT-BR).zip",
+    "cover": "assets/covers/gba/nicktoons-attack-of-the-toybots.png",
+    "year": "2007",
+    "description": "Junte Bob Esponja, Danny Phantom, Timmy Turner, Jimmy Neutron e outros heróis da Nickelodeon para deter o exército de brinquedos robôs em fases divertidas em Português (PT-BR)."
   }
 ]
