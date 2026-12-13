@@ -1425,9 +1425,148 @@
 
   startAnalogBridge();
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectMobileNavAndTopButton);
-  } else {
+  // =========================================================================
+  // Ponte do Botão "📱 Controle Virtual" no Topo do Player (Todas as Páginas)
+  // =========================================================================
+  function initVirtualGamepadToggleBridge() {
+    var path = (location.pathname || '').toLowerCase();
+    if (isPlayerPage(path)) return;
+
+    var VG_PREFS_KEY = 'continue_vg_prefs_v1';
+
+    function readVgEnabled() {
+      try {
+        var raw = localStorage.getItem(VG_PREFS_KEY);
+        if (!raw) return false;
+        var parsed = JSON.parse(raw);
+        return !!(parsed && parsed.showTouch === true);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function writeVgEnabled(enabled) {
+      try {
+        var prefs = {};
+        var raw = localStorage.getItem(VG_PREFS_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') prefs = parsed;
+        }
+        prefs.showTouch = !!enabled;
+        localStorage.setItem(VG_PREFS_KEY, JSON.stringify(prefs));
+      } catch (_) {}
+    }
+
+    function ensureToggleStyles() {
+      if (document.getElementById('cvg-parent-toggle-style')) return;
+      var style = document.createElement('style');
+      style.id = 'cvg-parent-toggle-style';
+      style.textContent =
+        '[data-toggle-virtual-gamepad]:hover {' +
+        '  background: rgba(0, 229, 255, 0.12) !important;' +
+        '  border-color: rgba(0, 229, 255, 0.55) !important;' +
+        '  color: #e0faff !important;' +
+        '}' +
+        '[data-toggle-virtual-gamepad].vg-active {' +
+        '  background: rgba(0, 229, 255, 0.18) !important;' +
+        '  border-color: rgba(0, 229, 255, 0.78) !important;' +
+        '  color: #e0faff !important;' +
+        '  box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);' +
+        '}';
+      document.head.appendChild(style);
+    }
+
+    function getActiveFrames() {
+      var list = [];
+      var f1 = document.getElementById('game-frame');
+      var f2 = document.getElementById('emulator-frame');
+      if (f1) list.push(f1);
+      if (f2) list.push(f2);
+      return list;
+    }
+
+    function postStateToFrames(enabled) {
+      var frames = getActiveFrames();
+      for (var i = 0; i < frames.length; i++) {
+        var fr = frames[i];
+        try {
+          if (fr && fr.contentWindow && fr.src && fr.src !== 'about:blank') {
+            fr.contentWindow.postMessage({ type: 'continue:set-virtual-gamepad', enabled: !!enabled }, '*');
+          }
+        } catch (_) {}
+      }
+    }
+
+    function renderToggleButtons(enabled) {
+      var on = !!enabled;
+      var btns = document.querySelectorAll('[data-toggle-virtual-gamepad]');
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        b.classList.toggle('vg-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.textContent = on ? '📱 Controle Virtual: ON' : '📱 Controle Virtual';
+      }
+    }
+
+    function setVirtualGamepad(enabled) {
+      var next = !!enabled;
+      writeVgEnabled(next);
+      renderToggleButtons(next);
+      postStateToFrames(next);
+    }
+
+    ensureToggleStyles();
+    renderToggleButtons(readVgEnabled());
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-toggle-virtual-gamepad]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      var next = !readVgEnabled();
+      setVirtualGamepad(next);
+    });
+
+    window.addEventListener('message', function (e) {
+      if (e && e.data && e.data.type === 'continue:virtual-gamepad-state') {
+        renderToggleButtons(!!e.data.enabled);
+      }
+    });
+
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === VG_PREFS_KEY) {
+        var state = readVgEnabled();
+        renderToggleButtons(state);
+        postStateToFrames(state);
+      }
+    });
+
+    window.addEventListener('gamepadconnected', function () {
+      if (readVgEnabled()) {
+        setVirtualGamepad(false);
+      }
+    });
+
+    var frames = getActiveFrames();
+    for (var i = 0; i < frames.length; i++) {
+      (function (fr) {
+        fr.addEventListener('load', function () {
+          var state = readVgEnabled();
+          renderToggleButtons(state);
+          postStateToFrames(state);
+        });
+      })(frames[i]);
+    }
+  }
+
+  function bootMapperUI() {
     injectMobileNavAndTopButton();
+    initVirtualGamepadToggleBridge();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootMapperUI);
+  } else {
+    bootMapperUI();
   }
 })();

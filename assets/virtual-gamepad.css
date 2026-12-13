@@ -90,12 +90,13 @@ body.cvg-pixel-crisp #game canvas {
   image-rendering: crisp-edges;
 }
 
-/* Oculta gamepad virtual nativo do EmulatorJS quando o controle Continue esta ativo */
-body.cvg-active .ejs_virtualGamepad_parent,
-body.cvg-active .ejs_virtualGamepad_left,
-body.cvg-active .ejs_virtualGamepad_right,
-body.cvg-active .ejs_virtualGamepad_top,
-body.cvg-active .ejs_virtualGamepad_bottom {
+/* Oculta sempre o gamepad virtual nativo do EmulatorJS para evitar poluição visual (ContinueVirtualGamepad assume 100%) */
+.ejs_virtualGamepad_parent,
+.ejs_virtualGamepad_left,
+.ejs_virtualGamepad_right,
+.ejs_virtualGamepad_top,
+.ejs_virtualGamepad_bottom,
+.ejs_virtualGamepad_open {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -745,15 +746,23 @@ body.cvg-active .cvg-deck::before {
   height: calc(52px * var(--cvg-scale));
 }
 
-.cvg-cluster-diamond .pos-n { top: 0; left: 50%; transform: translateX(-50%); }
-.cvg-cluster-diamond .pos-s { bottom: 0; left: 50%; transform: translateX(-50%); }
-.cvg-cluster-diamond .pos-w { left: 0; top: 50%; transform: translateY(-50%); }
-.cvg-cluster-diamond .pos-e { right: 0; top: 50%; transform: translateY(-50%); }
+.cvg-cluster-diamond .pos-n,
+.cvg-cluster-diamond .pos-top { top: 0; left: 50%; transform: translateX(-50%); }
+.cvg-cluster-diamond .pos-s,
+.cvg-cluster-diamond .pos-bottom { bottom: 0; left: 50%; transform: translateX(-50%); }
+.cvg-cluster-diamond .pos-w,
+.cvg-cluster-diamond .pos-left { left: 0; top: 50%; transform: translateY(-50%); }
+.cvg-cluster-diamond .pos-e,
+.cvg-cluster-diamond .pos-right { right: 0; top: 50%; transform: translateY(-50%); }
 
-.cvg-cluster-diamond .pos-n.is-pressed { transform: translateX(-50%) translateY(2px) scale(0.95); }
-.cvg-cluster-diamond .pos-s.is-pressed { transform: translateX(-50%) translateY(2px) scale(0.95); }
-.cvg-cluster-diamond .pos-w.is-pressed { transform: translateY(-50%) translateY(2px) scale(0.95); }
-.cvg-cluster-diamond .pos-e.is-pressed { transform: translateY(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-n.is-pressed,
+.cvg-cluster-diamond .pos-top.is-pressed { transform: translateX(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-s.is-pressed,
+.cvg-cluster-diamond .pos-bottom.is-pressed { transform: translateX(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-w.is-pressed,
+.cvg-cluster-diamond .pos-left.is-pressed { transform: translateY(-50%) translateY(2px) scale(0.95); }
+.cvg-cluster-diamond .pos-e.is-pressed,
+.cvg-cluster-diamond .pos-right.is-pressed { transform: translateY(-50%) translateY(2px) scale(0.95); }
 
 /* 2 botões inclinados (Game Boy, NES) */
 .cvg-cluster-duo {
@@ -903,7 +912,9 @@ body.cvg-active .cvg-deck::before {
 .cvg-deck[data-console="psp"] { --cvg-accent: #00e5ff; --cvg-chassis: linear-gradient(180deg, #101726 0%, #070b14 100%); }
 .cvg-deck[data-console="neogeo"] { --cvg-accent: #f59e0b; --cvg-chassis: linear-gradient(180deg, #1c1518 0%, #0f0b0d 100%); }
 .cvg-deck[data-console="gb"] { --cvg-accent: #84cc16; --cvg-chassis: linear-gradient(180deg, #272b25 0%, #171a16 100%); }
+.cvg-deck[data-console="gbc"] { --cvg-accent: #a855f7; --cvg-chassis: linear-gradient(180deg, #1d152a 0%, #0f0a17 100%); }
 .cvg-deck[data-console="sega"] { --cvg-accent: #38bdf8; --cvg-chassis: linear-gradient(180deg, #121726 0%, #090c14 100%); }
+.cvg-deck[data-console="dreamcast"] { --cvg-accent: #ff6b00; --cvg-chassis: linear-gradient(180deg, #1c1614 0%, #0f0b0a 100%); }
 .cvg-deck[data-console="nes"] { --cvg-accent: #ef4444; --cvg-chassis: linear-gradient(180deg, #1b1b20 0%, #0e0e12 100%); }
 
 /* ============================================================================

@@ -457,7 +457,7 @@ body.pseudo-fullscreen .player-head { flex-shrink: 0; padding: max(8px, env(safe
 body.pseudo-fullscreen #game-frame { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; max-height: none !important; min-height: 0 !important; aspect-ratio: auto !important; border: 0 !important; border-radius: 0 !important; }
 body.emulator-running .topbar-wrap { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 </style>
-<script src="assets/gamepad-mapper.js?v=2" defer></script>
+<script src="assets/gamepad-mapper.js?v=3" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
 <script src="assets/zt-promo.js?v=1" defer></script>
@@ -552,6 +552,7 @@ body.emulator-running .topbar-wrap { backdrop-filter: none !important; -webkit-b
         <div class="player-controls-bar">
           <button class="dock-btn" type="button" data-open-mapper>🕹️ Controle</button>
           <button class="dock-btn" id="dock-fav" type="button">★ Favoritar</button>
+          <button class="dock-btn" id="dock-virtual-gamepad" type="button" data-toggle-virtual-gamepad aria-pressed="false" title="Ativar ou ocultar o controle virtual na tela">📱 Controle Virtual</button>
           <button class="dock-btn" id="dock-fullscreen" type="button">⛶ Tela Cheia</button>
           <button class="dock-btn danger" id="close" type="button">✕ Fechar Jogo</button>
         </div>
@@ -773,7 +774,17 @@ function syncPseudoFullscreenToFrame() {
   const active = document.body.classList.contains('pseudo-fullscreen');
   const fsBtn = document.querySelector('#dock-fullscreen');
   if (fsBtn) fsBtn.textContent = active ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+  try {
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'continue:fullscreen-state', active }, '*');
+    }
+  } catch {}
 }
+window.addEventListener('message', (e) => {
+  if (e && e.data && e.data.type === 'continue:toggle-fullscreen') {
+    toggleDockFullscreen(typeof e.data.active === 'boolean' ? e.data.active : undefined);
+  }
+});
 async function toggleDockFullscreen(forceState) {
   if (forceState === false || document.fullscreenElement || document.webkitFullscreenElement) {
     try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch {}

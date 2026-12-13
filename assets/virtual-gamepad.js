@@ -15,7 +15,7 @@
     opacity: 0.82,        // 0.30 .. 0.95 (landscape)
     slideCombo: true,     // ativar botões vizinhos ao rolar o polegar
     haptics: true,        // navigator.vibrate(8)
-    showTouch: null,      // null = auto (on em dispositivos touch, off em desktop)
+    showTouch: false,     // desativado por padrão (ativado sob demanda pelo botão Controle Virtual)
     wakeLock: true,
     autoLandscapeFs: true,
     screenFit: 'auto',    // 'auto' | 'tv' | 'compact' | 'full'
@@ -216,10 +216,10 @@
       cluster: {
         type: 'diamond',
         buttons: [
-          { id: 9, label: 'Y', cls: 'pos-top cvg-c-green' },
-          { id: 1, label: 'X', cls: 'pos-left cvg-c-yellow' },
-          { id: 8, label: 'B', cls: 'pos-right cvg-c-blue' },
-          { id: 0, label: 'A', cls: 'pos-bottom cvg-c-red' }
+          { id: 9, label: 'Y', cls: 'pos-n cvg-c-green' },
+          { id: 1, label: 'X', cls: 'pos-w cvg-c-yellow' },
+          { id: 8, label: 'B', cls: 'pos-e cvg-c-blue' },
+          { id: 0, label: 'A', cls: 'pos-s cvg-c-red' }
         ]
       }
     },
@@ -441,9 +441,8 @@
   var instance = null;
 
   function prepareEJS() {
-    if (isTouchDevice()) {
-      window.EJS_VirtualGamepadSettings = [];
-    }
+    // Suprime sempre o gamepad virtual nativo do EmulatorJS para evitar sobreposição/poluição
+    window.EJS_VirtualGamepadSettings = [];
   }
 
   function init(options) {
@@ -455,14 +454,12 @@
 
     var prefs = loadPrefs();
     var input = createInputManager();
-    var touchActiveDefault = isTouchDevice();
-    var deckEnabled = prefs.showTouch === null ? touchActiveDefault : !!prefs.showTouch;
+    var deckEnabled = prefs.showTouch === true;
     var parentPseudoFs = false;
     var wakeLockSentinel = null;
 
-    if (deckEnabled) {
-      window.EJS_VirtualGamepadSettings = [];
-    }
+    // Suprime sempre o gamepad virtual nativo do EmulatorJS; o ContinueVirtualGamepad controla 100% da visibilidade
+    window.EJS_VirtualGamepadSettings = [];
 
     // Garante container #player-shell e #player-stage
     var shell = document.getElementById('player-shell');
@@ -1142,19 +1139,39 @@
       }
     }
 
+    function notifyParentDeckState() {
+      if (window.self !== window.top) {
+        try {
+          window.parent.postMessage({ type: 'continue:virtual-gamepad-state', enabled: !!deckEnabled }, '*');
+        } catch (_) {}
+      }
+    }
+
     function applyPrefsToDOM() {
       var scale = SIZE_SCALE[prefs.size] || 1.0;
       document.documentElement.style.setProperty('--cvg-scale', String(scale));
       document.documentElement.style.setProperty('--cvg-opacity', String(prefs.opacity));
 
-      deckEnabled = prefs.showTouch === null ? touchActiveDefault : !!prefs.showTouch;
+      deckEnabled = prefs.showTouch === true;
       document.body.classList.toggle('cvg-active', deckEnabled);
-      if (deckEnabled) {
-        window.EJS_VirtualGamepadSettings = [];
-      } else {
+      window.EJS_VirtualGamepadSettings = [];
+      if (!deckEnabled) {
         input.releaseAll();
       }
       applyScreenFit(false);
+    }
+
+    function setDeckEnabled(enabled, persist) {
+      var next = !!enabled;
+      prefs.showTouch = next;
+      if (persist !== false) {
+        savePrefs(prefs);
+      }
+      applyPrefsToDOM();
+      renderDeck();
+      syncPrefsUI();
+      wakeHud();
+      notifyParentDeckState();
     }
 
     function syncPrefsUI() {
@@ -1291,12 +1308,13 @@
         clearTimeout(hudIdleTimer);
         hudIdleTimer = null;
       }
-      if (isAnyFullscreen() && !isTouchDevice() && !drawer.classList.contains('open')) {
+      var shouldAutoHide = !drawer.classList.contains('open') && (!deckEnabled || (isAnyFullscreen() && !isTouchDevice()));
+      if (shouldAutoHide) {
         hudIdleTimer = setTimeout(function () {
-          if (isAnyFullscreen() && !drawer.classList.contains('open')) {
+          if (!drawer.classList.contains('open') && (!deckEnabled || isAnyFullscreen())) {
             hud.classList.add('is-idle');
           }
-        }, 2800);
+        }, 2600);
       }
     }
 
@@ -1326,10 +1344,7 @@
     });
 
     document.getElementById('cvg-opt-show').addEventListener('change', function (e) {
-      prefs.showTouch = !!e.target.checked;
-      savePrefs(prefs);
-      applyPrefsToDOM();
-      renderDeck();
+      setDeckEnabled(!!e.target.checked, true);
     });
 
     document.getElementById('cvg-opt-slide').addEventListener('change', function (e) {
@@ -1458,9 +1473,34 @@
     document.addEventListener('touchstart', wakeHud, { passive: true });
 
     window.addEventListener('message', function (e) {
-      if (e && e.data && e.data.type === 'continue:fullscreen-state') {
+      if (!e || !e.data) return;
+      if (e.data.type === 'continue:fullscreen-state') {
         parentPseudoFs = !!e.data.active;
         onFullscreenOrResizeChange();
+      } else if (e.data.type === 'continue:set-virtual-gamepad') {
+        setDeckEnabled(!!e.data.enabled, true);
+      } else if (e.data.type === 'continue:toggle-virtual-gamepad') {
+        setDeckEnabled(!deckEnabled, true);
+      } else if (e.data.type === 'continue:query-virtual-gamepad') {
+        notifyParentDeckState();
+      }
+    });
+
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === STORAGE_KEY) {
+        prefs = loadPrefs();
+        applyPrefsToDOM();
+        renderDeck();
+        syncPrefsUI();
+        wakeHud();
+        notifyParentDeckState();
+      }
+    });
+
+    // Oculta automaticamente o controle virtual ao conectar um gamepad físico USB/Bluetooth
+    window.addEventListener('gamepadconnected', function () {
+      if (deckEnabled) {
+        setDeckEnabled(false, true);
       }
     });
 
@@ -1480,6 +1520,8 @@
     renderDeck();
     syncPrefsUI();
     updateFullscreenButtons();
+    wakeHud();
+    notifyParentDeckState();
     requestWakeLockIfNeeded();
 
     instance = {
@@ -1489,6 +1531,9 @@
       closeDrawer: closeDrawer,
       releaseAll: input.releaseAll,
       renderDeck: renderDeck,
+      setVirtualGamepad: function (enabled) { setDeckEnabled(enabled, true); },
+      toggleVirtualGamepad: function () { setDeckEnabled(!deckEnabled, true); },
+      isVirtualGamepadEnabled: function () { return !!deckEnabled; },
       getPrefs: function () { return prefs; }
     };
     return instance;

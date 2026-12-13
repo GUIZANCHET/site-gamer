@@ -1583,7 +1583,7 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
-<script src="assets/gamepad-mapper.js?v=2" defer></script>
+<script src="assets/gamepad-mapper.js?v=3" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
 <script src="assets/zt-promo.js?v=1" defer></script>
@@ -2192,6 +2192,7 @@ body.emulator-running .topbar-wrap {
           Controle
         </button>
         <a id="modal-open-page" class="close-btn" href="snes.html" style="display:none;text-decoration:none">Catálogo ↗</a>
+        <button class="close-btn" id="modal-virtual-gamepad" type="button" data-toggle-virtual-gamepad aria-pressed="false" style="display:none" title="Ativar ou ocultar o controle virtual na tela">📱 Controle Virtual</button>
         <button class="close-btn" id="modal-fullscreen" type="button" style="display:none">⛶ Tela Cheia</button>
         <button class="close-btn" id="modal-close" type="button" aria-label="Fechar">✕ Fechar</button>
       </div>
@@ -2795,6 +2796,7 @@ const modalKicker = document.querySelector('#modal-kicker');
 const modalCopy = document.querySelector('#modal-copy');
 const ps2Launch = document.querySelector('#ps2-launch');
 const modalOpenPage = document.querySelector('#modal-open-page');
+const modalVirtualGamepad = document.querySelector('#modal-virtual-gamepad');
 const modalFullscreen = document.querySelector('#modal-fullscreen');
 const gameHelp = document.querySelector('#game-help');
 let raf = 0, runnerKey = null;
@@ -2808,6 +2810,7 @@ function resetModalMedia() {
   emulatorFrame.style.display = 'none';
   ps2Launch.style.display = 'none';
   modalOpenPage.style.display = 'none';
+  if (modalVirtualGamepad) modalVirtualGamepad.style.display = 'none';
   modalFullscreen.style.display = 'none';
   gameHelp.style.display = 'none';
 }
@@ -2832,7 +2835,7 @@ function openRomInModal({ title, romUrl, player, page }) {
                   ? '// MEGA DRIVE · EMULAÇÃO 16-BIT'
                   : '// SUPER NINTENDO · EMULAÇÃO 16-BIT')))))));
   modalTitle.textContent = title;
-  modalCopy.textContent = 'No celular, os botões touch aparecem direto na tela! Para personalizar ou conectar um controle USB/Bluetooth, toque em "Controle" acima.';
+  modalCopy.textContent = 'Jogue com teclado ou controle USB/Bluetooth com a tela 100% limpa. Para ativar o controle touch na tela, toque em "📱 Controle Virtual" acima.';
   const directPlayerUrl = `${player}?rom=${encodeURIComponent(romUrl)}&title=${encodeURIComponent(title)}`;
   if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
     window.location.href = directPlayerUrl + '&back=' + encodeURIComponent(location.pathname);
@@ -2842,6 +2845,7 @@ function openRomInModal({ title, romUrl, player, page }) {
   emulatorFrame.style.display = 'block';
   modalOpenPage.href = page;
   modalOpenPage.style.display = 'inline-flex';
+  if (modalVirtualGamepad) modalVirtualGamepad.style.display = 'inline-flex';
   modalFullscreen.style.display = 'inline-flex';
   document.body.classList.add('emulator-running');
   modal.classList.add('open');
@@ -2866,6 +2870,7 @@ function openBuiltInModal(title) {
   emulatorFrame.style.display = emulated ? 'block' : 'none';
   if (emulated) {
     emulatorFrame.src = 'player.html';
+    if (modalVirtualGamepad) modalVirtualGamepad.style.display = 'inline-flex';
     modalFullscreen.style.display = 'inline-flex';
   }
   gameHelp.style.display = playable ? 'block' : 'none';
