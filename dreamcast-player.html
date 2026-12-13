@@ -218,9 +218,9 @@
   }
   .dc-error.visible { display: block; }
 </style>
-<script src="assets/storage-config.js?v=2"></script>
-<script src="assets/gamepad-mapper.js?v=3"></script>
-<script src="assets/virtual-gamepad.js?v=4"></script>
+<script src="assets/storage-config.js?v=3"></script>
+<script src="assets/gamepad-mapper.js?v=4"></script>
+<script src="assets/virtual-gamepad.js?v=5"></script>
 <script src="lib/cores/flycast/flycast_libretro.js?v=2"></script>
 <!-- Vercel Web Analytics -->
 <script>
@@ -519,92 +519,307 @@ async function fetchWithProgress(url) {
   return merged;
 }
 
-function bindKeyboardControls(Module) {
-  const KEY_MAP = {
-    ArrowUp: 4,
-    ArrowDown: 5,
-    ArrowLeft: 6,
-    ArrowRight: 7,
-    KeyZ: 0,     // Dreamcast A
-    KeyX: 8,     // Dreamcast B
-    KeyA: 1,     // Dreamcast X
-    KeyS: 9,     // Dreamcast Y
-    KeyQ: 10,    // Dreamcast L
-    KeyE: 11,    // Dreamcast R
-    Enter: 3,    // Dreamcast Start
-    Space: 3
-  };
-  const sendKey = (code, pressed) => {
-    const idx = KEY_MAP[code];
-    if (idx === undefined || !Module || typeof Module._simulate_input !== 'function') return;
-    try { Module._simulate_input(0, idx, pressed ? 1 : 0); } catch (_) {}
-  };
+// ============================================================================
+// Mixer Unificado de Input Dreamcast (Teclado + Controle USB/BT + Touch Virtual)
+// - Evita conflito entre fontes (ex.: controle conectado zerando tecla pressionada)
+// - Mapeia corretamente Analógico Esquerdo (16..19) e Gatilhos L/R (L2=12, R2=13)
+// ============================================================================
+const dcMixerState = [
+  { sources: {}, sent: {} },
+  { sources: {}, sent: {} }
+];
+
+function dcApplyInput(player, id) {
+  const p = dcMixerState[player];
+  if (!p) return;
+  let maxVal = 0;
+  for (const src in p.sources) {
+    const v = p.sources[src][id] || 0;
+    if (v > maxVal) maxVal = v;
+  }
+  if (p.sent[id] === maxVal) return;
+  p.sent[id] = maxVal;
+  if (flycastModule && typeof flycastModule._simulate_input === 'function') {
+    try { flycastModule._simulate_input(player, id, maxVal); } catch (_) {}
+  }
+}
+
+function dcSetSourceInput(player, source, id, value) {
+  const p = dcMixerState[player];
+  if (!p) return;
+  if (!p.sources[source]) p.sources[source] = {};
+  const v = value > 0 ? Math.round(value) : 0;
+  if ((p.sources[source][id] || 0) === v) return;
+  p.sources[source][id] = v;
+  dcApplyInput(player, id);
+}
+
+function dcClearSource(player, source) {
+  const p = dcMixerState[player];
+  if (!p || !p.sources[source]) return;
+  const ids = Object.keys(p.sources[source]);
+  for (const k of ids) {
+    const id = Number(k);
+    if (p.sources[source][id]) {
+      p.sources[source][id] = 0;
+      dcApplyInput(player, id);
+    }
+  }
+}
+
+function dcSetDirectional(player, source, up, down, left, right) {
+  dcSetSourceInput(player, source, 4, up ? 1 : 0);
+  dcSetSourceInput(player, source, 5, down ? 1 : 0);
+  dcSetSourceInput(player, source, 6, left ? 1 : 0);
+  dcSetSourceInput(player, source, 7, right ? 1 : 0);
+  dcSetSourceInput(player, source, 19, up ? 32767 : 0);
+  dcSetSourceInput(player, source, 18, down ? 32767 : 0);
+  dcSetSourceInput(player, source, 17, left ? 32767 : 0);
+  dcSetSourceInput(player, source, 16, right ? 32767 : 0);
+}
+
+function dcSetTrigger(player, source, side, active) {
+  const v = active ? 1 : 0;
+  if (side === 'L') {
+    dcSetSourceInput(player, source, 12, v); // RETRO_DEVICE_ID_JOYPAD_L2 (Gatilho L real do Dreamcast)
+    dcSetSourceInput(player, source, 10, v); // Fallback L1
+  } else {
+    dcSetSourceInput(player, source, 13, v); // RETRO_DEVICE_ID_JOYPAD_R2 (Gatilho R real do Dreamcast)
+    dcSetSourceInput(player, source, 11, v); // Fallback R1
+  }
+}
+
+function getCustomDreamcastControls() {
+  try {
+    if (window.ContinueControls && typeof window.ContinueControls.getControls === 'function') {
+      return window.ContinueControls.getControls() || {};
+    }
+  } catch (_) {}
+  return {};
+}
+
+let keyboardBound = false;
+function bindKeyboardControls() {
+  if (keyboardBound) return;
+  keyboardBound = true;
+
+  const heldCodes = new Set();
+
+  function buildKeyMap() {
+    const saved = getCustomDreamcastControls();
+    const map = {
+      ArrowUp: 'up',
+      ArrowDown: 'down',
+      ArrowLeft: 'left',
+      ArrowRight: 'right',
+      KeyZ: 'A',
+      KeyX: 'B',
+      KeyA: 'X',
+      KeyS: 'Y',
+      KeyQ: 'L',
+      Tab: 'L',
+      KeyE: 'R',
+      KeyR: 'R',
+      Enter: 'START',
+      NumpadEnter: 'START',
+      Space: 'START'
+    };
+    const overrides = [
+      ['up', 'up'], ['down', 'down'], ['left', 'left'], ['right', 'right'],
+      ['b', 'A'], ['a', 'B'], ['y', 'X'], ['x', 'Y'],
+      ['l1', 'L'], ['l2', 'L'], ['r1', 'R'], ['r2', 'R'],
+      ['start', 'START']
+    ];
+    for (const [cfgId, action] of overrides) {
+      const code = saved[cfgId] && saved[cfgId].code;
+      if (code) map[code] = action;
+    }
+    return map;
+  }
+
+  let keyMap = buildKeyMap();
+  window.addEventListener('continue:controls-updated', () => { keyMap = buildKeyMap(); });
+
+  function syncKeyboardAction(action, pressed) {
+    const v = pressed ? 1 : 0;
+    switch (action) {
+      case 'up':
+        dcSetSourceInput(0, 'kb', 4, v);
+        dcSetSourceInput(0, 'kb', 19, pressed ? 32767 : 0);
+        break;
+      case 'down':
+        dcSetSourceInput(0, 'kb', 5, v);
+        dcSetSourceInput(0, 'kb', 18, pressed ? 32767 : 0);
+        break;
+      case 'left':
+        dcSetSourceInput(0, 'kb', 6, v);
+        dcSetSourceInput(0, 'kb', 17, pressed ? 32767 : 0);
+        break;
+      case 'right':
+        dcSetSourceInput(0, 'kb', 7, v);
+        dcSetSourceInput(0, 'kb', 16, pressed ? 32767 : 0);
+        break;
+      case 'A': dcSetSourceInput(0, 'kb', 0, v); break;
+      case 'B': dcSetSourceInput(0, 'kb', 8, v); break;
+      case 'X': dcSetSourceInput(0, 'kb', 1, v); break;
+      case 'Y': dcSetSourceInput(0, 'kb', 9, v); break;
+      case 'L': dcSetTrigger(0, 'kb', 'L', pressed); break;
+      case 'R': dcSetTrigger(0, 'kb', 'R', pressed); break;
+      case 'START': dcSetSourceInput(0, 'kb', 3, v); break;
+    }
+  }
+
+  // Capture phase + stopImmediatePropagation evita conflito com rwebinput do Emscripten (ex.: Enter/Start)
   window.addEventListener('keydown', (e) => {
-    if (KEY_MAP[e.code] !== undefined) {
-      e.preventDefault();
-      sendKey(e.code, true);
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const action = keyMap[e.code];
+    if (!action) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!heldCodes.has(e.code)) {
+      heldCodes.add(e.code);
+      syncKeyboardAction(action, true);
     }
-  });
+  }, true);
+
   window.addEventListener('keyup', (e) => {
-    if (KEY_MAP[e.code] !== undefined) {
-      e.preventDefault();
-      sendKey(e.code, false);
-    }
+    const action = keyMap[e.code];
+    if (!action) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    heldCodes.delete(e.code);
+    syncKeyboardAction(action, false);
+  }, true);
+
+  window.addEventListener('blur', () => {
+    heldCodes.clear();
+    dcClearSource(0, 'kb');
   });
 }
 
 let gamepadLoopStarted = false;
-function bindGamepadControls(Module) {
+function bindGamepadControls() {
   if (gamepadLoopStarted) return;
   gamepadLoopStarted = true;
 
-  // Estado anterior por jogador (até 2 controles USB/Bluetooth)
-  const prev = [{}, {}];
-  const DEADZONE = 0.4;
+  const STICK_DEADZONE = 0.15;
+  const DPAD_THRESHOLD = 0.5;
+  const TRIGGER_THRESHOLD = 0.15;
 
-  function setInput(player, idx, pressed) {
-    const val = pressed ? 1 : 0;
-    if (prev[player][idx] === val) return;
-    prev[player][idx] = val;
-    if (Module && typeof Module._simulate_input === 'function') {
-      try { Module._simulate_input(player, idx, val); } catch (_) {}
-    }
+  function isBtn(pad, i, threshold = 0.35) {
+    if (i === undefined || i === null || i < 0) return false;
+    const b = pad.buttons && pad.buttons[i];
+    return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > threshold)));
   }
 
-  function isBtn(pad, i) {
-    const b = pad.buttons && pad.buttons[i];
-    return Boolean(b && (b.pressed || b.value > 0.5));
+  function readHatDpad(pad) {
+    // Suporte a controles USB/Bluetooth genéricos que colocam D-Pad em axes[6]/axes[7] ou HAT axes[9]
+    let up = false, down = false, left = false, right = false;
+    if (pad.axes && pad.axes.length >= 10 && pad.mapping !== 'standard') {
+      const hat = pad.axes[9];
+      if (hat >= -1.05 && hat <= 1.05) {
+        // Padrão Linux/Chrome HAT: -1=N, -0.71=NE, -0.43=E, -0.14=SE, 0.14=S, 0.43=SW, 0.71=W, 1.0=NW, >1.2=centro
+        if (hat <= -0.6 || hat >= 0.85) up = true;
+        if (hat >= -0.05 && hat <= 0.55) down = true;
+        if (hat >= -0.85 && hat <= -0.05) right = true;
+        if (hat >= 0.3 && hat <= 1.05) left = true;
+      }
+    } else if (pad.axes && pad.axes.length >= 8 && pad.mapping !== 'standard') {
+      const hx = pad.axes[6] || 0;
+      const hy = pad.axes[7] || 0;
+      if (hy < -0.5) up = true;
+      if (hy > 0.5) down = true;
+      if (hx < -0.5) left = true;
+      if (hx > 0.5) right = true;
+    }
+    return { up, down, left, right };
+  }
+
+  function scaleAxis(v) {
+    const mag = Math.abs(v);
+    if (mag < STICK_DEADZONE) return 0;
+    const norm = Math.min(1, (mag - STICK_DEADZONE) / (1 - STICK_DEADZONE));
+    return Math.round(norm * 32767);
   }
 
   function pollGamepads() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const saved = getCustomDreamcastControls();
+    const padIdxFor = (cfgId, fallback) => {
+      const idx = saved[cfgId] && typeof saved[cfgId].padIndex === 'number' ? saved[cfgId].padIndex : fallback;
+      return idx;
+    };
+
     let playerIdx = 0;
     for (let i = 0; i < pads.length && playerIdx < 2; i++) {
       const pad = pads[i];
       if (!pad || !pad.connected) continue;
 
-      const axX = (pad.axes && pad.axes.length > 0) ? pad.axes[0] : 0;
-      const axY = (pad.axes && pad.axes.length > 1) ? pad.axes[1] : 0;
+      const axX = (pad.axes && pad.axes.length > 0) ? (pad.axes[0] || 0) : 0;
+      const axY = (pad.axes && pad.axes.length > 1) ? (pad.axes[1] || 0) : 0;
+      const hat = readHatDpad(pad);
 
-      // D-Pad + Analógico Esquerdo
-      setInput(playerIdx, 4, isBtn(pad, 12) || axY < -DEADZONE); // Cima
-      setInput(playerIdx, 5, isBtn(pad, 13) || axY > DEADZONE);  // Baixo
-      setInput(playerIdx, 6, isBtn(pad, 14) || axX < -DEADZONE); // Esquerda
-      setInput(playerIdx, 7, isBtn(pad, 15) || axX > DEADZONE);  // Direita
+      const dUp = isBtn(pad, padIdxFor('up', 12)) || isBtn(pad, 12) || hat.up;
+      const dDown = isBtn(pad, padIdxFor('down', 13)) || isBtn(pad, 13) || hat.down;
+      const dLeft = isBtn(pad, padIdxFor('left', 14)) || isBtn(pad, 14) || hat.left;
+      const dRight = isBtn(pad, padIdxFor('right', 15)) || isBtn(pad, 15) || hat.right;
 
-      // Botões Dreamcast (padrão W3C: Xbox / PlayStation / 8BitDo / USB)
-      setInput(playerIdx, 0, isBtn(pad, 0));                     // A (Sul: A / Cruz)
-      setInput(playerIdx, 8, isBtn(pad, 1));                     // B (Leste: B / Círculo)
-      setInput(playerIdx, 1, isBtn(pad, 2));                     // X (Oeste: X / Quadrado)
-      setInput(playerIdx, 9, isBtn(pad, 3));                     // Y (Norte: Y / Triângulo)
-      setInput(playerIdx, 10, isBtn(pad, 4) || isBtn(pad, 6));   // L (LB/L1 ou LT/L2)
-      setInput(playerIdx, 11, isBtn(pad, 5) || isBtn(pad, 7));   // R (RB/R1 ou RT/R2)
-      setInput(playerIdx, 3, isBtn(pad, 9) || isBtn(pad, 8));    // START (Start/Options ou Select)
+      // D-Pad (botões D-Pad físicos OU inclinação forte do analógico para menus)
+      dcSetSourceInput(playerIdx, 'pad', 4, (dUp || axY < -DPAD_THRESHOLD) ? 1 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 5, (dDown || axY > DPAD_THRESHOLD) ? 1 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 6, (dLeft || axX < -DPAD_THRESHOLD) ? 1 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 7, (dRight || axX > DPAD_THRESHOLD) ? 1 : 0);
+
+      // Analógico Esquerdo Real (0..32767) — essencial para dirigir no Crazy Taxi e jogos 3D
+      const analogRight = axX > STICK_DEADZONE ? scaleAxis(axX) : (dRight ? 32767 : 0);
+      const analogLeft  = axX < -STICK_DEADZONE ? scaleAxis(axX) : (dLeft ? 32767 : 0);
+      const analogDown  = axY > STICK_DEADZONE ? scaleAxis(axY) : (dDown ? 32767 : 0);
+      const analogUp    = axY < -STICK_DEADZONE ? scaleAxis(axY) : (dUp ? 32767 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 16, analogRight);
+      dcSetSourceInput(playerIdx, 'pad', 17, analogLeft);
+      dcSetSourceInput(playerIdx, 'pad', 18, analogDown);
+      dcSetSourceInput(playerIdx, 'pad', 19, analogUp);
+
+      // Botões Face Dreamcast (respeitando mapeamento personalizado + padrão W3C Xbox/PS/8BitDo/USB)
+      const btnA = isBtn(pad, padIdxFor('b', 0));
+      const btnB = isBtn(pad, padIdxFor('a', 1));
+      const btnX = isBtn(pad, padIdxFor('y', 2));
+      const btnY = isBtn(pad, padIdxFor('x', 3));
+
+      // Gatilhos L e R (aceita L1/LB, L2/LT, R1/RB, R2/RT + eixos analógicos em controles não-standard)
+      let axisLT = false, axisRT = false;
+      if (pad.mapping !== 'standard' && pad.axes && pad.axes.length >= 6) {
+        if (pad.axes[2] > 0.25) axisLT = true;
+        if (pad.axes[5] > 0.25) axisRT = true;
+      }
+      const btnL = isBtn(pad, padIdxFor('l1', 4), TRIGGER_THRESHOLD) || isBtn(pad, padIdxFor('l2', 6), TRIGGER_THRESHOLD) || isBtn(pad, 4, TRIGGER_THRESHOLD) || isBtn(pad, 6, TRIGGER_THRESHOLD) || axisLT;
+      const btnR = isBtn(pad, padIdxFor('r1', 5), TRIGGER_THRESHOLD) || isBtn(pad, padIdxFor('r2', 7), TRIGGER_THRESHOLD) || isBtn(pad, 5, TRIGGER_THRESHOLD) || isBtn(pad, 7, TRIGGER_THRESHOLD) || axisRT;
+      const btnStart = isBtn(pad, padIdxFor('start', 9)) || isBtn(pad, 9) || isBtn(pad, 8);
+
+      dcSetSourceInput(playerIdx, 'pad', 0, btnA ? 1 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 8, btnB ? 1 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 1, btnX ? 1 : 0);
+      dcSetSourceInput(playerIdx, 'pad', 9, btnY ? 1 : 0);
+      dcSetTrigger(playerIdx, 'pad', 'L', btnL);
+      dcSetTrigger(playerIdx, 'pad', 'R', btnR);
+      dcSetSourceInput(playerIdx, 'pad', 3, btnStart ? 1 : 0);
 
       playerIdx++;
     }
+
+    // Limpa jogadores sem controle conectado
+    while (playerIdx < 2) {
+      dcClearSource(playerIdx, 'pad');
+      playerIdx++;
+    }
+
     requestAnimationFrame(pollGamepads);
   }
+  window.addEventListener('gamepaddisconnected', () => {
+    dcClearSource(0, 'pad');
+    dcClearSource(1, 'pad');
+  });
   requestAnimationFrame(pollGamepads);
 }
 
@@ -626,9 +841,40 @@ async function bootDreamcast({ url, file }) {
       throw new Error('Core flycast_libretro.js não carregou.');
     }
 
+    const bios = await loadSavedBios();
+    const hasRealBios = Boolean(bios['dc_boot.bin']);
+
+    const coreOpts = [
+      'reicast_boot_to_bios = "disabled"',
+      `reicast_hle_bios = "${hasRealBios ? 'disabled' : 'enabled'}"`,
+      'reicast_digital_triggers = "enabled"',
+      'reicast_analog_stick_deadzone = "10"',
+      'reicast_trigger_deadzone = "0"',
+      'reicast_threaded_rendering = "disabled"',
+      'reicast_synchronous_rendering = "disabled"',
+      'reicast_internal_resolution = "640x480"',
+      'reicast_mipmapping = "disabled"',
+      'reicast_anisotropic_filtering = "1"',
+      'reicast_texupscale = "disabled"',
+      'reicast_enable_rttb = "disabled"',
+      'reicast_alpha_sorting = "per-strip (fast, least accurate)"',
+      'reicast_delay_frame_swapping = "disabled"',
+      'reicast_frame_skipping = "enabled"',
+      'reicast_framerate = "normal"'
+    ].join('\n') + '\n';
+
     const Module = await window.EJS_Runtime({
       canvas: canvas,
       parent: document.getElementById('game'),
+      callbacks: {
+        setupCoreSettingFile(filePath) {
+          try {
+            const dir = filePath.substring(0, filePath.lastIndexOf('/'));
+            if (dir) ensureDir(Module.FS, dir);
+            Module.FS.writeFile(filePath, coreOpts);
+          } catch (_) {}
+        }
+      },
       locateFile: (p) => p.endsWith('.wasm')
         ? 'lib/cores/flycast/flycast_libretro.wasm?v=2'
         : 'lib/cores/flycast/' + p,
@@ -637,30 +883,49 @@ async function bootDreamcast({ url, file }) {
     });
     flycastModule = Module;
 
-    // Ponte para ContinueVirtualGamepad e gamepad-mapper.js
+    // Ponte para ContinueVirtualGamepad (via Mixer unificado + espelhamento D-Pad <-> Analógico e Gatilhos L2/R2)
     window.EJS_emulator = {
+      started: true,
       gameManager: {
         simulateInput(player, id, val) {
-          if (typeof Module._simulate_input === 'function') {
-            Module._simulate_input(player, id, val);
+          if (id === 10 || id === 12) {
+            dcSetTrigger(player, 'vg', 'L', val > 0);
+            return;
           }
+          if (id === 11 || id === 13) {
+            dcSetTrigger(player, 'vg', 'R', val > 0);
+            return;
+          }
+          dcSetSourceInput(player, 'vg', id, val);
+          // Espelha D-Pad virtual -> Analógico (para dirigir no Crazy Taxi)
+          if (id === 4) dcSetSourceInput(player, 'vg-dpad', 19, val ? 32767 : 0);
+          else if (id === 5) dcSetSourceInput(player, 'vg-dpad', 18, val ? 32767 : 0);
+          else if (id === 6) dcSetSourceInput(player, 'vg-dpad', 17, val ? 32767 : 0);
+          else if (id === 7) dcSetSourceInput(player, 'vg-dpad', 16, val ? 32767 : 0);
+          // Espelha Analógico virtual -> D-Pad (para menus)
+          else if (id === 19) dcSetSourceInput(player, 'vg-analog', 4, val >= 16384 ? 1 : 0);
+          else if (id === 18) dcSetSourceInput(player, 'vg-analog', 5, val >= 16384 ? 1 : 0);
+          else if (id === 17) dcSetSourceInput(player, 'vg-analog', 6, val >= 16384 ? 1 : 0);
+          else if (id === 16) dcSetSourceInput(player, 'vg-analog', 7, val >= 16384 ? 1 : 0);
         }
       }
     };
 
     const userRoot = '/home/web_user/retroarch/userdata';
+    const dotConfigRoot = '/home/web_user/.config/retroarch';
     ensureDir(Module.FS, userRoot + '/system/dc');
     ensureDir(Module.FS, userRoot + '/saves');
     ensureDir(Module.FS, userRoot + '/states');
+    ensureDir(Module.FS, userRoot + '/config/Flycast');
+    ensureDir(Module.FS, dotConfigRoot);
+    ensureDir(Module.FS, '/data/saves');
     ensureDir(Module.FS, '/game');
 
     // Grava BIOS salva (se houver)
-    const bios = await loadSavedBios();
-    const hasRealBios = Boolean(bios['dc_boot.bin']);
     if (bios['dc_boot.bin']) Module.FS.writeFile(userRoot + '/system/dc/dc_boot.bin', bios['dc_boot.bin']);
     if (bios['dc_flash.bin']) Module.FS.writeFile(userRoot + '/system/dc/dc_flash.bin', bios['dc_flash.bin']);
 
-    // Configura retroarch.cfg e opções do Flycast (mantendo o driver de joypad padrão para _simulate_input funcionar)
+    // Configura retroarch.cfg em ambos os diretórios padrão do RetroArch/EmulatorJS
     const raCfg = [
       `system_directory = "${userRoot}/system"`,
       `savefile_directory = "${userRoot}/saves"`,
@@ -668,27 +933,15 @@ async function bootDreamcast({ url, file }) {
       'video_driver = "gl"',
       'audio_driver = "al"',
       'video_vsync = "true"',
+      'video_smooth = "false"',
       'menu_driver = "null"'
     ].join('\n') + '\n';
     Module.FS.writeFile(userRoot + '/retroarch.cfg', raCfg);
+    Module.FS.writeFile(dotConfigRoot + '/retroarch.cfg', raCfg);
 
-    const coreOpts = [
-      'reicast_boot_to_bios = "disabled"',
-      `reicast_hle_bios = "${hasRealBios ? 'disabled' : 'enabled'}"`,
-      'reicast_threaded_rendering = "disabled"',
-      'reicast_synchronous_rendering = "disabled"',
-      'reicast_internal_resolution = "640x480"',
-      'reicast_mipmapping = "disabled"',
-      'reicast_anisotropic_filtering = "1"',
-      'reicast_texupscale = "disabled"',
-      'reicast_enable_rttb = "disabled"',
-      'reicast_enable_purupuru = "disabled"',
-      'reicast_alpha_sorting = "per-strip (fast, least accurate)"',
-      'reicast_delay_frame_swapping = "disabled"',
-      'reicast_frame_skipping = "enabled"',
-      'reicast_framerate = "normal"'
-    ].join('\n') + '\n';
+    // Grava opções do Flycast tanto em retroarch-core-options.cfg quanto em config/Flycast/Flycast.opt
     Module.FS.writeFile(userRoot + '/retroarch-core-options.cfg', coreOpts);
+    Module.FS.writeFile(userRoot + '/config/Flycast/Flycast.opt', coreOpts);
 
     // Baixa ou lê ROM
     let rawBytes;
@@ -728,8 +981,8 @@ async function bootDreamcast({ url, file }) {
     }
 
     setProgress(96, 'Iniciando Sega Dreamcast (Flycast WASM)…');
-    bindKeyboardControls(Module);
-    bindGamepadControls(Module);
+    bindKeyboardControls();
+    bindGamepadControls();
 
     notice.style.display = 'none';
     hud.classList.add('visible');
@@ -738,6 +991,11 @@ async function bootDreamcast({ url, file }) {
     canvas.focus();
 
     Module.callMain(['-v', bootPath]);
+
+    // Desativa captura nativa de teclado do Emscripten para evitar conflito com nosso Mixer (ex.: Enter/Start)
+    if (typeof Module._ejs_set_keyboard_enabled === 'function') {
+      try { Module._ejs_set_keyboard_enabled(0); } catch (_) {}
+    }
   } catch (err) {
     console.error('[Dreamcast]', err);
     notice.style.display = 'grid';
@@ -749,12 +1007,10 @@ document.getElementById('btn-start-pad').addEventListener('pointerdown', (e) => 
   e.preventDefault();
   window.focus();
   canvas.focus();
-  if (flycastModule && typeof flycastModule._simulate_input === 'function') {
-    flycastModule._simulate_input(0, 3, 1);
-    setTimeout(() => {
-      try { flycastModule._simulate_input(0, 3, 0); } catch (_) {}
-    }, 180);
-  }
+  dcSetSourceInput(0, 'hud', 3, 1);
+  setTimeout(() => {
+    dcSetSourceInput(0, 'hud', 3, 0);
+  }, 180);
 });
 
 document.getElementById('btn-pause').addEventListener('click', () => {

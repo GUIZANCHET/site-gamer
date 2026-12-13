@@ -1380,7 +1380,7 @@
 
   function startAnalogBridge() {
     var path = (location.pathname || '').toLowerCase();
-    if (!isPlayerPage(path) || /(?:psp|n64)-player/i.test(path)) return;
+    if (!isPlayerPage(path) || /(?:psp|n64|dreamcast)-player/i.test(path)) return;
 
     var DIRS = [
       { id: 'up', ejs: 4 },

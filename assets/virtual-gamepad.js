@@ -24,7 +24,8 @@
     leftModeByConsole: {
       n64: 'analog',
       psx: 'dpad',
-      psp: 'analog'
+      psp: 'analog',
+      dreamcast: 'analog'
     }
   };
 
@@ -207,9 +208,10 @@
     dreamcast: {
       brand: 'SEGA DREAMCAST',
       accent: '#ff6b00',
-      shouldersLeft: [{ id: 10, label: 'L' }],
-      shouldersRight: [{ id: 11, label: 'R' }],
-      leftType: 'dpad',
+      shouldersLeft: [{ id: 12, label: 'L' }],
+      shouldersRight: [{ id: 13, label: 'R' }],
+      leftType: 'switchable',
+      defaultLeft: 'analog',
       system: [
         { id: 3, label: 'START' }
       ],
