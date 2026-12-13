@@ -86,5 +86,49 @@
     "url": "/n64/turok-2-seeds-of-evil.z64",
     "cover": "assets/covers/n64/turok-2-seeds-of-evil.png",
     "description": "Um dos melhores FPS do Nintendo 64! Enfrente dinossauros e forças alienígenas com um arsenal lendário (incluindo o Cerebral Bore) em fases gigantes e gráficos 3D marcantes."
+  },
+  {
+    "name": "GoldenEye 007 (BR)",
+    "title": "GoldenEye 007 (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / FPS",
+    "year": "1997",
+    "featured": true,
+    "url": "/n64/goldeneye-007.z64",
+    "cover": "assets/covers/n64/goldeneye-007.png",
+    "description": "O lendário FPS de espionagem da Rare que definiu o gênero nos consoles, traduzido para Português (PT-BR)! Cumpra missões secretas como James Bond 007."
+  },
+  {
+    "name": "Banjo-Kazooie (BR)",
+    "title": "Banjo-Kazooie (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Plataforma 3D",
+    "year": "1998",
+    "featured": true,
+    "url": "/n64/banjo-kazooie.z64",
+    "cover": "assets/covers/n64/banjo-kazooie.png",
+    "description": "Um dos maiores clássicos de plataforma 3D da história, traduzido para Português (PT-BR)! Explore mundos criativos com o urso Banjo e a ave Kazooie para resgatar Tooty da bruxa Gruntilda."
+  },
+  {
+    "name": "Pokémon Stadium (BR)",
+    "title": "Pokémon Stadium (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Estratégia / RPG",
+    "year": "1999",
+    "featured": true,
+    "url": "/n64/pokemon-stadium.z64",
+    "cover": "assets/covers/n64/pokemon-stadium.png",
+    "description": "Batalhas Pokémon em 3D espetaculares com todos os 151 monstros da primeira geração, torneios de ginásio, Copa Poké e minigames icônicos, traduzido para Português (PT-BR)!"
+  },
+  {
+    "name": "DOOM 64 (BR)",
+    "title": "DOOM 64 (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / FPS",
+    "year": "1997",
+    "featured": false,
+    "url": "/n64/doom-64.z64",
+    "cover": "assets/covers/n64/doom-64.png",
+    "description": "O capítulo sombrio e exclusivo de DOOM para Nintendo 64 com fases inéditas, iluminação atmosférica, trilha intensa e a lendária arma Unmaker, traduzido para Português (PT-BR)."
   }
 ]
