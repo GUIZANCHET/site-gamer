@@ -8,6 +8,105 @@
     "url": "/gba/Pokemon%20FireRed%20(PT-BR).zip",
     "cover": "assets/covers/gba/pokemon-firered-pt-br.png",
     "year": "2004",
-    "description": "O lendário remake de Pokémon Red traduzido para Português (PT-BR) no Game Boy Advance! Explore Kanto e as Ilhas Sevii em 32-bit com gráficos vibrantes e salvamento direto no navegador (núcleo mGBA)."
+    "description": "O lendário remake de Pokémon Red traduzido para Português (PT-BR) no Game Boy Advance! Explore Kanto e as Ilhas Sevii em 32-bit com gráficos vibrantes e salvamento direto no navegador."
+  },
+  {
+    "name": "The Legend of Zelda - The Minish Cap (PT-BR).zip",
+    "title": "The Legend of Zelda: The Minish Cap (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / Aventura",
+    "featured": true,
+    "url": "/gba/The%20Legend%20of%20Zelda%20-%20The%20Minish%20Cap%20(PT-BR).zip",
+    "cover": "assets/covers/gba/zelda-the-minish-cap.png",
+    "year": "2004",
+    "description": "Um dos melhores Zeldas 2D de todos os tempos, traduzido para Português! Com ajuda do chapéu mágico Ezlo, encolha ao tamanho dos Minish para desvendar masmorras e salvar Hyrule."
+  },
+  {
+    "name": "Metroid - Zero Mission (PT-BR).zip",
+    "title": "Metroid: Zero Mission (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / Aventura",
+    "featured": true,
+    "url": "/gba/Metroid%20-%20Zero%20Mission%20(PT-BR).zip",
+    "cover": "assets/covers/gba/metroid-zero-mission.png",
+    "year": "2004",
+    "description": "O aclamado remake 32-bit da primeira missão de Samus Aran no planeta Zebes, traduzido para Português (PT-BR). Exploração intensa, novos chefes, controles perfeitos e capítulo extra inédito."
+  },
+  {
+    "name": "Need for Speed - Most Wanted (PT-BR).zip",
+    "title": "Need for Speed: Most Wanted (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Corrida",
+    "featured": false,
+    "url": "/gba/Need%20for%20Speed%20-%20Most%20Wanted%20(PT-BR).zip",
+    "cover": "assets/covers/gba/need-for-speed-most-wanted.png",
+    "year": "2005",
+    "description": "Acelere nas corridas clandestinas, fuja das perseguições policiais em alta velocidade e suba na Lista Negra (Blacklist) com carros tunados, totalmente traduzido para Português!"
+  },
+  {
+    "name": "Spider-Man 3 (PT-BR).zip",
+    "title": "Spider-Man 3 (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / Aventura",
+    "featured": false,
+    "url": "/gba/Spider-Man%203%20(PT-BR).zip",
+    "cover": "assets/covers/gba/spider-man-3.png",
+    "year": "2007",
+    "description": "Balance pelas teias por Nova York, enfrente vilões clássicos e domine o poder do traje simbionte negro em fases rápidas de ação e plataforma, traduzido para Português (PT-BR)."
+  },
+  {
+    "name": "Yu-Gi-Oh! - Reshef of Destruction (PT-BR).zip",
+    "title": "Yu-Gi-Oh! Reshef of Destruction (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "RPG / Cartas",
+    "featured": false,
+    "url": "/gba/Yu-Gi-Oh!%20-%20Reshef%20of%20Destruction%20(PT-BR).zip",
+    "cover": "assets/covers/gba/yugioh-reshef-of-destruction.png",
+    "year": "2004",
+    "description": "Embarque em uma jornada RPG cheia de duelos épicos ao lado de Yugi e Joey, monte seu deck com centenas de cartas e detenha o despertar de Reshef, em Português (PT-BR)."
+  },
+  {
+    "name": "The Sims - Bustin Out (PT-BR).zip",
+    "title": "The Sims: Bustin' Out (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Simulação",
+    "featured": false,
+    "url": "/gba/The%20Sims%20-%20Bustin%20Out%20(PT-BR).zip",
+    "cover": "assets/covers/gba/the-sims-bustin-out.png",
+    "year": "2003",
+    "description": "Crie seu Sim, explore o vale, faça amizades, trabalhe em minigames divertidos e decore sua própria casa neste clássico de simulação e aventura traduzido para Português (PT-BR)."
+  },
+  {
+    "name": "Harry Potter Collection (PT).zip",
+    "title": "Harry Potter Collection (PT)",
+    "region": "PT (Português)",
+    "genre": "RPG / Aventura",
+    "featured": false,
+    "url": "/gba/Harry%20Potter%20Collection%20(PT).zip",
+    "cover": "assets/covers/gba/harry-potter-collection.png",
+    "year": "2006",
+    "description": "Coletânea especial em cartucho 32 MB com as aventuras mágicas de Harry Potter em Hogwarts em Português! Explore castelos, aprenda feitiços e enfrente desafios lendários."
+  },
+  {
+    "name": "The Incredibles - Rise of the Underminer (PT).zip",
+    "title": "Os Incríveis: A Ascensão do Escavador (PT)",
+    "region": "PT (Português)",
+    "genre": "Ação / Aventura",
+    "featured": false,
+    "url": "/gba/The%20Incredibles%20-%20Rise%20of%20the%20Underminer%20(PT).zip",
+    "cover": "assets/covers/gba/the-incredibles-rise-of-the-underminer.png",
+    "year": "2005",
+    "description": "Controle o Sr. Incrível e o Gelado em uma missão cheia de ação para deter o vilão Escavador e seu exército de robôs subterrâneos, com menus e textos em Português."
+  },
+  {
+    "name": "Cars (PT).zip",
+    "title": "Carros — Disney Pixar Cars (PT)",
+    "region": "PT (Português)",
+    "genre": "Corrida",
+    "featured": false,
+    "url": "/gba/Cars%20(PT).zip",
+    "cover": "assets/covers/gba/cars.png",
+    "year": "2006",
+    "description": "Acelere com Relâmpago McQueen por Radiator Springs e dispute a Copa Pistão em corridas divertidas e minigames baseados no filme da Disney Pixar, em Português."
   }
 ]
