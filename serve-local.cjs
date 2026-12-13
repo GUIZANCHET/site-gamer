@@ -11,6 +11,7 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -377,11 +378,19 @@ function serveStaticFile(file, req, res) {
       }
     }
 
+    const baseName = path.basename(file).toLowerCase();
+    const finalContentType = baseName === 'manifest.json'
+      ? 'application/manifest+json; charset=utf-8'
+      : contentType;
+    const extraHeaders = baseName === 'sw.js'
+      ? { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Service-Worker-Allowed': '/' }
+      : { 'Cache-Control': 'no-store' };
+
     res.writeHead(200, {
-      'Content-Type': contentType,
+      'Content-Type': finalContentType,
       'Content-Length': stat.size,
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'no-store',
+      ...extraHeaders,
       'Access-Control-Allow-Origin': '*',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'credentialless',
