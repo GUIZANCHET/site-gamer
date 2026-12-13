@@ -75,5 +75,16 @@
     "url": "/n64/zelda-majoras-mask.z64",
     "cover": "assets/covers/n64/zelda-majoras-mask.png",
     "description": "Salve Termina do impacto da lua em 72 horas nesta versão widescreen em português."
+  },
+  {
+    "name": "Turok 2: Seeds of Evil (EUR)",
+    "title": "Turok 2: Seeds of Evil",
+    "region": "EUR (Multi)",
+    "genre": "Ação / FPS",
+    "year": "1998",
+    "featured": true,
+    "url": "/n64/turok-2-seeds-of-evil.z64",
+    "cover": "assets/covers/n64/turok-2-seeds-of-evil.png",
+    "description": "Um dos melhores FPS do Nintendo 64! Enfrente dinossauros e forças alienígenas com um arsenal lendário (incluindo o Cerebral Bore) em fases gigantes e gráficos 3D marcantes."
   }
 ]
