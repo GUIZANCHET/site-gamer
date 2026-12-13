@@ -5,6 +5,7 @@ npm-debug.log*
 # ROMs pesadas não entram na imagem (são montadas como volume)
 Super nintendo/
 ps1/
+ps1-retro/
 PlayStation/
 *.bin
 *.BIN

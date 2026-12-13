@@ -97,7 +97,8 @@ async function scanPs1Directories() {
   const catalogIndex = loadJsonIndex('ps1-games.json', 'name');
   const candidateDirs = [
     path.join(root, 'PlayStation', 'GAMES'),
-    path.join(root, 'ps1')
+    path.join(root, 'ps1'),
+    path.join(root, 'ps1-retro')
   ];
 
   // Also include immediate game subdirectories inside ps1/ (skipping ps1/ps1 which is the ePSXe folder)

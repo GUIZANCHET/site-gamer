@@ -9,6 +9,24 @@
     "cover": "assets/covers/ps1/castlevania-symphony-of-the-night.png"
   },
   {
+    "name": "Crash Bandicoot 2 (Dublado) (www.romsportugues.com)",
+    "title": "Crash Bandicoot 2: Cortex Strikes Back",
+    "region": "BR (Dublado PT-BR)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Crash%20Bandicoot%202%20%28Dublado%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/crash-bandicoot-2-cortex-strikes-back.png"
+  },
+  {
+    "name": "Crash Bandicoot 3 - Warped (DUBeLEG) (www.romsportugues.com)",
+    "title": "Crash Bandicoot 3: Warped",
+    "region": "BR (Dublado PT-BR)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Crash%20Bandicoot%203%20-%20Warped%20%28DUBeLEG%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/crash-bandicoot-3-warped.png"
+  },
+  {
     "name": "CTR - Crash Team Racing (BR) (DUB) (www.romsportugues.com)",
     "title": "CTR: Crash Team Racing",
     "region": "BR (Dublado PT-BR)",
@@ -54,6 +72,15 @@
     "cover": "assets/covers/ps1/harry-potter-and-the-chamber-of-secrets.png"
   },
   {
+    "name": "Harry Potter and the Philosopher's Stone (BR) (www.romsportugues.com)",
+    "title": "Harry Potter e a Pedra Filosofal",
+    "region": "BR (Português)",
+    "genre": "Ação / Aventura",
+    "featured": true,
+    "url": "/ps1-retro/Harry%20Potter%20and%20the%20Philosopher's%20Stone%20%28BR%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/harry-potter-and-the-philosophers-stone.png"
+  },
+  {
     "name": "Jackie Chan Stuntmaster (BR) (www.romsportugues.com)",
     "title": "Jackie Chan Stuntmaster",
     "region": "BR (Português)",
@@ -79,6 +106,15 @@
     "featured": true,
     "url": "/ps1/Medal%20of%20Honor%20%28USA%29.bin",
     "cover": "assets/covers/ps1/medal-of-honor.png"
+  },
+  {
+    "name": "Megaman 8 (BR) (www.romsportugues.com)",
+    "title": "Mega Man 8",
+    "region": "BR (Português)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Megaman%208%20%28BR%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/mega-man-8.png"
   },
   {
     "name": "Primal Rage (PT) (v1.2A) (www.romsportugues.com)",
@@ -142,6 +178,15 @@
     "featured": true,
     "url": "/ps1/World's%20Scariest%20Police%20Chases%20%28BR%29%20%28DUB%29%20%28T1.0%29%20%28www.romsportugues.com%29.bin",
     "cover": "assets/covers/ps1/worlds-scariest-police-chases.png"
+  },
+  {
+    "name": "Worms Pinball (BR) (www.romsportugues.com)",
+    "title": "Worms Pinball",
+    "region": "BR (Português)",
+    "genre": "Arcade / Pinball",
+    "featured": true,
+    "url": "/ps1-retro/Worms%20Pinball%20%28BR%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/worms-pinball.png"
   },
   {
     "name": "Yu-Gi-Oh! Forbidden Memories (PT-BR)",

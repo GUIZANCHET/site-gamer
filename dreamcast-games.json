@@ -1,5 +1,16 @@
 [
   {
+    "name": "Crazy Taxi (USA).zip",
+    "title": "Crazy Taxi",
+    "region": "USA (NTSC)",
+    "genre": "Corrida / Arcade",
+    "featured": true,
+    "url": "/dreamcast/Crazy%20Taxi%20(USA).zip",
+    "cover": "assets/covers/dreamcast/crazy-taxi.png",
+    "year": "2000",
+    "description": "O clássico frenético de corrida arcade da Sega no Dreamcast: acelere pelas ruas ao som de The Offspring e leve passageiros contra o relógio!"
+  },
+  {
     "name": "Marvel vs. Capcom 2 (USA).zip",
     "title": "Marvel vs. Capcom 2: New Age of Heroes",
     "region": "USA (NTSC)",

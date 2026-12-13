@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { S3Client, PutObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
+const { Upload } = require('@aws-sdk/lib-storage');
 
 const root = path.resolve(__dirname, '..');
 const envPath = path.join(root, '.env.r2.retro');
@@ -81,6 +82,12 @@ const TARGETS = [
     localDir: path.join(root, 'dreamcast'),
     filter: f => /\.(zip|chd|cdi|gdi)$/i.test(f),
     contentType: 'application/zip'
+  },
+  {
+    prefix: 'ps1',
+    localDir: path.join(root, 'ps1-retro'),
+    filter: f => /\.(bin|cue|iso|chd|pbp)$/i.test(f),
+    contentType: 'application/octet-stream'
   }
 ];
 
@@ -102,13 +109,30 @@ async function uploadFile(item) {
   }
 
   const stream = fs.createReadStream(item.localFilePath);
-  await s3.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: item.r2Key,
-    Body: stream,
-    ContentLength: localSize,
-    ContentType: item.contentType,
-  }));
+  const contentType = /\.cue$/i.test(item.file) ? 'text/plain' : item.contentType;
+
+  if (localSize > 50 * 1024 * 1024) {
+    const upload = new Upload({
+      client: s3,
+      params: {
+        Bucket: BUCKET,
+        Key: item.r2Key,
+        Body: stream,
+        ContentType: contentType,
+      },
+      partSize: 10 * 1024 * 1024,
+      queueSize: 4,
+    });
+    await upload.done();
+  } else {
+    await s3.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: item.r2Key,
+      Body: stream,
+      ContentLength: localSize,
+      ContentType: contentType,
+    }));
+  }
 
   return { skipped: false, key: item.r2Key };
 }
