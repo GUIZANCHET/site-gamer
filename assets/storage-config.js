@@ -119,6 +119,7 @@
         decoded.startsWith('/n64/') ||
         decoded.startsWith('/gameboy/') ||
         decoded.startsWith('/gbc/') ||
+        decoded.startsWith('/gba/') ||
         decoded.startsWith('/segagenisi/') ||
         decoded.startsWith('/sega/') ||
         decoded.startsWith('/dreamcast/') ||

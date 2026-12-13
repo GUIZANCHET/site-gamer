@@ -7,6 +7,7 @@ Super nintendo/
 ps1/
 ps1-retro/
 PlayStation/
+gba/
 *.bin
 *.BIN
 *.iso
@@ -19,6 +20,8 @@ PlayStation/
 *.CUE
 *.smc
 *.sfc
+*.gba
+*.GBA
 *.zip
 *.7z
 *.7z.*

@@ -17,6 +17,8 @@
 *.v64
 *.n64
 *.rom
+*.gba
+*.GBA
 *.zip
 *.7z
 *.7z.*
@@ -30,6 +32,7 @@
 /neogeo/*.zip
 /roms neo geo/
 /n64/
+/gba/
 *.apk
 *.zip
 site-jogos.zip

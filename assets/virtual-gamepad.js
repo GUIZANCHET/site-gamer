@@ -205,6 +205,24 @@
         ]
       }
     },
+    gba: {
+      brand: 'GAME BOY ADVANCE',
+      accent: '#6366f1',
+      shouldersLeft: [{ id: 10, label: 'L' }],
+      shouldersRight: [{ id: 11, label: 'R' }],
+      leftType: 'dpad',
+      system: [
+        { id: 2, label: 'SELECT' },
+        { id: 3, label: 'START' }
+      ],
+      cluster: {
+        type: 'duo',
+        buttons: [
+          { id: 0, label: 'B', cls: 'pos-b cvg-c-blue' },
+          { id: 8, label: 'A', cls: 'pos-a cvg-c-blue' }
+        ]
+      }
+    },
     dreamcast: {
       brand: 'SEGA DREAMCAST',
       accent: '#ff6b00',

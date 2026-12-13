@@ -71,6 +71,8 @@
     { "source": "/gameboy-games.json", "destination": "/api/index.js" },
     { "source": "/api/gbc", "destination": "/api/index.js" },
     { "source": "/gbc-games.json", "destination": "/api/index.js" },
+    { "source": "/api/gba", "destination": "/api/index.js" },
+    { "source": "/gba-games.json", "destination": "/api/index.js" },
     { "source": "/api/sega", "destination": "/api/index.js" },
     { "source": "/sega-games.json", "destination": "/api/index.js" },
     { "source": "/api/dreamcast", "destination": "/api/index.js" },
@@ -89,6 +91,9 @@
 
     { "source": "/gbc", "destination": "/gbc.html" },
     { "source": "/gbc-player", "destination": "/gbc-player.html" },
+
+    { "source": "/gba", "destination": "/gba.html" },
+    { "source": "/gba-player", "destination": "/gba-player.html" },
 
     { "source": "/sega", "destination": "/sega.html" },
     { "source": "/sega-player", "destination": "/sega-player.html" },

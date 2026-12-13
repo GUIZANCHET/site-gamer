@@ -24,6 +24,7 @@ const types = {
   '.bin': 'application/octet-stream',
   '.gb': 'application/octet-stream',
   '.gbc': 'application/octet-stream',
+  '.gba': 'application/octet-stream',
   '.gen': 'application/octet-stream',
   '.md': 'application/octet-stream',
   '.z64': 'application/octet-stream',
@@ -562,6 +563,17 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' })
       .end(JSON.stringify({ error: 'Catálogo de Game Boy Color não encontrado.' }));
+    return;
+  }
+
+  if (pathname === '/api/gba') {
+    const catalogPath = path.join(root, 'gba-games.json');
+    if (fs.existsSync(catalogPath)) {
+      serveStaticFile(catalogPath, req, res);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' })
+      .end(JSON.stringify({ error: 'Catálogo de Game Boy Advance não encontrado.' }));
     return;
   }
 

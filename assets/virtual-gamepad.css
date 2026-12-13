@@ -913,6 +913,7 @@ body.cvg-active .cvg-deck::before {
 .cvg-deck[data-console="neogeo"] { --cvg-accent: #f59e0b; --cvg-chassis: linear-gradient(180deg, #1c1518 0%, #0f0b0d 100%); }
 .cvg-deck[data-console="gb"] { --cvg-accent: #84cc16; --cvg-chassis: linear-gradient(180deg, #272b25 0%, #171a16 100%); }
 .cvg-deck[data-console="gbc"] { --cvg-accent: #a855f7; --cvg-chassis: linear-gradient(180deg, #1d152a 0%, #0f0a17 100%); }
+.cvg-deck[data-console="gba"] { --cvg-accent: #6366f1; --cvg-chassis: linear-gradient(180deg, #161a36 0%, #0b0d1f 100%); }
 .cvg-deck[data-console="sega"] { --cvg-accent: #38bdf8; --cvg-chassis: linear-gradient(180deg, #121726 0%, #090c14 100%); }
 .cvg-deck[data-console="dreamcast"] { --cvg-accent: #ff6b00; --cvg-chassis: linear-gradient(180deg, #1c1614 0%, #0f0b0a 100%); }
 .cvg-deck[data-console="nes"] { --cvg-accent: #ef4444; --cvg-chassis: linear-gradient(180deg, #1b1b20 0%, #0e0e12 100%); }

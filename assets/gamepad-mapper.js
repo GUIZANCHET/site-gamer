@@ -441,6 +441,23 @@
         1: {}, 2: {}, 3: {}
       };
     }
+    if (c === 'gba') {
+      return {
+        0: {
+          8: { value: 'x', value2: 'BUTTON_2' },
+          0: { value: 'z', value2: 'BUTTON_1' },
+          10: { value: 'q', value2: 'LEFT_TOP_SHOULDER' },
+          11: { value: 'e', value2: 'RIGHT_TOP_SHOULDER' },
+          2: { value: 'v', value2: 'SELECT' },
+          3: { value: 'enter', value2: 'START' },
+          4: { value: 'up arrow', value2: 'DPAD_UP' },
+          5: { value: 'down arrow', value2: 'DPAD_DOWN' },
+          6: { value: 'left arrow', value2: 'DPAD_LEFT' },
+          7: { value: 'right arrow', value2: 'DPAD_RIGHT' }
+        },
+        1: {}, 2: {}, 3: {}
+      };
+    }
     if (c === 'arcade' || c === 'neogeo') {
       return {
         0: {

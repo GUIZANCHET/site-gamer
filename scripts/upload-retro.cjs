@@ -72,6 +72,12 @@ const TARGETS = [
     contentType: 'application/zip'
   },
   {
+    prefix: 'gba',
+    localDir: path.join(root, 'gba'),
+    filter: f => /\.(zip|gba)$/i.test(f),
+    contentType: 'application/zip'
+  },
+  {
     prefix: 'segagenisi',
     localDir: path.join(root, 'segagenisi'),
     filter: f => /\.(zip|bin|md|gen)$/i.test(f),
