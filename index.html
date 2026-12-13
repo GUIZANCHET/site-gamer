@@ -810,6 +810,68 @@ button {
   transform: translateX(3px);
 }
 
+/* FOTO REAL DO CONSOLE NO FUNDO DO CARD (camada decorativa) */
+.console-hub-card {
+  --console-glow: var(--card-accent, #00f0ff);
+}
+
+/* Todo o conteúdo do card fica acima da foto */
+.console-hub-card > :not(.console-card-photo) {
+  position: relative;
+  z-index: 1;
+}
+
+.console-card-photo {
+  position: absolute;
+  right: -12px;
+  bottom: -10px;
+  width: 58%;
+  max-width: 220px;
+  max-height: 85%;
+  height: auto;
+  object-fit: contain;
+  object-position: right bottom;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  opacity: 0.16;
+  filter: saturate(0.75) brightness(0.95);
+  -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 100%);
+  transform-origin: 70% 80%;
+  transition: transform 0.4s ease, opacity 0.4s ease, filter 0.4s ease;
+}
+
+.console-hub-card:hover .console-card-photo,
+.console-hub-card:active .console-card-photo,
+.console-hub-card:focus-visible .console-card-photo {
+  opacity: 0.34;
+  filter: saturate(1.1) brightness(1.05) drop-shadow(0 0 18px var(--console-glow));
+  transform: scale(1.08) rotate(-2deg);
+}
+
+/* Flutuação contínua via propriedades individuais (translate/rotate) para
+   compor com o transform do hover sem conflito — só GPU, sem reflow */
+@keyframes consoleFloat {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  to {
+    translate: 0 -4px;
+    rotate: 1.5deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .console-card-photo {
+    animation: consoleFloat 7s ease-in-out infinite alternate;
+  }
+  .console-hub-card:nth-child(2n) .console-card-photo { animation-delay: -2.3s; }
+  .console-hub-card:nth-child(3n) .console-card-photo { animation-delay: -4.6s; }
+}
+
 /* CONSOLE THEMES */
 .theme-snes {
   --card-accent: #ff2a4b;
@@ -1585,6 +1647,7 @@ body.pseudo-fullscreen #emulator-frame {
 
 /* Libera 100% da GPU e Compositor quando o Emulador está aberto no Modal */
 body.emulator-running .console-hub-card,
+body.emulator-running .console-card-photo,
 body.emulator-running .instant-mini-card,
 body.emulator-running .game-card,
 body.emulator-running .status-dot {
@@ -1779,6 +1842,7 @@ body.emulator-running .topbar-wrap {
       <div class="console-hub-grid">
         <!-- SNES -->
         <a class="console-hub-card theme-snes" href="snes.html">
+          <img class="console-card-photo" src="assets/consoles/snes.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 6h10c2.76 0 5 2.24 5 5v2c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5v-2c0-2.76 2.24-5 5-5zm-1 4v1.5H4.5v1H6V14h1v-1.5h1.5v-1H7V10H6zm11 1.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm2 2a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm-2 2a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm-2-2a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>
@@ -1801,6 +1865,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- PS1 -->
         <a class="console-hub-card theme-ps1" href="ps1.html">
+          <img class="console-card-photo" src="assets/consoles/ps1.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 2a10 10 0 0 1 7.07 17.07" stroke-dasharray="2 3"/></svg>
@@ -1823,6 +1888,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- Neo Geo -->
         <a class="console-hub-card theme-neogeo" href="neogeo.html">
+          <img class="console-card-photo" src="assets/consoles/neogeo.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="7" y1="13" x2="7" y2="7"/><circle cx="7" cy="6" r="2.5" fill="currentColor"/><circle cx="13" cy="17" r="1" fill="currentColor"/><circle cx="15.5" cy="15" r="1" fill="currentColor"/><circle cx="18" cy="17" r="1" fill="currentColor"/></svg>
@@ -1845,6 +1911,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- N64 -->
         <a class="console-hub-card theme-n64" href="n64.html">
+          <img class="console-card-photo" src="assets/consoles/n64.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
@@ -1867,6 +1934,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- Game Boy -->
         <a class="console-hub-card theme-gameboy" href="gameboy.html">
+          <img class="console-card-photo" src="assets/consoles/gb.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(155,188,15,0.4)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="currentColor"/><circle cx="16.5" cy="15" r=".75" fill="currentColor"/></svg>
@@ -1889,6 +1957,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- Game Boy Color -->
         <a class="console-hub-card theme-gbc" href="gbc.html">
+          <img class="console-card-photo" src="assets/consoles/gbc.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(168,85,247,0.45)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="#ec4899"/><circle cx="16.5" cy="15" r=".75" fill="#06b6d4"/></svg>
@@ -1911,6 +1980,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- Game Boy Advance -->
         <a class="console-hub-card theme-gba" href="gba.html">
+          <img class="console-card-photo" src="assets/consoles/gba.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><rect x="7" y="8.5" width="10" height="7" rx="1" fill="rgba(99,102,241,0.45)"/><path d="M4.5 12h2m-1-1v2"/><circle cx="19" cy="11.5" r=".6" fill="#38bdf8"/><circle cx="18" cy="13" r=".6" fill="#818cf8"/></svg>
@@ -1933,6 +2003,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- Mega Drive -->
         <a class="console-hub-card theme-sega" href="sega.html">
+          <img class="console-card-photo" src="assets/consoles/megadrive.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.2"/></svg>
@@ -1955,6 +2026,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- Dreamcast -->
         <a class="console-hub-card theme-dreamcast" href="dreamcast.html">
+          <img class="console-card-photo" src="assets/consoles/dreamcast.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12a2 2 0 1 0 2-2 4 4 0 1 0-4 4 6 6 0 1 0 6-6 8 8 0 1 0-8 8"/></svg>
@@ -1977,6 +2049,7 @@ body.emulator-running .topbar-wrap {
 
         <!-- PSP -->
         <a class="console-hub-card theme-psp" href="psp.html">
+          <img class="console-card-photo" src="assets/consoles/psp.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
             <div class="hub-card-icon-wrap">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><rect x="6.5" y="8" width="11" height="8" rx="1" fill="rgba(0,229,255,0.3)"/><circle cx="4.5" cy="12" r=".75" fill="currentColor"/><circle cx="19.5" cy="12" r=".75" fill="currentColor"/></svg>
