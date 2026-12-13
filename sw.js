@@ -2,7 +2,7 @@
  * Continue? — Service Worker (PWA Seguro para Emuladores WASM e ROMs Grandes)
  * ============================================================================ */
 
-const CACHE_NAME = 'continue-pwa-v2';
+const CACHE_NAME = 'continue-pwa-v3';
 
 // Precache leve: apenas o shell básico da interface (NUNCA ROMs, ISOs ou WASM)
 const APP_SHELL = [
