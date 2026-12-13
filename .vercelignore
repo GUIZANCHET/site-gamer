@@ -1,0 +1,17 @@
+Dockerfile*
+docker-compose.yml
+.dockerignore
+scripts/
+.env*
+ps1/
+ps1-retro/
+PlayStation/
+Super nintendo/
+dreamcast/
+neogeo/
+n64/
+gameboy/
+gbc/
+segagenisi/
+sega/
+psp/
