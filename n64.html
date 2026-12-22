@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Continue?">
-<title>Nintendo 64 (N64) — Jogos 3D em Português — Continue?</title>
+<title data-title-template="Nintendo 64 ({n64} Jogos 3D) — Continue?">Nintendo 64 (12 Jogos 3D) — Continue?</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -1349,6 +1349,8 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
+<link rel="stylesheet" href="assets/topbar-consistency.css?v=2">
+<script src="assets/catalog-sync.js?v=1" defer></script>
 <script src="assets/gamepad-mapper.js?v=5" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
@@ -1370,17 +1372,17 @@ body.emulator-running .topbar-wrap {
     </a>
     <nav class="nav" aria-label="Navegação Principal">
       <a class="nav-link" href="index.html">🏠 Início</a>
-      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge">554</span></a>
-      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge">22</span></a>
-      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge">165</span></a>
-      <a class="nav-link active" href="n64.html">🌟 Nintendo 64 <span class="nav-badge blue" id="nav-n64-count">12</span></a>
-      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge">1</span></a>
-      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge">12</span></a>
-      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge red" id="fav-nav-count">0</span></a>
+      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge" data-nav-console="snes">554</span></a>
+      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge" data-nav-console="ps1">22</span></a>
+      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge" data-nav-console="neogeo">165</span></a>
+      <a class="nav-link active" href="n64.html">🌟 Nintendo 64 <span class="nav-badge blue" id="nav-n64-count" data-nav-console="n64">12</span></a>
+      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge" data-nav-console="gameboy">6</span></a>
+      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge" data-nav-console="gbc">1</span></a>
+      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge" data-nav-console="gba">12</span></a>
+      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge" data-nav-console="sega">6</span></a>
+      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge" data-nav-console="dreamcast">2</span></a>
+      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge" data-nav-console="psp">2</span></a>
+      <a class="nav-link nav-link-fav" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge red" id="fav-nav-count">0</span></a>
     </nav>
     <div class="top-right-actions">
       <button type="button" class="btn-top-mapper" data-open-mapper title="Configurar Controle, Teclado ou Botões do Celular">
@@ -1395,7 +1397,7 @@ body.emulator-running .topbar-wrap {
     <!-- HERO -->
     <section class="hero">
       <div>
-        <div class="eyebrow">// 12 clássicos 3D • celular, pc e controle</div>
+        <div class="eyebrow">// <span data-catalog-count="n64">12</span> clássicos 3D • celular, pc e controle</div>
         <h1>Nintendo 64:<br><span>os mestres da revolução 3D!</span></h1>
         <p class="intro">
           Os maiores épicos tridimensionais da história dos videogames direto no navegador! <b>Super Mario 64</b>, <b>Zelda: Ocarina of Time & Majora's Mask</b>, <b>GoldenEye 007</b>, <b>Banjo-Kazooie</b>, <b>Pokémon Stadium</b>, <b>DOOM 64</b>, <b>Turok 2</b>, <b>Conker's Bad Fur Day</b>, <b>Mario Kart 64</b> e <b>Diddy Kong Racing</b>. <b>Use teclado, controle USB/Bluetooth ou ative o Controle Virtual no topo!</b>
@@ -1433,7 +1435,7 @@ body.emulator-running .topbar-wrap {
     <!-- QUICK SECTION JUMP BAR -->
     <nav class="section-nav" aria-label="Atalhos da Biblioteca N64">
       <div class="jump-links">
-        <a class="jump-pill" href="#destaques"><span>A</span> Destaques 3D N64 (7)</a>
+        <a class="jump-pill" href="#destaques"><span>A</span> Destaques 3D N64 (<b data-catalog-count="n64" style="font-weight:inherit">12</b>)</a>
         <a class="jump-pill" href="#catalogo"><span>B</span> Catálogo & Filtros por Gênero</a>
         <a class="jump-pill" href="#guia-n64"><span>C</span> Comandos do N64 & Dicas</a>
       </div>
@@ -1598,16 +1600,21 @@ let selectedCategory = 'Todos';
 let currentPlayingFile = null;
 
 function getFavorites() {
+  if (window.ContinueCatalog) return window.ContinueCatalog.getFavorites();
   try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
 }
 
 function toggleFavorite(name) {
   RetroAudio.playClick();
-  const favs = getFavorites();
-  const idx = favs.indexOf(name);
-  if (idx >= 0) favs.splice(idx, 1);
-  else favs.unshift(name);
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  if (window.ContinueCatalog) {
+    window.ContinueCatalog.toggleFavorite(name);
+  } else {
+    const favs = getFavorites();
+    const idx = favs.indexOf(name);
+    if (idx >= 0) favs.splice(idx, 1);
+    else favs.unshift(name);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  }
   updateFavCount();
   renderShowcase();
   renderGenreTabs();
@@ -1677,12 +1684,18 @@ function renderShowcase() {
   }).join('');
 }
 
+function resolveFavGame(name) {
+  const local = roms.find(r => r.name === name);
+  if (local) return local;
+  return window.ContinueCatalog ? window.ContinueCatalog.getGameByName(name) : null;
+}
+
 function renderGenreTabs() {
-  const favSet = new Set(getFavorites());
+  const favList = getFavorites();
   const tabs = [
     { id: 'Todos', label: `Todos (${roms.length})` },
     { id: 'FEATURED', label: `★ Destaques (${roms.filter(r => r.featured).length})` },
-    { id: 'FAV', label: `♥ Favoritos (${roms.filter(r => favSet.has(r.name)).length})` }
+    { id: 'FAV', label: `♥ Favoritos (${favList.length})` }
   ];
 
   const genres = [...new Set(roms.map(r => r.genre || 'Nintendo 64'))].sort();
@@ -1698,24 +1711,31 @@ function renderGenreTabs() {
 }
 
 function render() {
-  const q = search.value.trim().toLocaleLowerCase('pt-BR');
-  const favSet = new Set(getFavorites());
+  const rawQ = search.value.trim();
+  const favNames = getFavorites();
+  const favSet = new Set(favNames);
+  const pool = selectedCategory === 'FAV' ? favNames.map(resolveFavGame).filter(Boolean) : roms;
 
-  const shown = roms.filter(f => {
+  const shown = pool.filter(f => {
     if (selectedCategory === 'FAV' && !favSet.has(f.name)) return false;
     if (selectedCategory === 'FEATURED' && !f.featured) return false;
     if (!['Todos', 'FAV', 'FEATURED'].includes(selectedCategory) && (f.genre || 'Nintendo 64') !== selectedCategory) return false;
 
-    if (q) {
-      const matchName = (f.name || '').toLocaleLowerCase('pt-BR').includes(q);
-      const matchTitle = (f.title || '').toLocaleLowerCase('pt-BR').includes(q);
-      const matchGenre = (f.genre || '').toLocaleLowerCase('pt-BR').includes(q);
-      if (!matchName && !matchTitle && !matchGenre) return false;
+    if (rawQ) {
+      if (window.ContinueCatalog) {
+        if (!window.ContinueCatalog.matchesSearch(f, rawQ)) return false;
+      } else {
+        const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const hay = norm(`${f.name || ''} ${f.title || ''} ${f.genre || ''}`);
+        if (!hay.includes(norm(rawQ))) return false;
+      }
     }
     return true;
   });
 
-  count.textContent = `${shown.length} de ${roms.length} jogos disponíveis`;
+  count.textContent = selectedCategory === 'FAV'
+    ? `${shown.length} favorito${shown.length === 1 ? '' : 's'}`
+    : `${shown.length} de ${roms.length} jogos disponíveis`;
 
   grid.innerHTML = shown.length ? shown.map(f => {
     const idx = roms.indexOf(f);
@@ -1723,16 +1743,18 @@ function render() {
     const isFav = favSet.has(f.name);
     const genre = f.genre || 'Nintendo 64';
     const cover = f.cover || '';
+    const playAttr = idx >= 0 ? `data-play-idx="${idx}"` : `data-play-name="${escapeHtml(f.name)}"`;
+    const sysText = idx >= 0 ? 'N64' : escapeHtml(f.system || 'RETRO');
 
     return `
       <article class="card">
-        <div class="art" data-play-idx="${idx}" title="Toque para jogar ${escapeHtml(title)}">
+        <div class="art" ${playAttr} title="Toque para jogar ${escapeHtml(title)}">
           ${cover ? `
             <img class="art-img" src="${escapeHtml(cover)}" alt="Capa de ${escapeHtml(title)}" loading="lazy" decoding="async">
           ` : `<span class="art-fallback">${escapeHtml(title)}</span>`}
           <div class="card-badges">
-            <span class="pill n64">N64</span>
-            <span class="pill ptbr">PT-BR</span>
+            <span class="pill n64">${sysText}</span>
+            <span class="pill ptbr">${escapeHtml(f.region || 'PT-BR')}</span>
           </div>
           <button class="fav-btn ${isFav ? 'active' : ''}" type="button" data-fav-name="${escapeHtml(f.name)}" title="Guardar nos Favoritos">★</button>
         </div>
@@ -1742,8 +1764,8 @@ function render() {
             <div class="raw-sub">${escapeHtml(genre)} ${f.year ? `• ${escapeHtml(f.year)}` : ''}</div>
           </div>
           <div class="meta">
-            <span>64-Bit 3D</span>
-            <button class="play" type="button" data-play-idx="${idx}">JOGAR ▶</button>
+            <span>${idx >= 0 ? '64-Bit 3D' : escapeHtml(f.consoleLabel || f.system)}</span>
+            <button class="play" type="button" ${playAttr}>JOGAR ▶</button>
           </div>
         </div>
       </article>
@@ -1770,7 +1792,8 @@ function start(file) {
   if (file.cover) thumb.src = file.cover;
 
   syncDockFavButton();
-  const playerUrl = 'n64-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  const targetPlayer = file.player || 'n64-player.html';
+  const playerUrl = targetPlayer + '?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
   if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
     window.location.href = playerUrl + '&back=' + encodeURIComponent(location.pathname);
     return;
@@ -1783,6 +1806,13 @@ function start(file) {
 
 // Event Delegation para cliques nos jogos e botões
 document.addEventListener('click', (e) => {
+  const playNamedTarget = e.target.closest('[data-play-name]');
+  if (playNamedTarget) {
+    const resolved = resolveFavGame(playNamedTarget.dataset.playName);
+    if (resolved) start(resolved);
+    return;
+  }
+
   const playTarget = e.target.closest('[data-play-idx]');
   if (playTarget) {
     const idx = parseInt(playTarget.dataset.playIdx, 10);
@@ -1938,17 +1968,41 @@ document.querySelector('#dock-fav').addEventListener('click', () => {
   if (currentPlayingFile) toggleFavorite(currentPlayingFile.name);
 });
 
+document.querySelector('#nav-fav-trigger')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  selectedCategory = 'FAV';
+  renderGenreTabs();
+  render();
+  document.querySelector('#catalogo')?.scrollIntoView({ behavior: 'smooth' });
+});
+
+window.addEventListener('continue:catalog-ready', () => {
+  updateFavCount();
+  renderGenreTabs();
+  if (selectedCategory === 'FAV') render();
+});
+window.addEventListener('continue:favorites-updated', () => {
+  updateFavCount();
+  renderShowcase();
+  renderGenreTabs();
+  render();
+  syncDockFavButton();
+});
+
 async function fetchN64CatalogWithFallback() {
-  try {
-    const res = await fetch('/api/n64', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
+  if (window.ContinueCatalog) {
+    try {
+      const data = await window.ContinueCatalog.loadConsole('n64');
       if (Array.isArray(data) && data.length) return data;
-    }
+    } catch {}
+  }
+  try {
+    const fallback = await fetch('n64-games.json', { cache: 'no-store' });
+    if (fallback.ok) return await fallback.json();
   } catch {}
-  const fallback = await fetch('n64-games.json', { cache: 'no-store' });
-  if (!fallback.ok) throw new Error('Não consegui carregar o catálogo de Nintendo 64.');
-  return await fallback.json();
+  const res = await fetch('/api/n64', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Não consegui carregar o catálogo de Nintendo 64.');
+  return await res.json();
 }
 
 async function loadLibrary() {

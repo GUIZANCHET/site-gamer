@@ -1,0 +1,169 @@
+/* ============================================================================
+ * Continue? — Consistência da Topbar & Menu Superior (Desktop 1920px & Mobile)
+ * - Garante zero transbordo em 1920px (PSP e Favoritos visíveis na tela)
+ * - Esconde scrollbar horizontal nativa do .nav mantendo rolagem touch/wheel
+ * - Mantém "Favoritos" sempre visível (sticky à direita quando há rolagem)
+ * - Exibe aviso "deslize →" somente quando o .nav realmente transborda
+ * ============================================================================ */
+
+.topbar .nav {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  position: relative;
+}
+
+.topbar .nav::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Favoritos sempre visível no canto direito do menu quando houver rolagem */
+.topbar .nav .nav-link-fav {
+  position: sticky;
+  right: 0;
+  z-index: 4;
+  flex-shrink: 0;
+}
+
+.topbar .nav.is-overflowing .nav-link-fav {
+  background: rgba(14, 17, 25, 0.97);
+  border-color: rgba(255, 42, 75, 0.42);
+  box-shadow: -12px 0 18px rgba(8, 10, 16, 0.95);
+}
+
+.topbar .nav.is-overflowing .nav-link-fav.active {
+  background: #ff2a4b;
+  color: #ffffff;
+}
+
+/* Indicador "deslize →" — só aparece quando o .nav tem overflow horizontal */
+.nav-scroll-hint {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font: 700 10.5px 'JetBrains Mono', monospace;
+  color: #00f0ff;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.nav-scroll-hint.is-visible {
+  display: inline-flex;
+}
+
+/* Desktop intermediário e Full HD (861px – 2299px): cabe 100% sem rolagem em 1920px */
+@media (min-width: 861px) and (max-width: 2299px) {
+  .topbar {
+    max-width: min(1880px, 100%) !important;
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+    gap: 10px !important;
+  }
+
+  .topbar .brand {
+    gap: 8px !important;
+  }
+
+  .topbar .brand-logo-img {
+    height: 36px !important;
+    max-width: 118px !important;
+  }
+
+  .topbar .brand-sub {
+    font-size: 9.5px !important;
+    letter-spacing: 1px !important;
+    padding: 3px 6px !important;
+  }
+
+  .topbar .status-pill {
+    display: none !important;
+  }
+
+  .topbar .btn-pwa-install span {
+    display: none !important;
+  }
+
+  .topbar .btn-pwa-install {
+    padding: 7px 9px !important;
+    border-radius: 8px !important;
+  }
+
+  .topbar .top-right-actions {
+    gap: 6px !important;
+    padding-left: 10px !important;
+  }
+
+  .topbar .btn-top-mapper {
+    padding: 7px 10px !important;
+    font-size: 11.5px !important;
+    gap: 6px !important;
+  }
+
+  .topbar .nav {
+    gap: 4px !important;
+    padding: 6px 2px !important;
+    font-size: 11.5px !important;
+  }
+
+  .topbar .nav-link {
+    padding: 6px 8px !important;
+    gap: 5px !important;
+    font-size: 11.5px !important;
+  }
+
+  .topbar .nav-link svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+
+  .topbar .nav-badge {
+    font-size: 9.5px !important;
+    padding: 1px 5px !important;
+  }
+}
+
+/* Mobile & Telas estreitas (<= 860px): Favoritos fixo + aviso "deslize →" visível */
+@media (max-width: 860px) {
+  .topbar {
+    flex-wrap: wrap !important;
+    padding: 10px 16px 6px !important;
+    height: auto !important;
+    min-height: unset !important;
+    gap: 0 !important;
+  }
+
+  .topbar .brand-sub,
+  .topbar .status-pill {
+    display: none !important;
+  }
+
+  .topbar .top-right-actions {
+    order: 2 !important;
+    margin-left: auto !important;
+    padding-left: 0 !important;
+    border-left: none !important;
+  }
+
+  .topbar .nav {
+    order: 3 !important;
+    width: 100% !important;
+    flex: 0 0 100% !important;
+    margin-top: 8px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 6px 0 6px !important;
+  }
+
+  .nav-scroll-hint {
+    order: 4;
+    width: 100%;
+    padding: 0 2px 4px;
+    font-size: 10px;
+    color: #00f0ff;
+    opacity: 0.92;
+  }
+}

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Continue?">
-<title>Neo Geo Arcade (165 Jogos MVS/AES) — Continue?</title>
+<title data-title-template="Neo Geo Arcade ({neogeo} Jogos MVS/AES) — Continue?">Neo Geo Arcade (165 Jogos MVS/AES) — Continue?</title>
 <link rel="icon" type="image/png" href="assets/continue-logo.png">
 <link rel="shortcut icon" type="image/png" href="assets/continue-logo.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon-180.png">
@@ -1337,6 +1337,8 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
+<link rel="stylesheet" href="assets/topbar-consistency.css?v=2">
+<script src="assets/catalog-sync.js?v=1" defer></script>
 <script src="assets/gamepad-mapper.js?v=5" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
@@ -1358,17 +1360,17 @@ body.emulator-running .topbar-wrap {
     </a>
     <nav class="nav" aria-label="Navegação Principal">
       <a class="nav-link" href="index.html">🏠 Início</a>
-      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge">554</span></a>
-      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge">22</span></a>
-      <a class="nav-link active" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge gold" id="nav-neogeo-count">165</span></a>
-      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge">12</span></a>
-      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge">1</span></a>
-      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge">12</span></a>
-      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge red" id="fav-nav-count">0</span></a>
+      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge" data-nav-console="snes">554</span></a>
+      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge" data-nav-console="ps1">22</span></a>
+      <a class="nav-link active" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge gold" id="nav-neogeo-count" data-nav-console="neogeo">165</span></a>
+      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge" data-nav-console="n64">12</span></a>
+      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge" data-nav-console="gameboy">6</span></a>
+      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge" data-nav-console="gbc">1</span></a>
+      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge" data-nav-console="gba">12</span></a>
+      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge" data-nav-console="sega">6</span></a>
+      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge" data-nav-console="dreamcast">2</span></a>
+      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge" data-nav-console="psp">2</span></a>
+      <a class="nav-link nav-link-fav" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge red" id="fav-nav-count">0</span></a>
     </nav>
     <div class="top-right-actions">
       <button type="button" class="btn-top-mapper" data-open-mapper title="Configurar Controle, Teclado ou Botões do Celular">
@@ -1383,10 +1385,10 @@ body.emulator-running .topbar-wrap {
     <!-- HERO -->
     <section class="hero">
       <div>
-        <div class="eyebrow">// 165 clássicos de fliperama (100 MEGA SHOCK) • celular, pc e controle</div>
+        <div class="eyebrow">// <span data-catalog-count="neogeo">165</span> clássicos de fliperama (100 MEGA SHOCK) • celular, pc e controle</div>
         <h1>Neo Geo Arcade:<br><span>coloque a ficha e lute!</span></h1>
         <p class="intro">
-          São <b>165 lendários jogos de fliperama da SNK</b>! Toda a saga <b>The King of Fighters</b> (do 94 ao 2003), <b>Metal Slug</b> (1, 2, X, 3, 4, 5), <b>Samurai Shodown</b>, <b>Fatal Fury</b>, <b>Real Bout</b>, <b>Windjammers</b>, <b>Neo Turf Masters</b> e <b>Sengoku 3</b>. <b>No celular, os botões virtuais A, B, C, D e Ficha já aparecem na tela!</b>
+          São <b><span data-catalog-count="neogeo">165</span> lendários jogos de fliperama da SNK</b>! Toda a saga <b>The King of Fighters</b> (do 94 ao 2003), <b>Metal Slug</b> (1, 2, X, 3, 4, 5), <b>Samurai Shodown</b>, <b>Fatal Fury</b>, <b>Real Bout</b>, <b>Windjammers</b>, <b>Neo Turf Masters</b> e <b>Sengoku 3</b>. <b>No celular, os botões virtuais A, B, C, D e Ficha já aparecem na tela!</b>
         </p>
       </div>
       <div class="hero-actions">
@@ -1422,7 +1424,7 @@ body.emulator-running .topbar-wrap {
     <nav class="section-nav" aria-label="Atalhos da Biblioteca Neo Geo">
       <div class="jump-links">
         <a class="jump-pill" href="#destaques"><span>A</span> Destaques do Fliperama (12)</a>
-        <a class="jump-pill" href="#catalogo"><span>B</span> Todos os 165 Jogos & Filtros</a>
+        <a class="jump-pill" href="#catalogo"><span>B</span> Todos os <b data-catalog-count="neogeo" style="font-weight:inherit">165</b> Jogos & Filtros</a>
         <a class="jump-pill" href="#guia-neogeo"><span>C</span> Comandos & Fichas</a>
       </div>
       <span style="font:600 12px var(--sans);color:var(--muted)">📱 Toque em qualquer capinha para colocar a ficha e jogar!</span>
@@ -1470,7 +1472,7 @@ body.emulator-running .topbar-wrap {
     <section class="lib-section" id="catalogo">
       <div class="section-header">
         <div>
-          <div class="section-index">// seção B · todos os 165 clássicos</div>
+          <div class="section-index">// seção B · todos os <span data-catalog-count="neogeo">165</span> clássicos</div>
           <h2>Catálogo Completo & Filtros por Gênero</h2>
           <p class="section-sub">Filtre por tipo de jogo (Luta, Ação / Tiro, Esportes, Nave, Puzzle) ou procure pelo nome.</p>
         </div>
@@ -1576,15 +1578,20 @@ const descriptions = {
 };
 
 function getFavorites() {
+  if (window.ContinueCatalog) return window.ContinueCatalog.getFavorites();
   try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
 }
 
 function toggleFavorite(name) {
-  const favs = getFavorites();
-  const idx = favs.indexOf(name);
-  if (idx >= 0) favs.splice(idx, 1);
-  else favs.unshift(name);
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  if (window.ContinueCatalog) {
+    window.ContinueCatalog.toggleFavorite(name);
+  } else {
+    const favs = getFavorites();
+    const idx = favs.indexOf(name);
+    if (idx >= 0) favs.splice(idx, 1);
+    else favs.unshift(name);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  }
   updateFavCount();
   renderShowcase();
   renderGenreTabs();
@@ -1703,12 +1710,18 @@ function renderShowcase() {
   }).join('');
 }
 
+function resolveFavGame(name) {
+  const local = roms.find(r => r.name === name);
+  if (local) return local;
+  return window.ContinueCatalog ? window.ContinueCatalog.getGameByName(name) : null;
+}
+
 function renderGenreTabs() {
-  const favSet = new Set(getFavorites());
+  const favList = getFavorites();
   const tabs = [
     { id: 'Todos', label: `Todos (${roms.length})` },
     { id: 'FEATURED', label: `★ Clássicos (${roms.filter(r => r.featured).length})` },
-    { id: 'FAV', label: `♥ Favoritos (${roms.filter(r => favSet.has(r.name)).length})` }
+    { id: 'FAV', label: `♥ Favoritos (${favList.length})` }
   ];
 
   const genres = [...new Set(roms.map(r => r.genre || 'Fliperama'))].sort();
@@ -1737,25 +1750,32 @@ function renderLetters() {
 }
 
 function render() {
-  const q = search.value.trim().toLocaleLowerCase('pt-BR');
-  const favSet = new Set(getFavorites());
+  const rawQ = search.value.trim();
+  const favNames = getFavorites();
+  const favSet = new Set(favNames);
+  const pool = selectedCategory === 'FAV' ? favNames.map(resolveFavGame).filter(Boolean) : roms;
 
-  const shown = roms.filter(f => {
+  const shown = pool.filter(f => {
     if (selectedLetter !== 'Todos' && firstLetter(f) !== selectedLetter) return false;
     if (selectedCategory === 'FAV' && !favSet.has(f.name)) return false;
     if (selectedCategory === 'FEATURED' && !f.featured) return false;
     if (!['Todos', 'FAV', 'FEATURED'].includes(selectedCategory) && (f.genre || 'Fliperama') !== selectedCategory) return false;
 
-    if (q) {
-      const matchName = (f.name || '').toLocaleLowerCase('pt-BR').includes(q);
-      const matchTitle = (f.title || '').toLocaleLowerCase('pt-BR').includes(q);
-      const matchGenre = (f.genre || '').toLocaleLowerCase('pt-BR').includes(q);
-      if (!matchName && !matchTitle && !matchGenre) return false;
+    if (rawQ) {
+      if (window.ContinueCatalog) {
+        if (!window.ContinueCatalog.matchesSearch(f, rawQ)) return false;
+      } else {
+        const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const hay = norm(`${f.name || ''} ${f.title || ''} ${f.genre || ''}`);
+        if (!hay.includes(norm(rawQ))) return false;
+      }
     }
     return true;
   });
 
-  count.textContent = `${shown.length} de ${roms.length} jogos encontrados`;
+  count.textContent = selectedCategory === 'FAV'
+    ? `${shown.length} favorito${shown.length === 1 ? '' : 's'}`
+    : `${shown.length} de ${roms.length} jogos encontrados`;
 
   grid.innerHTML = shown.length ? shown.map(f => {
     const idx = roms.indexOf(f);
@@ -1763,16 +1783,18 @@ function render() {
     const isFav = favSet.has(f.name);
     const genre = f.genre || 'Fliperama';
     const cover = f.cover || '';
+    const playAttr = idx >= 0 ? `data-play-idx="${idx}"` : `data-play-name="${escapeHtml(f.name)}"`;
+    const sysText = idx >= 0 ? 'NEO GEO' : escapeHtml(f.system || 'RETRO');
 
     return `
       <article class="card">
-        <div class="art" data-play-idx="${idx}" title="Toque para jogar ${escapeHtml(title)}">
+        <div class="art" ${playAttr} title="Toque para jogar ${escapeHtml(title)}">
           ${cover ? `
             <img class="art-img" src="${escapeHtml(cover)}" alt="Capa de ${escapeHtml(title)}" loading="lazy" decoding="async">
           ` : `<span class="art-fallback">${escapeHtml(title)}</span>`}
           <div class="card-badges">
             ${f.featured ? '<span class="pill gold">★ TOP</span>' : ''}
-            <span class="pill neogeo">NEO GEO</span>
+            <span class="pill neogeo">${sysText}</span>
           </div>
           <button class="fav-btn ${isFav ? 'active' : ''}" type="button" data-fav-name="${escapeHtml(f.name)}" title="Guardar nos Favoritos">★</button>
         </div>
@@ -1782,8 +1804,8 @@ function render() {
             <div class="raw-sub">${escapeHtml(genre)}</div>
           </div>
           <div class="meta">
-            <span>Arcade MVS</span>
-            <button class="play" type="button" data-play-idx="${idx}">JOGAR ▶</button>
+            <span>${idx >= 0 ? 'Arcade MVS' : escapeHtml(f.consoleLabel || f.system)}</span>
+            <button class="play" type="button" ${playAttr}>JOGAR ▶</button>
           </div>
         </div>
       </article>
@@ -1809,7 +1831,8 @@ function start(file) {
   if (file.cover) thumb.src = file.cover;
 
   syncDockFavButton();
-  const playerUrl = 'neogeo-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  const targetPlayer = file.player || 'neogeo-player.html';
+  const playerUrl = targetPlayer + '?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
   if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
     window.location.href = playerUrl + '&back=' + encodeURIComponent(location.pathname);
     return;
@@ -1822,6 +1845,13 @@ function start(file) {
 
 // Event Delegation para cliques nos jogos e botões
 document.addEventListener('click', (e) => {
+  const playNamedTarget = e.target.closest('[data-play-name]');
+  if (playNamedTarget) {
+    const resolved = resolveFavGame(playNamedTarget.dataset.playName);
+    if (resolved) start(resolved);
+    return;
+  }
+
   const playTarget = e.target.closest('[data-play-idx]');
   if (playTarget) {
     const idx = parseInt(playTarget.dataset.playIdx, 10);
@@ -1983,17 +2013,41 @@ document.querySelector('#dock-fav').addEventListener('click', () => {
   if (currentPlayingFile) toggleFavorite(currentPlayingFile.name);
 });
 
+document.querySelector('#nav-fav-trigger')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  selectedCategory = 'FAV';
+  renderGenreTabs();
+  render();
+  document.querySelector('#catalogo')?.scrollIntoView({ behavior: 'smooth' });
+});
+
+window.addEventListener('continue:catalog-ready', () => {
+  updateFavCount();
+  renderGenreTabs();
+  if (selectedCategory === 'FAV') render();
+});
+window.addEventListener('continue:favorites-updated', () => {
+  updateFavCount();
+  renderShowcase();
+  renderGenreTabs();
+  render();
+  syncDockFavButton();
+});
+
 async function fetchNeoGeoCatalogWithFallback() {
-  try {
-    const res = await fetch('/api/neogeo', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
+  if (window.ContinueCatalog) {
+    try {
+      const data = await window.ContinueCatalog.loadConsole('neogeo');
       if (Array.isArray(data) && data.length) return data;
-    }
+    } catch {}
+  }
+  try {
+    const fallback = await fetch('neogeo-games.json', { cache: 'no-store' });
+    if (fallback.ok) return await fallback.json();
   } catch {}
-  const fallback = await fetch('neogeo-games.json', { cache: 'no-store' });
-  if (!fallback.ok) throw new Error('Não consegui carregar o catálogo de Neo Geo.');
-  return await fallback.json();
+  const res = await fetch('/api/neogeo', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Não consegui carregar o catálogo de Neo Geo.');
+  return await res.json();
 }
 
 async function loadLibrary() {

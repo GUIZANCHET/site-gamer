@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Continue?">
-<title>Super Nintendo (554 Jogos Grátis) — Continue?</title>
+<title data-title-template="Super Nintendo ({snes} Jogos Grátis) — Continue?">Super Nintendo (554 Jogos Grátis) — Continue?</title>
 <link rel="icon" type="image/png" href="assets/continue-logo.png">
 <link rel="shortcut icon" type="image/png" href="assets/continue-logo.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon-180.png">
@@ -1302,6 +1302,8 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
+<link rel="stylesheet" href="assets/topbar-consistency.css?v=2">
+<script src="assets/catalog-sync.js?v=1" defer></script>
 <script src="assets/gamepad-mapper.js?v=5" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
@@ -1323,17 +1325,17 @@ body.emulator-running .topbar-wrap {
     </a>
     <nav class="nav" aria-label="Navegação Principal">
       <a class="nav-link" href="index.html">🏠 Início</a>
-      <a class="nav-link active" href="snes.html">🎮 Super Nintendo <span class="nav-badge" id="nav-snes-count">554</span></a>
-      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge">22</span></a>
-      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge">165</span></a>
-      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge">12</span></a>
-      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge">1</span></a>
-      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge">12</span></a>
-      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="#recentes" id="nav-fav-trigger">★ Favoritos <span class="nav-badge red" id="fav-nav-count">0</span></a>
+      <a class="nav-link active" href="snes.html">🎮 Super Nintendo <span class="nav-badge" id="nav-snes-count" data-nav-console="snes">554</span></a>
+      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge" data-nav-console="ps1">22</span></a>
+      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge" data-nav-console="neogeo">165</span></a>
+      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge" data-nav-console="n64">12</span></a>
+      <a class="nav-link" href="gameboy.html">📱 Game Boy <span class="nav-badge" data-nav-console="gameboy">6</span></a>
+      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge" data-nav-console="gbc">1</span></a>
+      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge" data-nav-console="gba">12</span></a>
+      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge" data-nav-console="sega">6</span></a>
+      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge" data-nav-console="dreamcast">2</span></a>
+      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge" data-nav-console="psp">2</span></a>
+      <a class="nav-link nav-link-fav" href="#recentes" id="nav-fav-trigger">★ Favoritos <span class="nav-badge red" id="fav-nav-count">0</span></a>
     </nav>
     <div class="top-right-actions">
       <button type="button" class="btn-top-mapper" data-open-mapper title="Configurar Controle, Teclado ou Botões na Tela">
@@ -1348,7 +1350,7 @@ body.emulator-running .topbar-wrap {
     <!-- HERO -->
     <section class="hero">
       <div>
-        <div class="eyebrow">// 554 jogos gratuitos • funciona no celular, tablet, pc e controle</div>
+        <div class="eyebrow">// <span data-catalog-count="snes">554</span> jogos gratuitos • funciona no celular, tablet, pc e controle</div>
         <h1>Super Nintendo:<br><span>toque e jogue!</span></h1>
         <p class="intro">
           Escolha qualquer jogo abaixo para brincar na hora! <b>No celular, os botões aparecem direto na tela</b> sem precisar configurar nada. Se tiver um controle ou teclado, você também pode deixar os botões do seu jeito!
@@ -1386,8 +1388,8 @@ body.emulator-running .topbar-wrap {
     <nav class="section-nav" aria-label="Atalhos da Biblioteca SNES">
       <div class="jump-links">
         <a class="jump-pill" href="#recentes"><span>A</span> Meus Favoritos & Recentes</a>
-        <a class="jump-pill" href="#destaques"><span>B</span> Os 18 Melhores Jogos</a>
-        <a class="jump-pill" href="#catalogo"><span>C</span> Todos os 554 Jogos</a>
+        <a class="jump-pill" href="#destaques"><span>B</span> Os <b data-catalog-featured="snes" style="font-weight:inherit">31</b> Melhores Jogos</a>
+        <a class="jump-pill" href="#catalogo"><span>C</span> Todos os <b data-catalog-count="snes" style="font-weight:inherit">554</b> Jogos</a>
       </div>
       <span style="font:600 12px var(--sans);color:var(--muted)">📱 Toque em qualquer capinha para abrir o jogo!</span>
     </nav>
@@ -1439,7 +1441,7 @@ body.emulator-running .topbar-wrap {
       <div class="section-header">
         <div>
           <div class="section-index">// seção B · os mais famosos</div>
-          <h2>Os 18 Jogos Mais Queridos</h2>
+          <h2>Os <span data-catalog-featured="snes">31</span> Jogos Mais Queridos</h2>
           <p class="section-sub">Mario, Donkey Kong em Português, Top Gear, Zelda e Chrono Trigger — deslize para o lado e toque para jogar!</p>
         </div>
         <span style="font:700 11.5px var(--sans);color:#FFFFFF">DESLIZE PARA O LADO ↔</span>
@@ -1452,7 +1454,7 @@ body.emulator-running .topbar-wrap {
       <div class="section-header">
         <div>
           <div class="section-index">// seção C · biblioteca completa (A–Z)</div>
-          <h2>Todos os 554 Jogos de Super Nintendo</h2>
+          <h2>Todos os <span data-catalog-count="snes">554</span> Jogos de Super Nintendo</h2>
           <p class="section-sub">Procure pelo nome, escolha o tipo de jogo (Aventura, Corrida, Luta, Futebol) ou clique na primeira letra!</p>
         </div>
         <span id="count" style="font:700 12.5px var(--mono);color:#FFFFFF">Carregando jogos…</span>
@@ -1487,7 +1489,7 @@ body.emulator-running .topbar-wrap {
       </div>
 
       <div class="grid" id="grid">
-        <div class="empty">Carregando os 554 jogos da biblioteca…</div>
+        <div class="empty">Carregando os <span data-catalog-count="snes">554</span> jogos da biblioteca…</div>
       </div>
       <div class="load-more-wrap" id="load-more-wrap" style="display:none">
         <button type="button" class="btn-load-more" id="btn-load-more">➕ Mostrar Mais Jogos</button>
@@ -1532,18 +1534,25 @@ let visibleLimit = PAGE_SIZE;
 let currentPlayingFile = null;
 
 function getFavorites() {
+  if (window.ContinueCatalog) return window.ContinueCatalog.getFavorites();
   try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
 }
 function saveFavorites(list) {
+  if (window.ContinueCatalog) { window.ContinueCatalog.saveFavorites(list); return; }
   try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch {}
   updateFavCount();
 }
 function toggleFavorite(name) {
-  const favs = getFavorites();
-  const idx = favs.indexOf(name);
-  if (idx >= 0) favs.splice(idx, 1);
-  else favs.unshift(name);
-  saveFavorites(favs);
+  if (window.ContinueCatalog) {
+    window.ContinueCatalog.toggleFavorite(name);
+  } else {
+    const favs = getFavorites();
+    const idx = favs.indexOf(name);
+    if (idx >= 0) favs.splice(idx, 1);
+    else favs.unshift(name);
+    saveFavorites(favs);
+  }
+  updateFavCount();
   renderPersonalSection();
   renderFeaturedSection();
   renderGenreTabs();
@@ -1596,16 +1605,23 @@ function buildCardHtml(f, indexNumber) {
   const isBr = region.includes('BR');
   const cover = f.cover || '';
   const romIdx = roms.indexOf(f);
+  const isExternal = romIdx < 0 && f.consoleKey && f.consoleKey !== 'snes';
+  const playAttr = isExternal
+    ? `data-play-name="${escapeHtml(f.name)}"`
+    : `data-play-idx="${romIdx}"`;
+  const sysBadge = isExternal
+    ? `<span class="pill feat" style="background:#1e293b;border-color:#475569">${escapeHtml(f.system || f.consoleLabel)}</span>`
+    : (f.featured ? '<span class="pill feat">★ TOP</span>' : '');
 
   return `
     <article class="card">
-      <div class="art" data-play-idx="${romIdx}" title="Toque para jogar ${escapeHtml(title)}">
+      <div class="art" ${playAttr} title="Toque para jogar ${escapeHtml(title)}">
         ${cover ? `
           <img class="art-img" src="${escapeHtml(cover)}" alt="Capa de ${escapeHtml(title)}" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
           <span class="art-fallback" style="display:none">${escapeHtml(title)}</span>
         ` : `<span class="art-fallback">${escapeHtml(title)}</span>`}
         <div class="card-badges">
-          ${f.featured ? '<span class="pill feat">★ TOP</span>' : ''}
+          ${sysBadge}
           <span class="pill ${isBr ? 'br' : ''}">${isBr ? '🇧🇷 PT-BR' : escapeHtml(region)}</span>
         </div>
         <button class="fav-btn ${isFav ? 'active' : ''}" type="button" data-fav-name="${escapeHtml(f.name)}" title="Guardar nos Favoritos" aria-label="Favoritar ${escapeHtml(title)}">★</button>
@@ -1616,12 +1632,19 @@ function buildCardHtml(f, indexNumber) {
           <div class="raw-sub">${escapeHtml(genre)}</div>
         </div>
         <div class="meta">
-          <span>${isBr ? '🇧🇷 Português' : escapeHtml(region)}</span>
-          <button class="play" type="button" data-play-idx="${romIdx}">JOGAR ▶</button>
+          <span>${isExternal ? escapeHtml(f.consoleLabel || f.system) : (isBr ? '🇧🇷 Português' : escapeHtml(region))}</span>
+          <button class="play" type="button" ${playAttr}>JOGAR ▶</button>
         </div>
       </div>
     </article>
   `;
+}
+
+function resolveSavedGame(name) {
+  const local = roms.find(r => r.name === name);
+  if (local) return local;
+  if (window.ContinueCatalog) return window.ContinueCatalog.getGameByName(name);
+  return null;
 }
 
 function renderPersonalSection() {
@@ -1637,10 +1660,13 @@ function renderPersonalSection() {
     targetNames = [...new Set([...recentNames, ...favNames])];
   }
 
+  const favTabBtn = document.querySelector('[data-personal-tab="favs"]');
+  if (favTabBtn) favTabBtn.textContent = `★ Favoritos (${favNames.length})`;
+
   const items = targetNames
-    .map(name => roms.find(r => r.name === name))
+    .map(resolveSavedGame)
     .filter(Boolean)
-    .slice(0, 8);
+    .slice(0, 12);
 
   if (!items.length) {
     personalGrid.innerHTML = `
@@ -1651,20 +1677,26 @@ function renderPersonalSection() {
     return;
   }
 
-  personalGrid.innerHTML = items.map(f => buildCardHtml(f, roms.indexOf(f) + 1)).join('');
+  personalGrid.innerHTML = items.map(f => {
+    const idx = roms.indexOf(f);
+    return buildCardHtml(f, idx >= 0 ? idx + 1 : null);
+  }).join('');
 }
 
 function renderFeaturedSection() {
   const featured = roms.filter(f => f.featured);
+  document.querySelectorAll('[data-catalog-featured="snes"]').forEach(el => {
+    el.textContent = String(featured.length);
+  });
   featuredRail.innerHTML = featured.map(f => buildCardHtml(f, null)).join('');
 }
 
 function renderGenreTabs() {
-  const favSet = new Set(getFavorites());
+  const favList = getFavorites();
   const categories = [
     { id: 'Todos', label: 'Todos', count: roms.length },
     { id: 'FEATURED', label: '★ Os Melhores', count: roms.filter(r => r.featured).length },
-    { id: 'FAV', label: '♥ Favoritos', count: roms.filter(r => favSet.has(r.name)).length },
+    { id: 'FAV', label: '♥ Favoritos', count: favList.length },
     { id: 'BR', label: '🇧🇷 Em Português', count: roms.filter(r => (r.region || '').includes('BR')).length }
   ];
 
@@ -1701,11 +1733,16 @@ function renderLetters() {
 }
 
 function render() {
-  const q = search.value.trim().toLocaleLowerCase('pt-BR');
-  clearSearchBtn.classList.toggle('visible', q.length > 0);
-  const favSet = new Set(getFavorites());
+  const rawQ = search.value.trim();
+  clearSearchBtn.classList.toggle('visible', rawQ.length > 0);
+  const favNames = getFavorites();
+  const favSet = new Set(favNames);
 
-  const shown = roms.filter(f => {
+  const sourcePool = selectedCategory === 'FAV'
+    ? favNames.map(resolveSavedGame).filter(Boolean)
+    : roms;
+
+  const shown = sourcePool.filter(f => {
     if (selectedLetter !== 'Todos' && firstLetter(f) !== selectedLetter) return false;
     if (selectedRegion !== 'ALL' && !(f.region || '').includes(selectedRegion)) return false;
 
@@ -1714,9 +1751,14 @@ function render() {
     else if (selectedCategory === 'BR' && !(f.region || '').includes('BR')) return false;
     else if (!['Todos', 'FEATURED', 'FAV', 'BR'].includes(selectedCategory) && f.genre !== selectedCategory) return false;
 
-    if (q) {
-      const hay = `${cleanName(f)} ${f.name} ${f.genre || ''} ${f.region || ''}`.toLocaleLowerCase('pt-BR');
-      if (!hay.includes(q)) return false;
+    if (rawQ) {
+      if (window.ContinueCatalog) {
+        if (!window.ContinueCatalog.matchesSearch(f, rawQ)) return false;
+      } else {
+        const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const hay = norm(`${cleanName(f)} ${f.name} ${f.genre || ''} ${f.region || ''}`);
+        if (!hay.includes(norm(rawQ))) return false;
+      }
     }
     return true;
   });
@@ -1736,7 +1778,10 @@ function render() {
     return;
   }
 
-  grid.innerHTML = visibleSlice.map(f => buildCardHtml(f, roms.indexOf(f) + 1)).join('');
+  grid.innerHTML = visibleSlice.map(f => {
+    const idx = roms.indexOf(f);
+    return buildCardHtml(f, idx >= 0 ? idx + 1 : null);
+  }).join('');
 
   if (shown.length > visibleLimit) {
     const remaining = shown.length - visibleLimit;
@@ -1759,16 +1804,19 @@ function start(file) {
   if (!file) return;
   currentPlayingFile = file;
   const title = cleanName(file);
-  pushRecent(file.name);
+  if (!file.consoleKey || file.consoleKey === 'snes') {
+    pushRecent(file.name);
+  }
   renderPersonalSection();
 
   document.querySelector('#playing').textContent = title;
-  document.querySelector('#playing-meta').textContent = `// JOGANDO AGORA • ${file.region || 'SNES'} • ${file.genre || 'AVENTURA'}`;
+  document.querySelector('#playing-meta').textContent = `// JOGANDO AGORA • ${file.consoleLabel || file.region || 'SNES'} • ${file.genre || 'AVENTURA'}`;
   const thumb = document.querySelector('#playing-thumb');
   if (file.cover) thumb.src = file.cover;
 
   syncDockFavButton();
-  const playerUrl = 'snes-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  const targetPlayer = file.player || 'snes-player.html';
+  const playerUrl = targetPlayer + '?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
   if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
     window.location.href = playerUrl + '&back=' + encodeURIComponent(location.pathname);
     return;
@@ -1793,6 +1841,13 @@ document.addEventListener('click', e => {
   if (favBtn) {
     e.stopPropagation();
     toggleFavorite(favBtn.dataset.favName);
+    return;
+  }
+
+  const playNamedBtn = e.target.closest('[data-play-name]');
+  if (playNamedBtn) {
+    const resolved = resolveSavedGame(playNamedBtn.dataset.playName);
+    if (resolved) start(resolved);
     return;
   }
 
@@ -2005,14 +2060,32 @@ document.addEventListener('keydown', e => {
 });
 
 async function fetchCatalogWithFallback() {
+  if (window.ContinueCatalog) {
+    try { return await window.ContinueCatalog.loadConsole('snes'); } catch {}
+  }
   try {
-    const res = await fetch('/api/snes', { cache: 'no-store' });
-    if (res.ok) return await res.json();
+    const fallback = await fetch('snes-games.json', { cache: 'no-store' });
+    if (fallback.ok) return await fallback.json();
   } catch {}
-  const fallback = await fetch('snes-games.json', { cache: 'no-store' });
-  if (!fallback.ok) throw new Error('Catálogo indisponível');
-  return await fallback.json();
+  const res = await fetch('/api/snes', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Catálogo indisponível');
+  return await res.json();
 }
+
+window.addEventListener('continue:catalog-ready', () => {
+  updateFavCount();
+  renderPersonalSection();
+  renderGenreTabs();
+  if (selectedCategory === 'FAV') render();
+});
+window.addEventListener('continue:favorites-updated', () => {
+  updateFavCount();
+  renderPersonalSection();
+  renderFeaturedSection();
+  renderGenreTabs();
+  render();
+  syncDockFavButton();
+});
 
 async function loadLibrary() {
   updateFavCount();

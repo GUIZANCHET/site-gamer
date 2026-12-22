@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Continue?">
-<title>Game Boy (GB) — Jogos Clássicos Portáteis — Continue?</title>
+<title data-title-template="Game Boy ({gameboy} Jogos Portáteis) — Continue?">Game Boy (6 Jogos Portáteis) — Continue?</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
@@ -1037,6 +1037,8 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
+<link rel="stylesheet" href="assets/topbar-consistency.css?v=2">
+<script src="assets/catalog-sync.js?v=1" defer></script>
 <script src="assets/gamepad-mapper.js?v=5" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
@@ -1058,17 +1060,17 @@ body.emulator-running .topbar-wrap {
     </a>
     <nav class="nav" aria-label="Navegação Principal">
       <a class="nav-link" href="index.html">🏠 Início</a>
-      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge">554</span></a>
-      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge">22</span></a>
-      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge">165</span></a>
-      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge">12</span></a>
-      <a class="nav-link active" href="gameboy.html">📱 Game Boy <span class="nav-badge green" id="nav-gb-count">6</span></a>
-      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge">1</span></a>
-      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge">12</span></a>
-      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge">6</span></a>
-      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge">2</span></a>
-      <a class="nav-link" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge" id="fav-nav-count">0</span></a>
+      <a class="nav-link" href="snes.html">🎮 Super Nintendo <span class="nav-badge" data-nav-console="snes">554</span></a>
+      <a class="nav-link" href="ps1.html">💿 PlayStation 1 <span class="nav-badge" data-nav-console="ps1">22</span></a>
+      <a class="nav-link" href="neogeo.html">🕹️ Neo Geo <span class="nav-badge" data-nav-console="neogeo">165</span></a>
+      <a class="nav-link" href="n64.html">🌟 Nintendo 64 <span class="nav-badge" data-nav-console="n64">12</span></a>
+      <a class="nav-link active" href="gameboy.html">📱 Game Boy <span class="nav-badge green" id="nav-gb-count" data-nav-console="gameboy">6</span></a>
+      <a class="nav-link" href="gbc.html">🎨 Game Boy Color <span class="nav-badge" data-nav-console="gbc">1</span></a>
+      <a class="nav-link" href="gba.html">👾 GBA <span class="nav-badge" data-nav-console="gba">12</span></a>
+      <a class="nav-link" href="sega.html">⚡ Mega Drive <span class="nav-badge" data-nav-console="sega">6</span></a>
+      <a class="nav-link" href="dreamcast.html">🌀 Dreamcast <span class="nav-badge" data-nav-console="dreamcast">2</span></a>
+      <a class="nav-link" href="psp.html">🚀 PSP <span class="nav-badge" data-nav-console="psp">2</span></a>
+      <a class="nav-link nav-link-fav" href="#catalogo" id="nav-fav-trigger">★ Favoritos <span class="nav-badge" id="fav-nav-count">0</span></a>
     </nav>
     <div class="top-right-actions">
       <button type="button" class="btn-top-mapper" data-open-mapper title="Configurar Controle, Teclado ou Botões do Celular">
@@ -1269,16 +1271,21 @@ let selectedCategory = 'Todos';
 let currentPlayingFile = null;
 
 function getFavorites() {
+  if (window.ContinueCatalog) return window.ContinueCatalog.getFavorites();
   try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
 }
 
 function toggleFavorite(name) {
   RetroAudio.playClick();
-  const favs = getFavorites();
-  const idx = favs.indexOf(name);
-  if (idx >= 0) favs.splice(idx, 1);
-  else favs.unshift(name);
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  if (window.ContinueCatalog) {
+    window.ContinueCatalog.toggleFavorite(name);
+  } else {
+    const favs = getFavorites();
+    const idx = favs.indexOf(name);
+    if (idx >= 0) favs.splice(idx, 1);
+    else favs.unshift(name);
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch {}
+  }
   updateFavCount();
   renderShowcase();
   renderGenreTabs();
@@ -1302,13 +1309,24 @@ function escapeHtml(str) {
   }[c]));
 }
 
+function resolveFavGame(name) {
+  const local = roms.find(r => r.name === name);
+  if (local) return local;
+  return window.ContinueCatalog ? window.ContinueCatalog.getGameByName(name) : null;
+}
+
 function renderGenreTabs() {
   const genres = new Set();
   roms.forEach(r => { if (r.genre) genres.add(r.genre.split('/')[0].trim()); });
-  const list = ['Todos', ...Array.from(genres), 'Favoritos'];
-  genreTabs.innerHTML = list.map(g => `
-    <button type="button" class="genre-pill ${selectedCategory === g ? 'active' : ''}" data-genre="${escapeHtml(g)}">
-      ${escapeHtml(g)}
+  const favCount = getFavorites().length;
+  const list = [
+    { id: 'Todos', label: `Todos (${roms.length})` },
+    ...Array.from(genres).map(g => ({ id: g, label: g })),
+    { id: 'Favoritos', label: `★ Favoritos (${favCount})` }
+  ];
+  genreTabs.innerHTML = list.map(item => `
+    <button type="button" class="genre-pill ${selectedCategory === item.id ? 'active' : ''}" data-genre="${escapeHtml(item.id)}">
+      ${escapeHtml(item.label)}
     </button>
   `).join('');
 }
@@ -1349,13 +1367,14 @@ function renderShowcase() {
 }
 
 function render() {
-  const q = (searchTop.value || '').trim().toLocaleLowerCase('pt-BR');
+  const rawQ = (searchTop.value || '').trim();
   const favs = getFavorites();
+  const pool = selectedCategory === 'Favoritos' ? favs.map(resolveFavGame).filter(Boolean) : roms;
 
-  const filtered = roms.filter(file => {
-    const title = cleanName(file).toLocaleLowerCase('pt-BR');
-    const genre = (file.genre || '').toLocaleLowerCase('pt-BR');
-    const matchSearch = !q || title.includes(q) || genre.includes(q);
+  const filtered = pool.filter(file => {
+    const matchSearch = !rawQ || (window.ContinueCatalog
+      ? window.ContinueCatalog.matchesSearch(file, rawQ)
+      : (`${cleanName(file)} ${file.genre || ''}`).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(rawQ.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
 
     if (!matchSearch) return false;
     if (selectedCategory === 'Favoritos') return favs.includes(file.name);
@@ -1414,7 +1433,8 @@ function start(file) {
   if (file.cover) thumb.src = file.cover;
 
   syncDockFavButton();
-  const playerUrl = 'gameboy-player.html?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
+  const targetPlayer = file.player || 'gameboy-player.html';
+  const playerUrl = targetPlayer + '?rom=' + encodeURIComponent(file.url) + '&title=' + encodeURIComponent(title);
   if (/Tizen|Web0S|WebOS|SmartTV|SMART-TV|BRAVIA|AppleTV|FireTV|AFT|Android TV|GoogleTV|HbbTV|NetCast|Viera|CrKey/i.test(navigator.userAgent)) {
     window.location.href = playerUrl + '&back=' + encodeURIComponent(location.pathname);
     return;
@@ -1429,7 +1449,7 @@ document.addEventListener('click', (e) => {
   const playTarget = e.target.closest('[data-play-name]');
   if (playTarget) {
     const targetName = playTarget.dataset.playName;
-    const item = roms.find(r => r.name === targetName);
+    const item = resolveFavGame(targetName);
     if (item) start(item);
     return;
   }
@@ -1571,17 +1591,33 @@ document.querySelector('#nav-fav-trigger')?.addEventListener('click', (e) => {
   document.querySelector('#catalogo').scrollIntoView({ behavior: 'smooth' });
 });
 
+window.addEventListener('continue:catalog-ready', () => {
+  updateFavCount();
+  renderGenreTabs();
+  if (selectedCategory === 'Favoritos') render();
+});
+window.addEventListener('continue:favorites-updated', () => {
+  updateFavCount();
+  renderShowcase();
+  renderGenreTabs();
+  render();
+  syncDockFavButton();
+});
+
 async function fetchGameBoyCatalogWithFallback() {
-  try {
-    const res = await fetch('/api/gameboy', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
+  if (window.ContinueCatalog) {
+    try {
+      const data = await window.ContinueCatalog.loadConsole('gameboy');
       if (Array.isArray(data) && data.length) return data;
-    }
+    } catch {}
+  }
+  try {
+    const fallback = await fetch('gameboy-games.json', { cache: 'no-store' });
+    if (fallback.ok) return await fallback.json();
   } catch {}
-  const fallback = await fetch('gameboy-games.json', { cache: 'no-store' });
-  if (!fallback.ok) throw new Error('Não consegui carregar o catálogo de Game Boy.');
-  return await fallback.json();
+  const res = await fetch('/api/gameboy', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Não consegui carregar o catálogo de Game Boy.');
+  return await res.json();
 }
 
 async function loadLibrary() {

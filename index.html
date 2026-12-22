@@ -451,15 +451,15 @@ button {
 
 .telemetry-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
 }
 
 .telemetry-stat {
   background: var(--bg-soft);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 12px 10px;
+  padding: 10px 6px;
   text-align: center;
   transition: border-color 0.15s;
 }
@@ -471,7 +471,7 @@ button {
 .telemetry-stat b {
   display: block;
   font-family: var(--display);
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.6px;
   color: #FFFFFF;
@@ -480,11 +480,44 @@ button {
 
 .telemetry-stat span {
   display: block;
-  font: 600 10px var(--mono);
+  font: 600 9.5px var(--mono);
   color: var(--muted);
   text-transform: uppercase;
   margin-top: 4px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
+}
+
+.search-results-status {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 240, 255, 0.09);
+  border: 1px solid var(--arcade-cyan-border);
+  font: 700 12.5px var(--mono);
+  color: #e0faff;
+}
+
+.search-results-status.visible {
+  display: flex;
+}
+
+.search-results-status button {
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-bright);
+  border-radius: 6px;
+  color: #FFFFFF;
+  font: 700 11px var(--mono);
+  padding: 4px 10px;
+}
+
+.search-results-status button:hover {
+  background: var(--arcade-red);
+  border-color: var(--arcade-red);
 }
 
 /* UNIFIED SEARCH BANNER */
@@ -1634,6 +1667,9 @@ body.pseudo-fullscreen #emulator-frame {
 }
 
 @media (max-width: 580px) {
+  .telemetry-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .hero h1 {
     font-size: 28px;
     letter-spacing: -1px;
@@ -1707,6 +1743,8 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
+<link rel="stylesheet" href="assets/topbar-consistency.css?v=2">
+<script src="assets/catalog-sync.js?v=1" defer></script>
 <script src="assets/gamepad-mapper.js?v=5" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
@@ -1726,7 +1764,7 @@ body.emulator-running .topbar-wrap {
   <header class="topbar">
     <a class="brand" href="index.html" title="Continue? — Videogame Grátis">
       <img src="assets/continue-logo.png" alt="Continue?" class="brand-logo-img">
-      <span class="brand-sub">755 Jogos</span>
+      <span class="brand-sub" data-catalog-total data-template="{count} Jogos">782 Jogos</span>
     </a>
 
     <nav class="nav" aria-label="Navegação Principal">
@@ -1736,45 +1774,45 @@ body.emulator-running .topbar-wrap {
       </a>
       <a class="nav-link" href="snes.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M7 6h10c2.76 0 5 2.24 5 5v2c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5v-2c0-2.76 2.24-5 5-5zm-1 4v1.5H4.5v1H6V14h1v-1.5h1.5v-1H7V10H6zm11 1.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm2 2a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm-2 2a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5zm-2-2a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>
-        Super Nintendo <span class="nav-badge">554</span>
+        Super Nintendo <span class="nav-badge" data-nav-console="snes">554</span>
       </a>
       <a class="nav-link" href="ps1.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 2a10 10 0 0 1 7.07 17.07" stroke-dasharray="2 3"/></svg>
-        PlayStation 1 <span class="nav-badge">22</span>
+        PlayStation 1 <span class="nav-badge" data-nav-console="ps1">22</span>
       </a>
       <a class="nav-link" href="neogeo.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="13" width="20" height="8" rx="2"/><line x1="7" y1="13" x2="7" y2="7"/><circle cx="7" cy="6" r="2.5" fill="currentColor"/><circle cx="13" cy="17" r="1" fill="currentColor"/><circle cx="15.5" cy="15" r="1" fill="currentColor"/><circle cx="18" cy="17" r="1" fill="currentColor"/></svg>
-        Neo Geo <span class="nav-badge">165</span>
+        Neo Geo <span class="nav-badge" data-nav-console="neogeo">165</span>
       </a>
       <a class="nav-link" href="n64.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-        Nintendo 64 <span class="nav-badge">12</span>
+        Nintendo 64 <span class="nav-badge" data-nav-console="n64">12</span>
       </a>
       <a class="nav-link" href="gameboy.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(155,188,15,0.4)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="currentColor"/><circle cx="16.5" cy="15" r=".75" fill="currentColor"/></svg>
-        Game Boy <span class="nav-badge">6</span>
+        Game Boy <span class="nav-badge" data-nav-console="gameboy">6</span>
       </a>
       <a class="nav-link" href="gbc.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="3"/><rect x="7" y="5" width="10" height="6" rx="1" fill="rgba(168,85,247,0.45)"/><path d="M9 15h2m-1-1v2"/><circle cx="14" cy="16.5" r=".75" fill="#ec4899"/><circle cx="16.5" cy="15" r=".75" fill="#06b6d4"/></svg>
-        Game Boy Color <span class="nav-badge">1</span>
+        Game Boy Color <span class="nav-badge" data-nav-console="gbc">1</span>
       </a>
       <a class="nav-link" href="gba.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><rect x="7" y="8.5" width="10" height="7" rx="1" fill="rgba(99,102,241,0.45)"/><path d="M4.5 12h2m-1-1v2"/><circle cx="19" cy="11.5" r=".6" fill="#38bdf8"/><circle cx="18" cy="13" r=".6" fill="#818cf8"/></svg>
-        GBA <span class="nav-badge">12</span>
+        GBA <span class="nav-badge" data-nav-console="gba">12</span>
       </a>
       <a class="nav-link" href="sega.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.2"/></svg>
-        Mega Drive <span class="nav-badge">6</span>
+        Mega Drive <span class="nav-badge" data-nav-console="sega">6</span>
       </a>
       <a class="nav-link" href="dreamcast.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12a2 2 0 1 0 2-2 4 4 0 1 0-4 4 6 6 0 1 0 6-6 8 8 0 1 0-8 8" stroke="#ff6b00"/></svg>
-        Dreamcast <span class="nav-badge">2</span>
+        Dreamcast <span class="nav-badge" data-nav-console="dreamcast">2</span>
       </a>
       <a class="nav-link" href="psp.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><rect x="6.5" y="8" width="11" height="8" rx="1" fill="rgba(0,229,255,0.3)"/><circle cx="4.5" cy="12" r=".75" fill="currentColor"/><circle cx="19.5" cy="12" r=".75" fill="currentColor"/></svg>
-        PSP <span class="nav-badge">2</span>
+        PSP <span class="nav-badge" data-nav-console="psp">2</span>
       </a>
-      <a class="nav-link" href="snes.html#recentes" title="Ver jogos favoritados">
+      <a class="nav-link nav-link-fav" href="snes.html#recentes" title="Ver jogos favoritados">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
         Favoritos <span class="nav-badge" id="fav-nav-count">0</span>
       </a>
@@ -1797,7 +1835,7 @@ body.emulator-running .topbar-wrap {
       <div>
         <div class="arcade-eyebrow">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          ARCADE DE BOLSO • 782 JOGOS RETRÔ DISPONÍVEIS
+          ARCADE DE BOLSO • <span data-catalog-total>782</span> JOGOS RETRÔ DISPONÍVEIS
         </div>
         <h1>Escolha seu videogame e <em>divirta-se!</em></h1>
         <p class="hero-lead">
@@ -1817,33 +1855,49 @@ body.emulator-running .topbar-wrap {
 
       <div class="hero-telemetry-panel">
         <div class="telemetry-title">
-          <span>// TELEMETRIA DE HARDWARE</span>
+          <span>// TELEMETRIA DE HARDWARE · 10 CONSOLES</span>
           <span style="color:var(--arcade-green)">READY</span>
         </div>
         <div class="telemetry-grid">
           <div class="telemetry-stat" style="border-color:rgba(255,42,75,0.35)">
-            <b style="color:var(--arcade-red)">554</b>
+            <b style="color:var(--arcade-red)" data-catalog-count="snes">554</b>
             <span>SNES</span>
           </div>
           <div class="telemetry-stat" style="border-color:rgba(255,184,0,0.35)">
-            <b style="color:var(--arcade-gold)">165</b>
+            <b style="color:var(--arcade-gold)" data-catalog-count="neogeo">165</b>
             <span>Neo Geo</span>
           </div>
           <div class="telemetry-stat" style="border-color:rgba(0,240,255,0.35)">
-            <b style="color:var(--arcade-cyan)">22</b>
+            <b style="color:var(--arcade-cyan)" data-catalog-count="ps1">22</b>
             <span>PS1</span>
           </div>
           <div class="telemetry-stat" style="border-color:rgba(255,215,0,0.35)">
-            <b style="color:#ffd700">7</b>
-            <span>N64 3D</span>
+            <b style="color:#ffd700" data-catalog-count="n64">12</b>
+            <span>N64</span>
+          </div>
+          <div class="telemetry-stat" style="border-color:rgba(99,102,241,0.35)">
+            <b style="color:#a5b4fc" data-catalog-count="gba">12</b>
+            <span>GBA</span>
           </div>
           <div class="telemetry-stat" style="border-color:rgba(155,188,15,0.35)">
-            <b style="color:#9bbc0f">6</b>
+            <b style="color:#9bbc0f" data-catalog-count="gameboy">6</b>
             <span>Game Boy</span>
           </div>
           <div class="telemetry-stat" style="border-color:rgba(0,102,255,0.35)">
-            <b style="color:#38bdf8">6</b>
+            <b style="color:#38bdf8" data-catalog-count="sega">6</b>
             <span>Mega Drive</span>
+          </div>
+          <div class="telemetry-stat" style="border-color:rgba(255,107,0,0.35)">
+            <b style="color:#ff8c38" data-catalog-count="dreamcast">2</b>
+            <span>Dreamcast</span>
+          </div>
+          <div class="telemetry-stat" style="border-color:rgba(0,229,255,0.35)">
+            <b style="color:#00e5ff" data-catalog-count="psp">2</b>
+            <span>PSP</span>
+          </div>
+          <div class="telemetry-stat" style="border-color:rgba(168,85,247,0.35)">
+            <b style="color:#c084fc" data-catalog-count="gbc">1</b>
+            <span>GB Color</span>
           </div>
         </div>
       </div>
@@ -1889,7 +1943,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-snes" href="snes.html">
           <img class="console-card-photo" src="/assets/consoles/snes.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">554 Jogos</span>
+            <span class="hub-card-count" data-catalog-count="snes" data-template="{count} Jogos">554 Jogos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Super Nintendo</h3>
@@ -1909,7 +1963,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-ps1" href="ps1.html">
           <img class="console-card-photo" src="/assets/consoles/ps1.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">22 Clássicos</span>
+            <span class="hub-card-count" data-catalog-count="ps1" data-template="{count} Clássicos">22 Clássicos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">PlayStation 1</h3>
@@ -1929,7 +1983,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-neogeo" href="neogeo.html">
           <img class="console-card-photo" src="/assets/consoles/neogeo.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">165 Jogos</span>
+            <span class="hub-card-count" data-catalog-count="neogeo" data-template="{count} Jogos">165 Jogos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Neo Geo Arcade</h3>
@@ -1949,7 +2003,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-n64" href="n64.html">
           <img class="console-card-photo" src="/assets/consoles/n64.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">12 Clássicos 3D</span>
+            <span class="hub-card-count" data-catalog-count="n64" data-template="{count} Clássicos 3D">12 Clássicos 3D</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Nintendo 64</h3>
@@ -1969,7 +2023,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-gameboy" href="gameboy.html">
           <img class="console-card-photo" src="/assets/consoles/gb.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">6 Lendas</span>
+            <span class="hub-card-count" data-catalog-count="gameboy" data-template="{count} Lendas">6 Lendas</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Game Boy</h3>
@@ -1989,7 +2043,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-gbc" href="gbc.html">
           <img class="console-card-photo" src="/assets/consoles/gbc.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">1 Clássico</span>
+            <span class="hub-card-count" data-catalog-count="gbc" data-template="{count} Clássico">1 Clássico</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Game Boy Color</h3>
@@ -2009,7 +2063,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-gba" href="gba.html">
           <img class="console-card-photo" src="/assets/consoles/gba.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">12 Clássicos</span>
+            <span class="hub-card-count" data-catalog-count="gba" data-template="{count} Clássicos">12 Clássicos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Game Boy Advance</h3>
@@ -2029,7 +2083,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-sega" href="sega.html">
           <img class="console-card-photo" src="/assets/consoles/megadrive.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">6 Clássicos</span>
+            <span class="hub-card-count" data-catalog-count="sega" data-template="{count} Clássicos">6 Clássicos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Sega Mega Drive</h3>
@@ -2049,7 +2103,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-dreamcast" href="dreamcast.html">
           <img class="console-card-photo" src="/assets/consoles/dreamcast.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">2 Clássicos</span>
+            <span class="hub-card-count" data-catalog-count="dreamcast" data-template="{count} Clássicos">2 Clássicos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">Sega Dreamcast</h3>
@@ -2069,7 +2123,7 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-psp" href="psp.html">
           <img class="console-card-photo" src="/assets/consoles/psp.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">2 Blockbusters</span>
+            <span class="hub-card-count" data-catalog-count="psp" data-template="{count} Blockbusters">2 Blockbusters</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">PSP (PlayStation)</h3>
@@ -2215,7 +2269,7 @@ body.emulator-running .topbar-wrap {
       <!-- INTERACTIVE CONSOLE FILTER TABS -->
       <div class="console-tabs-wrap" id="console-tabs" role="tablist">
         <button class="console-tab active" data-tab-system="Todos" type="button">
-          Todos os Consoles <span class="tab-badge" id="tab-count-todos">28</span>
+          Todos os Consoles <span class="tab-badge" id="tab-count-todos">39</span>
         </button>
         <button class="console-tab" data-tab-system="SNES" type="button">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 6h10c2.76 0 5 2.24 5 5v2c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5v-2c0-2.76 2.24-5 5-5zm-1 4v1.5H4.5v1H6V14h1v-1.5h1.5v-1H7V10H6zm11 1.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>
@@ -2259,9 +2313,14 @@ body.emulator-running .topbar-wrap {
         </button>
       </div>
 
+      <div class="search-results-status" id="search-results-status" role="status" aria-live="polite">
+        <span id="search-results-text"></span>
+        <button type="button" id="search-results-clear">Limpar busca ✕</button>
+      </div>
+
       <!-- INSTANT BROWSER MINI-GAMES DUO -->
-      <div class="instant-banner-grid">
-        <article class="instant-mini-card">
+      <div class="instant-banner-grid" id="instant-banner-grid">
+        <article class="instant-mini-card" data-own-game="Neon Runner">
           <div class="instant-mini-art" data-modal-game="Neon Runner" title="Toque para jogar Neon Runner">
             <img src="assets/covers/neon-runner.svg" alt="Neon Runner Boxart" loading="lazy" decoding="async">
           </div>
@@ -2281,7 +2340,7 @@ body.emulator-running .topbar-wrap {
           </div>
         </article>
 
-        <article class="instant-mini-card">
+        <article class="instant-mini-card" data-own-game="CodeMaster">
           <div class="instant-mini-art" data-modal-game="CodeMaster" title="Toque para jogar CodeMaster">
             <img src="assets/covers/codemaster.svg" alt="CodeMaster NES Boxart" loading="lazy" decoding="async">
           </div>
@@ -2309,7 +2368,7 @@ body.emulator-running .topbar-wrap {
 
   <footer class="footer" id="sobre">
     <span>PROJETO GRATUITO PARA A COMUNIDADE · <strong>CONTINUE?</strong></span>
-    <span>782 JOGOS RETRÔ · SUPER NINTENDO · PS1 · NEO GEO · N64 · GAME BOY · GBC · GBA · SEGA · DREAMCAST · PSP</span>
+    <span><span data-catalog-total>782</span> JOGOS RETRÔ · SUPER NINTENDO · PS1 · NEO GEO · N64 · GAME BOY · GBC · GBA · SEGA · DREAMCAST · PSP</span>
   </footer>
 </div>
 
@@ -2353,6 +2412,7 @@ body.emulator-running .topbar-wrap {
 <script>
 const FAV_KEY = 'continue_favorites_v1';
 function getFavorites() {
+  if (window.ContinueCatalog) return window.ContinueCatalog.getFavorites();
   try {
     return JSON.parse(localStorage.getItem(FAV_KEY) || '[]');
   } catch {
@@ -2360,6 +2420,11 @@ function getFavorites() {
   }
 }
 function toggleFavorite(id) {
+  if (window.ContinueCatalog) {
+    window.ContinueCatalog.toggleFavorite(id);
+    renderGrid();
+    return;
+  }
   const favs = getFavorites();
   const idx = favs.indexOf(id);
   if (idx >= 0) favs.splice(idx, 1);
@@ -2373,11 +2438,28 @@ function updateFavBadge() {
   if (countEl) countEl.textContent = getFavorites().length;
 }
 
-// 24 Destaques com suporte total a áudio, save state, controle e telas touch
+const ownGames = [
+  {
+    id: 'Neon Runner',
+    title: 'Neon Runner',
+    genre: 'Corrida e Pulos Rápidos',
+    system: 'ARCADE',
+    keywords: 'neon runner corrida pulos proprio instantaneo'
+  },
+  {
+    id: 'CodeMaster',
+    title: 'CodeMaster (NES)',
+    genre: 'Desafio de Lógica Senha',
+    system: 'NES',
+    keywords: 'codemaster code breaker nes nintendo 8-bit logica senha proprio'
+  }
+];
+
+// 37 Destaques da vitrine com IDs sincronizados com os *-games.json
 const curatedGames = [
   // N64 (3D Médio)
   {
-    id: 'super-mario-64.z64',
+    id: 'Super Mario 64 (BR)',
     title: 'Super Mario 64 (Em Português)',
     system: 'N64',
     systemPill: 'n64',
@@ -2391,7 +2473,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'zelda-ocarina-of-time-redux.z64',
+    id: 'The Legend of Zelda: Ocarina of Time Redux (BR)',
     title: 'Zelda: Ocarina of Time Redux (BR)',
     system: 'N64',
     systemPill: 'n64',
@@ -2405,7 +2487,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'mario-kart-64.z64',
+    id: 'Mario Kart 64 (BR)',
     title: 'Mario Kart 64 (Em Português)',
     system: 'N64',
     systemPill: 'n64',
@@ -2419,7 +2501,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'conker-bad-fur-day.z64',
+    id: "Conker's Bad Fur Day (BR) (Sem Censura)",
     title: "Conker's Bad Fur Day (Sem Censura)",
     system: 'N64',
     systemPill: 'n64',
@@ -2433,7 +2515,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'turok-2-seeds-of-evil.z64',
+    id: 'Turok 2: Seeds of Evil (EUR)',
     title: 'Turok 2: Seeds of Evil',
     system: 'N64',
     systemPill: 'n64',
@@ -2447,7 +2529,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'goldeneye-007.z64',
+    id: 'GoldenEye 007 (BR)',
     title: 'GoldenEye 007 (PT-BR)',
     system: 'N64',
     systemPill: 'n64',
@@ -2461,7 +2543,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'banjo-kazooie.z64',
+    id: 'Banjo-Kazooie (BR)',
     title: 'Banjo-Kazooie (PT-BR)',
     system: 'N64',
     systemPill: 'n64',
@@ -2475,7 +2557,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'pokemon-stadium.z64',
+    id: 'Pokémon Stadium (BR)',
     title: 'Pokémon Stadium (PT-BR)',
     system: 'N64',
     systemPill: 'n64',
@@ -2489,7 +2571,7 @@ const curatedGames = [
     consolePage: 'n64.html'
   },
   {
-    id: 'doom-64.z64',
+    id: 'DOOM 64 (BR)',
     title: 'DOOM 64 (PT-BR)',
     system: 'N64',
     systemPill: 'n64',
@@ -2920,53 +3002,109 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+function matchesQueryFallback(item, rawQ) {
+  if (window.ContinueCatalog) return window.ContinueCatalog.matchesSearch(item, rawQ);
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = norm(rawQ);
+  if (!q) return true;
+  const hay = norm(`${item.title || ''} ${item.name || ''} ${item.genre || ''} ${item.system || ''} ${item.keywords || ''}`);
+  return hay.includes(q);
+}
+
+function updateTodosTabBadge() {
+  const todosBadge = document.getElementById('tab-count-todos');
+  if (todosBadge) {
+    todosBadge.textContent = String(curatedGames.length + ownGames.length);
+  }
+}
+
 function renderGrid() {
   const container = document.querySelector('#quick-local-grid');
   const mainSearch = document.querySelector('#main-search-input');
-  const q = mainSearch ? mainSearch.value.trim().toLocaleLowerCase('pt-BR') : '';
+  const rawQ = mainSearch ? mainSearch.value.trim() : '';
+  const hasQuery = rawQ.length > 0;
   const favs = getFavorites();
 
-  const filtered = curatedGames.filter(g => {
+  // Jogos próprios (Neon Runner / CodeMaster) respeitam busca e filtro de console
+  const instantGrid = document.getElementById('instant-banner-grid');
+  let matchedOwnCount = 0;
+  document.querySelectorAll('[data-own-game]').forEach(card => {
+    const ownId = card.getAttribute('data-own-game');
+    const meta = ownGames.find(o => o.id === ownId) || { id: ownId, title: ownId };
+    const visible = activeTabSystem === 'Todos' && (!hasQuery || matchesQueryFallback(meta, rawQ));
+    card.style.display = visible ? '' : 'none';
+    if (visible) matchedOwnCount++;
+  });
+  if (instantGrid) {
+    instantGrid.style.display = matchedOwnCount > 0 ? '' : 'none';
+  }
+
+  // Sem busca: exibe os 37 destaques da vitrine; Com busca: pesquisa nos 782 jogos do catálogo inteiro
+  const fullPool = (hasQuery && window.ContinueCatalog && window.ContinueCatalog.isReady())
+    ? window.ContinueCatalog.getAllGames()
+    : curatedGames;
+
+  const filtered = fullPool.filter(g => {
     const matchesSystem = activeTabSystem === 'Todos' || g.system === activeTabSystem;
-    const matchesQuery = !q ||
-      g.title.toLocaleLowerCase('pt-BR').includes(q) ||
-      g.genre.toLocaleLowerCase('pt-BR').includes(q) ||
-      g.system.toLocaleLowerCase('pt-BR').includes(q);
-    return matchesSystem && matchesQuery;
+    if (!matchesSystem) return false;
+    if (!hasQuery) return true;
+    return matchesQueryFallback(g, rawQ);
   });
 
+  const statusBox = document.getElementById('search-results-status');
+  const statusText = document.getElementById('search-results-text');
+  const totalResults = filtered.length + (hasQuery ? matchedOwnCount : 0);
+  if (statusBox && statusText) {
+    if (hasQuery) {
+      statusText.textContent = `${totalResults} ${totalResults === 1 ? 'resultado' : 'resultados'} para '${rawQ}'`;
+      statusBox.classList.add('visible');
+    } else {
+      statusText.textContent = '';
+      statusBox.classList.remove('visible');
+    }
+  }
+
   if (!filtered.length) {
-    container.innerHTML = '<div class="empty-state">Nenhum jogo encontrado com esse termo. Tente outro nome ou navegue pelos catálogos completos acima!</div>';
+    container.innerHTML = (hasQuery && matchedOwnCount > 0)
+      ? ''
+      : '<div class="empty-state">Nenhum jogo encontrado com esse termo. Tente outro nome ou navegue pelos catálogos completos acima!</div>';
     return;
   }
 
   container.innerHTML = filtered.map(g => {
-    const isFav = favs.includes(g.id);
-    const isBr = g.region.includes('BR') || g.region.includes('Dublado');
+    const gameId = g.id || g.name;
+    const gameTitle = g.title || g.name;
+    const gameRegion = g.region || g.consoleLabel || g.system;
+    const gameGenre = g.genre || 'Clássico';
+    const isFav = favs.includes(gameId);
+    const isBr = gameRegion.includes('BR') || gameRegion.includes('Português') || gameRegion.includes('Dublado');
     const reqClass = g.hwReq === 'heavy' ? 'req-heavy' : (g.hwReq === 'medium' ? 'req-medium' : 'req-light');
+    const coverHtml = g.cover
+      ? `<img class="boxart-img" src="${escapeHtml(g.cover)}" alt="Capa de ${escapeHtml(gameTitle)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`
+      : `<div style="padding:12px;text-align:center;font-weight:700;font-size:14px;color:#fff">${escapeHtml(gameTitle)}</div>`;
 
     return `
       <article class="game-card">
-        <div class="boxart-wrap" data-launch-rom="${escapeHtml(g.romUrl)}" data-launch-player="${g.player}" data-launch-title="${escapeHtml(g.title)}" data-launch-page="${g.consolePage}" title="Toque para jogar ${escapeHtml(g.title)}">
-          <img class="boxart-img" src="${g.cover}" alt="Capa de ${escapeHtml(g.title)}" loading="lazy" decoding="async">
+        <div class="boxart-wrap" data-launch-rom="${escapeHtml(g.romUrl || g.url)}" data-launch-player="${g.player}" data-launch-title="${escapeHtml(gameTitle)}" data-launch-page="${g.consolePage}" title="Toque para jogar ${escapeHtml(gameTitle)}">
+          ${coverHtml}
           <div class="card-badges">
             <span class="pill ${g.systemPill}">${g.system}</span>
-            <span class="pill ${isBr ? 'br' : ''}">${escapeHtml(g.region)}</span>
+            <span class="pill ${isBr ? 'br' : ''}">${escapeHtml(gameRegion)}</span>
           </div>
-          <button class="fav-btn ${isFav ? 'active' : ''}" type="button" data-fav="${escapeHtml(g.id)}" title="Favoritar jogo" aria-label="Favoritar ${escapeHtml(g.title)}">
+          <button class="fav-btn ${isFav ? 'active' : ''}" type="button" data-fav="${escapeHtml(gameId)}" title="Favoritar jogo" aria-label="Favoritar ${escapeHtml(gameTitle)}">
             <svg viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
           </button>
         </div>
         <div class="card-info">
           <div>
-            <div class="card-title">${escapeHtml(g.title)}</div>
+            <div class="card-title">${escapeHtml(gameTitle)}</div>
             <div class="card-sub-row">
-              <span>${escapeHtml(g.genre)}</span>
-              <span class="hw-spec ${reqClass}" style="margin:0;padding:2px 6px;font-size:9px">${escapeHtml(g.hwText)}</span>
+              <span>${escapeHtml(gameGenre)}</span>
+              <span class="hw-spec ${reqClass}" style="margin:0;padding:2px 6px;font-size:9px">${escapeHtml(g.hwText || 'Leve')}</span>
             </div>
           </div>
           <div class="card-actions">
-            <button class="btn-play" type="button" data-launch-rom="${escapeHtml(g.romUrl)}" data-launch-player="${g.player}" data-launch-title="${escapeHtml(g.title)}" data-launch-page="${g.consolePage}">
+            <button class="btn-play" type="button" data-launch-rom="${escapeHtml(g.romUrl || g.url)}" data-launch-player="${g.player}" data-launch-title="${escapeHtml(gameTitle)}" data-launch-page="${g.consolePage}">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               Jogar Agora
             </button>
@@ -2991,21 +3129,48 @@ document.querySelectorAll('[data-tab-system]').forEach(tab => {
 // Search input handling
 const mainSearch = document.querySelector('#main-search-input');
 const mainSearchClear = document.querySelector('#main-search-clear');
+const searchResultsClear = document.querySelector('#search-results-clear');
+let searchScrollTimer = null;
+
+function scrollResultsIntoViewIfNeeded() {
+  const jog = document.getElementById('jogar-agora');
+  if (!jog) return;
+  const rect = jog.getBoundingClientRect();
+  if (rect.top > window.innerHeight * 0.45 || rect.bottom < 120) {
+    jog.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function clearHomeSearch(focusInput) {
+  if (!mainSearch) return;
+  clearTimeout(searchScrollTimer);
+  mainSearch.value = '';
+  if (mainSearchClear) mainSearchClear.classList.remove('visible');
+  renderGrid();
+  if (focusInput) mainSearch.focus();
+}
 
 if (mainSearch) {
   mainSearch.addEventListener('input', () => {
-    if (mainSearchClear) mainSearchClear.classList.toggle('visible', mainSearch.value.length > 0);
+    const val = mainSearch.value;
+    if (mainSearchClear) mainSearchClear.classList.toggle('visible', val.length > 0);
+    if (val.trim().length > 0 && activeTabSystem !== 'Todos') {
+      activeTabSystem = 'Todos';
+      document.querySelectorAll('[data-tab-system]').forEach(t => t.classList.toggle('active', t.dataset.tabSystem === 'Todos'));
+    }
     renderGrid();
+    clearTimeout(searchScrollTimer);
+    if (val.trim().length > 0) {
+      searchScrollTimer = setTimeout(scrollResultsIntoViewIfNeeded, 160);
+    }
   });
 }
 
 if (mainSearchClear) {
-  mainSearchClear.addEventListener('click', () => {
-    mainSearch.value = '';
-    mainSearchClear.classList.remove('visible');
-    renderGrid();
-    mainSearch.focus();
-  });
+  mainSearchClear.addEventListener('click', () => clearHomeSearch(true));
+}
+if (searchResultsClear) {
+  searchResultsClear.addEventListener('click', () => clearHomeSearch(false));
 }
 
 document.querySelectorAll('.search-tag-btn').forEach(btn => {
@@ -3326,6 +3491,16 @@ function startRunner() {
   draw();
 }
 
+window.addEventListener('continue:catalog-ready', () => {
+  updateFavBadge();
+  renderGrid();
+});
+window.addEventListener('continue:favorites-updated', () => {
+  updateFavBadge();
+  renderGrid();
+});
+
+updateTodosTabBadge();
 updateFavBadge();
 renderGrid();
 </script>
