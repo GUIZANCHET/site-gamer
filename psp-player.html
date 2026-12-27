@@ -28,14 +28,98 @@
     line-height: 1.6;
     pointer-events: none;
     z-index: 20;
-    background: radial-gradient(circle at 50% 40%, rgba(0, 229, 255, 0.08), rgba(10, 12, 20, 0.98) 70%);
+    background: radial-gradient(circle at 50% 40%, rgba(0, 229, 255, 0.09), rgba(10, 12, 20, 0.98) 70%);
   }
   #notice b { color: #00E5FF; display: block; font-size: 16px; margin-bottom: 6px; }
+  .psp-load-card {
+    background: rgba(16, 22, 35, 0.94);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78);
+    border-radius: 14px;
+    padding: 22px 24px;
+    width: min(460px, 92vw);
+    text-align: left;
+  }
+  .psp-load-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .psp-load-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #00E5FF;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    padding: 5px 9px;
+    border-radius: 999px;
+  }
+  .psp-load-pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #00E5FF;
+    box-shadow: 0 0 8px #00E5FF;
+    animation: pspPulse 1.1s ease-in-out infinite;
+  }
+  .psp-load-title {
+    color: #FFFFFF;
+    font: 700 15.5px/1.35 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    margin: 0 0 6px 0;
+    word-break: break-word;
+  }
+  .psp-load-stage {
+    color: #D0D7DE;
+    font: 600 13px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    margin-bottom: 12px;
+  }
+  .psp-load-track {
+    position: relative;
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-bottom: 9px;
+  }
+  .psp-load-bar {
+    height: 100%;
+    width: 6%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #00B8D4, #00E5FF, #64FFDA);
+    transition: width 0.22s ease;
+  }
+  .psp-load-bar.is-indeterminate {
+    width: 38% !important;
+    animation: pspIndeterminate 1.35s ease-in-out infinite;
+  }
+  .psp-load-detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font: 600 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #9AA5B8;
+    flex-wrap: wrap;
+  }
+  @keyframes pspPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.82); }
+  }
+  @keyframes pspIndeterminate {
+    0% { transform: translateX(-85%); }
+    50% { transform: translateX(105%); }
+    100% { transform: translateX(255%); }
+  }
 </style>
-<script src="assets/storage-config.js?v=4"></script>
+<script src="assets/storage-config.js?v=6"></script>
 <script src="assets/gamepad-profiles.js?v=1"></script>
 <script src="assets/gamepad-runtime.js?v=1"></script>
-<script src="assets/gamepad-mapper.js?v=7"></script>
+<script src="assets/gamepad-mapper.js?v=9"></script>
 <script src="assets/virtual-gamepad.js?v=7"></script>
 <!-- Vercel Web Analytics -->
 <script>
@@ -52,7 +136,7 @@
     <div id="notice">
       <div>
         <b>🚀 PREPARANDO PLAYSTATION PORTABLE…</b>
-        🎮 Carregando emulador PPSSPP com suporte a Threads WebAssembly e alta fidelidade gráfica.<br>
+        🎮 Carregando emulador PPSSPP com perfil leve 1x nativo (480×272) e WebAssembly Threads.<br>
         📱 No celular, analógico virtual, D-Pad, L, R e os botões △ ○ ✕ □ aparecem direto na tela!
       </div>
     </div>
@@ -66,27 +150,152 @@ function escapeHtml(str) {
   }[c]));
 }
 
+const PSP_QUALITY_KEY = 'continue_psp_quality_v1';
+const VALID_QUALITIES = ['leve', 'equilibrado', 'hd'];
+const QUALITY_META = {
+  leve: {
+    badge: '⚡ Perfil Leve 1x (480×272)',
+    drawerLabel: '⚡ Qualidade: Leve 1x (Padrão Fluido)'
+  },
+  equilibrado: {
+    badge: '⚖️ Perfil Equilibrado 1x (480×272)',
+    drawerLabel: '⚖️ Qualidade: Equilibrado 1x'
+  },
+  hd: {
+    badge: '✨ Nitidez 2x HD (960×544 • Só 2D PC)',
+    drawerLabel: '✨ Qualidade: Nitidez 2x HD (Só 2D PC)'
+  }
+};
+
+function safeGetStorage(key) {
+  try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+}
+
+function safeSetStorage(key, value) {
+  try { if (window.localStorage) window.localStorage.setItem(key, value); } catch (e) {}
+}
+
 const query = new URLSearchParams(location.search);
 const rom = query.get('rom') || '';
 const title = query.get('title') || 'Jogo de PSP';
-const resParam = (query.get('res') || '1x').toLowerCase();
-const internalRes = resParam === '2x' ? '960x544' : '480x272';
 const notice = document.querySelector('#notice');
 document.title = title + ' — PlayStation Portable';
+window.EJS_core = 'psp';
+
+function resolveActiveQuality() {
+  const qParam = (query.get('quality') || '').trim().toLowerCase();
+  if (VALID_QUALITIES.includes(qParam)) {
+    safeSetStorage(PSP_QUALITY_KEY, qParam);
+    return qParam;
+  }
+  const legacyRes = (query.get('res') || '').trim().toLowerCase();
+  if (legacyRes === '2x') {
+    return 'hd';
+  }
+  const stored = (safeGetStorage(PSP_QUALITY_KEY) || '').trim().toLowerCase();
+  if (VALID_QUALITIES.includes(stored)) {
+    return stored;
+  }
+  // Padrão SEMPRE o perfil leve/liso medido, em qualquer aparelho (mobile ou desktop)
+  return 'leve';
+}
+
+const activeQuality = resolveActiveQuality();
+
+/**
+ * Constrói as opções oficiais do core @emulatorjs/core-ppsspp.
+ * IMPORTANTE (medido em benchmark real): ppsspp_frameskip e ppsspp_auto_frameskip
+ * permanecem SEMPRE 'disabled' em 100% dos perfis para evitar o bug de sincronização
+ * de threads no WebAssembly que derruba a taxa de quadros.
+ */
+function buildPspCoreOptions(quality) {
+  const mode = VALID_QUALITIES.includes(quality) ? quality : 'leve';
+  const base = {
+    'ppsspp_cpu_core': 'IR JIT',
+    'ppsspp_fast_memory': 'enabled',
+    'ppsspp_ignore_bad_memory_access': 'enabled',
+    'ppsspp_io_timing_method': 'Fast',
+    'ppsspp_force_lag_sync': 'disabled',
+    'ppsspp_locked_cpu_speed': '222MHz',
+    'ppsspp_cache_iso': 'disabled',
+    'ppsspp_internal_resolution': '480x272',
+    'ppsspp_mulitsample_level': 'Disabled',
+    'ppsspp_frameskip': 'disabled',
+    'ppsspp_frameskiptype': 'Number of frames',
+    'ppsspp_auto_frameskip': 'disabled',
+    'ppsspp_frame_duplication': 'disabled',
+    'ppsspp_inflight_frames': 'No buffer',
+    'ppsspp_skip_buffer_effects': 'disabled',
+    'ppsspp_disable_range_culling': 'disabled',
+    'ppsspp_skip_gpu_readbacks': 'enabled',
+    'ppsspp_lazy_texture_caching': 'enabled',
+    'ppsspp_spline_quality': 'Low',
+    'ppsspp_lower_resolution_for_effects': 'Aggressive',
+    'ppsspp_gpu_hardware_transform': 'enabled',
+    'ppsspp_software_skinning': 'enabled',
+    'ppsspp_hardware_tesselation': 'disabled',
+    'ppsspp_texture_scaling_level': 'disabled',
+    'ppsspp_texture_deposterize': 'disabled',
+    'ppsspp_texture_shader': 'disabled',
+    'ppsspp_texture_anisotropic_filtering': 'disabled',
+    'ppsspp_texture_filtering': 'Nearest',
+    'ppsspp_smart_2d_texture_filtering': 'disabled',
+    'vsync': 'disabled'
+  };
+
+  if (mode === 'equilibrado') {
+    base['ppsspp_locked_cpu_speed'] = 'disabled';
+    base['ppsspp_texture_filtering'] = 'Auto';
+  } else if (mode === 'hd') {
+    base['ppsspp_locked_cpu_speed'] = 'disabled';
+    base['ppsspp_texture_filtering'] = 'Auto';
+    base['ppsspp_internal_resolution'] = '960x544';
+  }
+
+  // Garantia inviolável em todos os presets:
+  base['ppsspp_frameskip'] = 'disabled';
+  base['ppsspp_auto_frameskip'] = 'disabled';
+  return base;
+}
+
+function switchPspQuality(nextQuality) {
+  const target = VALID_QUALITIES.includes(nextQuality) ? nextQuality : 'leve';
+  safeSetStorage(PSP_QUALITY_KEY, target);
+  try {
+    if (window.top !== window.self && window.parent) {
+      window.parent.postMessage({ type: 'continue:psp-quality-changed', quality: target }, '*');
+    }
+  } catch (e) {}
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete('res');
+  nextUrl.searchParams.set('quality', target);
+  window.location.href = nextUrl.toString();
+}
+
+window.addEventListener('message', (ev) => {
+  if (!ev || !ev.data || ev.data.type !== 'continue:psp-set-quality') return;
+  const requested = String(ev.data.quality || '').trim().toLowerCase();
+  if (VALID_QUALITIES.includes(requested) && requested !== activeQuality) {
+    switchPspQuality(requested);
+  }
+});
 
 if (window.ContinueVirtualGamepad) {
   const pspActions = [
     {
-      id: 'cvg-psp-res',
-      getLabel: () => internalRes === '960x544'
-        ? '🎮 Resolução: 2x HD (clique p/ 1x Nativa)'
-        : '🎮 Resolução: 1x Nativa (clique p/ 2x HD)',
-      onClick: () => {
-        const nextUrl = new URL(window.location.href);
-        if (resParam === '2x') nextUrl.searchParams.delete('res');
-        else nextUrl.searchParams.set('res', '2x');
-        window.location.href = nextUrl.toString();
-      }
+      id: 'cvg-psp-q-leve',
+      getLabel: () => (activeQuality === 'leve' ? '✓ ' : '') + QUALITY_META.leve.drawerLabel,
+      onClick: () => switchPspQuality('leve')
+    },
+    {
+      id: 'cvg-psp-q-eq',
+      getLabel: () => (activeQuality === 'equilibrado' ? '✓ ' : '') + QUALITY_META.equilibrado.drawerLabel,
+      onClick: () => switchPspQuality('equilibrado')
+    },
+    {
+      id: 'cvg-psp-q-hd',
+      getLabel: () => (activeQuality === 'hd' ? '✓ ' : '') + QUALITY_META.hd.drawerLabel,
+      onClick: () => switchPspQuality('hd')
     }
   ];
   if (window.top !== window.self) {
@@ -101,6 +310,289 @@ if (window.ContinueVirtualGamepad) {
     title: title,
     extraActions: pspActions
   });
+}
+
+/**
+ * Pre-seed de opções do core para o EmulatorJS.
+ * O EmulatorJS (getCoreSettings) retorna string vazia se 'ejs-1-psp-<title>-settings'
+ * não existir no localStorage na 1ª visita. Semear { settings } garante que o 1º boot
+ * já nasça com o perfil leve ativo, sem sobrescrever EJS_defaultControls.
+ */
+function preSeedPspCoreSettings(gameTitle, targetOptions) {
+  try {
+    if (!window.localStorage) return;
+    const primaryKey = 'ejs-1-psp-' + gameTitle + '-settings';
+
+    // Sanitiza quaisquer chaves anteriores de PSP para garantir frameskip sempre desligado
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('ejs-') || !k.includes('-psp-')) continue;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k) || 'null');
+        if (parsed && parsed.settings && typeof parsed.settings === 'object') {
+          parsed.settings['ppsspp_frameskip'] = 'disabled';
+          parsed.settings['ppsspp_auto_frameskip'] = 'disabled';
+          localStorage.setItem(k, JSON.stringify(parsed));
+        }
+      } catch (e) {}
+    }
+
+    let existing = null;
+    try { existing = JSON.parse(localStorage.getItem(primaryKey) || 'null'); } catch (e) { existing = null; }
+    const prevSettings = (existing && existing.settings && typeof existing.settings === 'object')
+      ? existing.settings
+      : {};
+
+    const mergedSettings = Object.assign({}, prevSettings, targetOptions, {
+      'ppsspp_frameskip': 'disabled',
+      'ppsspp_auto_frameskip': 'disabled'
+    });
+
+    const hasFullUserSave = Boolean(
+      existing &&
+      existing.controlSettings &&
+      typeof existing.controlSettings === 'object' &&
+      Array.isArray(existing.cheats)
+    );
+
+    const payload = hasFullUserSave
+      ? {
+          controlSettings: existing.controlSettings,
+          settings: mergedSettings,
+          cheats: existing.cheats
+        }
+      : {
+          settings: mergedSettings
+        };
+
+    localStorage.setItem(primaryKey, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+function formatMb(bytes) {
+  return (bytes / 1048576).toFixed(1).replace('.', ',');
+}
+
+function sanitizeNegativePctText(rawText) {
+  if (!rawText) return '';
+  return String(rawText).replace(/-\s*\d+%/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+function createHonestLoadingController(gameTitle, qualityMode) {
+  const meta = QUALITY_META[qualityMode] || QUALITY_META.leve;
+  const startedAt = Date.now();
+  let finished = false;
+  let currentStage = '1/4 Preparando motor PPSSPP WebAssembly…';
+  let currentPct = null;
+  let currentBytesText = 'Iniciando ambiente multithread';
+
+  notice.style.display = 'grid';
+  notice.innerHTML = `
+    <div class="psp-load-card" id="psp-load-card">
+      <div class="psp-load-top">
+        <span class="psp-load-badge"><span class="psp-load-pulse"></span><span id="psp-load-profile">${escapeHtml(meta.badge)}</span></span>
+        <span style="font:600 11.5px ui-monospace,monospace;color:#00E5FF" id="psp-load-elapsed">0s</span>
+      </div>
+      <div class="psp-load-title">${escapeHtml(gameTitle)}</div>
+      <div class="psp-load-stage" id="psp-load-stage">${escapeHtml(currentStage)}</div>
+      <div class="psp-load-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="psp-load-track">
+        <div class="psp-load-bar is-indeterminate" id="psp-load-bar"></div>
+      </div>
+      <div class="psp-load-detail">
+        <span id="psp-load-detail">${escapeHtml(currentBytesText)}</span>
+        <span id="psp-load-pct">aguarde…</span>
+      </div>
+    </div>
+  `;
+
+  const stageEl = document.getElementById('psp-load-stage');
+  const barEl = document.getElementById('psp-load-bar');
+  const trackEl = document.getElementById('psp-load-track');
+  const detailEl = document.getElementById('psp-load-detail');
+  const pctEl = document.getElementById('psp-load-pct');
+  const elapsedEl = document.getElementById('psp-load-elapsed');
+
+  function paint() {
+    if (finished) return;
+    const sec = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+    if (elapsedEl) elapsedEl.textContent = sec + 's';
+    if (stageEl) stageEl.textContent = currentStage;
+    if (detailEl) detailEl.textContent = currentBytesText;
+    if (typeof currentPct === 'number' && Number.isFinite(currentPct)) {
+      const clamped = Math.max(0, Math.min(100, Math.round(currentPct)));
+      if (barEl) {
+        barEl.classList.remove('is-indeterminate');
+        barEl.style.width = Math.max(4, clamped) + '%';
+      }
+      if (trackEl) trackEl.setAttribute('aria-valuenow', String(clamped));
+      if (pctEl) pctEl.textContent = clamped + '%';
+    } else {
+      if (barEl) barEl.classList.add('is-indeterminate');
+      if (trackEl) trackEl.removeAttribute('aria-valuenow');
+      if (pctEl) pctEl.textContent = 'ativo • ' + sec + 's';
+    }
+  }
+
+  function classifyUrl(u) {
+    const lower = String(u || '').toLowerCase();
+    if (/\.(cso|iso|pbp|chd)(\?|$)/.test(lower) || lower.includes('/psp/')) return 'rom';
+    if (lower.includes('ppsspp-assets')) return 'assets';
+    if (lower.includes('ppsspp') && (lower.includes('.data') || lower.includes('.wasm'))) return 'core';
+    return null;
+  }
+
+  // Hook somente-leitura em XMLHttpRequest para capturar bytes reais sem duplicar download
+  if (!window.__pspXhrProgressHooked && window.XMLHttpRequest) {
+    window.__pspXhrProgressHooked = true;
+    const origOpen = XMLHttpRequest.prototype.open;
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this.__pspMethod = String(method || 'GET').toUpperCase();
+      this.__pspUrl = String(url || '');
+      return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function () {
+      if (this.__pspMethod === 'GET' && typeof window.__pspOnXhrAttach === 'function') {
+        try { window.__pspOnXhrAttach(this, this.__pspUrl); } catch (e) {}
+      }
+      return origSend.apply(this, arguments);
+    };
+  }
+
+  window.__pspOnXhrAttach = (xhr, url) => {
+    if (finished) return;
+    const kind = classifyUrl(url);
+    if (!kind) return;
+    const reqStart = Date.now();
+
+    if (kind === 'core') {
+      currentStage = '1/4 Baixando motor PPSSPP WebAssembly…';
+      currentPct = 0;
+      currentBytesText = 'Conectando ao CDN do emulador…';
+      paint();
+    } else if (kind === 'assets') {
+      currentStage = '2/4 Baixando arquivos de sistema do PSP…';
+      currentPct = 0;
+      currentBytesText = 'Preparando fontes e recursos…';
+      paint();
+    } else if (kind === 'rom') {
+      currentStage = '3/4 Baixando imagem compactada do jogo…';
+      currentPct = 0;
+      currentBytesText = 'Iniciando transferência da imagem…';
+      paint();
+    }
+
+    xhr.addEventListener('progress', (e) => {
+      if (finished) return;
+      const loaded = Math.max(0, Number(e.loaded) || 0);
+      const total = Number(e.total) || 0;
+      const dtSec = Math.max(0.15, (Date.now() - reqStart) / 1000);
+      const speedMb = (loaded / 1048576) / dtSec;
+      const speedStr = speedMb >= 0.1 ? ' • ' + speedMb.toFixed(1).replace('.', ',') + ' MB/s' : '';
+
+      if (total > 0) {
+        currentPct = Math.max(0, Math.min(100, Math.floor((loaded / total) * 100)));
+        currentBytesText = formatMb(loaded) + ' MB / ' + formatMb(total) + ' MB' + speedStr;
+      } else {
+        currentPct = null;
+        currentBytesText = formatMb(loaded) + ' MB recebidos' + speedStr;
+      }
+      paint();
+    });
+
+    xhr.addEventListener('load', () => {
+      if (finished) return;
+      const okStatus = (xhr.status >= 200 && xhr.status < 400) || xhr.status === 0;
+      if (!okStatus) {
+        if (kind === 'rom') {
+          finish();
+          showRomMissingScreen();
+        }
+        return;
+      }
+      if (kind === 'rom') {
+        currentStage = '4/4 Montando imagem CSO e iniciando jogo…';
+        currentPct = 100;
+        currentBytesText = 'Download concluído • Inicializando PPSSPP…';
+        paint();
+      }
+    });
+
+    xhr.addEventListener('error', () => {
+      if (finished) return;
+      if (kind === 'rom') {
+        finish();
+        showRomMissingScreen();
+      }
+    });
+  };
+
+  function syncAndSanitizeEjsDom() {
+    if (finished) return;
+    if (window.EJS_emulator && window.EJS_emulator.started === true) {
+      finish();
+      return;
+    }
+    const gameRoot = document.getElementById('game');
+    if (!gameRoot) return;
+
+    if (
+      (window.EJS_emulator && window.EJS_emulator.failedToStart === true) ||
+      gameRoot.querySelector('.ejs_error_text')
+    ) {
+      finish();
+      return;
+    }
+
+    // Se o EmulatorJS exigir clique num botão "Iniciar", libera a tela imediatamente
+    const startBtn = gameRoot.querySelector('.ejs_start_button');
+    if (startBtn && startBtn.offsetParent !== null) {
+      finish();
+      return;
+    }
+
+    const loadEl = gameRoot.querySelector('.ejs_loading_text');
+    if (loadEl && loadEl.textContent) {
+      const raw = loadEl.textContent;
+      if (/-\s*\d+%/.test(raw)) {
+        loadEl.textContent = sanitizeNegativePctText(raw);
+      }
+      const clean = sanitizeNegativePctText(raw);
+      if (/descompactando emulador/i.test(clean)) {
+        currentStage = '1/4 Extraindo motor PPSSPP WebAssembly…';
+        const m = clean.match(/(\d{1,3})%/);
+        currentPct = m ? Math.max(0, Math.min(100, Number(m[1]))) : null;
+        currentBytesText = 'Preparando threads WebAssembly…';
+      } else if (/descompactando dados do jogo/i.test(clean)) {
+        currentStage = '4/4 Verificando imagem CSO compactada…';
+        const m = clean.match(/(\d{1,3})%/);
+        currentPct = m ? Math.max(0, Math.min(100, Number(m[1]))) : null;
+        currentBytesText = 'Montando disco virtual no PPSSPP…';
+      }
+    }
+    paint();
+  }
+
+  const gameContainer = document.getElementById('game');
+  let observer = null;
+  if (gameContainer && window.MutationObserver) {
+    observer = new MutationObserver(syncAndSanitizeEjsDom);
+    observer.observe(gameContainer, { childList: true, subtree: true, characterData: true });
+  }
+  const timer = setInterval(syncAndSanitizeEjsDom, 250);
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    clearInterval(timer);
+    if (observer) {
+      try { observer.disconnect(); } catch (e) {}
+    }
+    window.__pspOnXhrAttach = null;
+    notice.style.display = 'none';
+  }
+
+  return { finish };
 }
 
 const isVSCode = /Electron|Code\//i.test(navigator.userAgent);
@@ -156,7 +648,6 @@ function launchEmulator(gameUrl) {
       return;
     }
 
-    // Se já tentou recarregar e ainda assim SharedArrayBuffer não está liberado:
     notice.style.display = 'grid';
     notice.innerHTML = `
       <div style="background:#141a29;padding:26px;border-radius:14px;border:2px solid #FFD700;max-width:500px;text-align:center;pointer-events:auto;color:#eee">
@@ -174,17 +665,8 @@ function launchEmulator(gameUrl) {
 
   try { sessionStorage.removeItem('psp_coi_reloaded'); } catch {}
 
-  // Limpa opções legadas/inválidas ('jit' minúsculo, 'auto_frameskip' bugado) e caches gigantes de IndexedDB
+  // Remove caches gigantes antigos de ROMs no IndexedDB sem apagar as opções pre-seedadas do core
   try {
-    const settingsVersionKey = 'psp_ejs_opts_v3';
-    if (localStorage.getItem(settingsVersionKey) !== '1') {
-      Object.keys(localStorage).forEach(k => {
-        if (k.startsWith('ejs-') && k.includes('-psp-')) {
-          localStorage.removeItem(k);
-        }
-      });
-      localStorage.setItem(settingsVersionKey, '1');
-    }
     if (window.indexedDB && typeof window.indexedDB.databases === 'function') {
       window.indexedDB.databases().then(dbs => {
         (dbs || []).forEach(db => {
@@ -196,13 +678,19 @@ function launchEmulator(gameUrl) {
     }
   } catch (e) {}
 
-  notice.style.display = 'grid';
-  notice.innerHTML = '<div><b>🚀 PREPARANDO PLAYSTATION PORTABLE…</b>Iniciando emulador PPSSPP com aceleração multithread e imagem CSO compactada...</div>';
-  
+  const targetOptions = buildPspCoreOptions(activeQuality);
+  preSeedPspCoreSettings(title, targetOptions);
+  window.__continuePspPerf = {
+    quality: activeQuality,
+    options: Object.assign({}, targetOptions)
+  };
+
+  const loadingUi = createHonestLoadingController(title, activeQuality);
+
   window.EJS_player = '#game';
   window.EJS_core = 'psp';
-  window.EJS_threads = true; // ESSENCIAL PARA PERFORMANCE NO PSP!
-  window.EJS_CacheLimit = 0; // Desativa clonagem de 500MB-900MB no IndexedDB durante o boot!
+  window.EJS_threads = true;
+  window.EJS_CacheLimit = 0;
   window.EJS_cacheConfig = { enabled: false };
   window.EJS_gameUrl = gameUrl;
   window.EJS_gameName = title;
@@ -213,39 +701,8 @@ function launchEmulator(gameUrl) {
     window.ContinueVirtualGamepad.prepareEJS();
   }
 
-  // Otimizações oficiais case-sensitive do core @emulatorjs/core-ppsspp (libretro.cpp)
-  const perf = window.ContinueVirtualGamepad ? window.ContinueVirtualGamepad.getPerfProfile() : { mode: 'quality' };
-  const isTurboPsp = perf.mode === 'turbo' && resParam !== '2x';
-  window.EJS_defaultOptions = {
-    'ppsspp_cpu_core': 'IR JIT',
-    'ppsspp_fast_memory': 'enabled',
-    'ppsspp_ignore_bad_memory_access': 'enabled',
-    'ppsspp_io_timing_method': 'Fast',
-    'ppsspp_force_lag_sync': 'disabled',
-    'ppsspp_locked_cpu_speed': 'disabled',
-    'ppsspp_cache_iso': 'disabled',
-    'ppsspp_internal_resolution': internalRes,
-    'ppsspp_frameskip': isTurboPsp ? '1' : 'disabled',
-    'ppsspp_frameskiptype': 'Number of frames',
-    'ppsspp_auto_frameskip': isTurboPsp ? 'enabled' : 'disabled',
-    'ppsspp_frame_duplication': 'enabled',
-    'ppsspp_inflight_frames': 'No buffer',
-    'ppsspp_skip_buffer_effects': 'disabled',
-    'ppsspp_disable_range_culling': 'disabled',
-    'ppsspp_skip_gpu_readbacks': 'enabled',
-    'ppsspp_lazy_texture_caching': 'enabled',
-    'ppsspp_spline_quality': 'Low',
-    'ppsspp_lower_resolution_for_effects': 'Aggressive',
-    'ppsspp_gpu_hardware_transform': 'enabled',
-    'ppsspp_software_skinning': 'enabled',
-    'ppsspp_hardware_tesselation': 'disabled',
-    'ppsspp_texture_scaling_level': 'disabled',
-    'ppsspp_texture_deposterize': 'disabled',
-    'ppsspp_texture_anisotropic_filtering': 'disabled',
-    'ppsspp_texture_filtering': 'Auto',
-    'ppsspp_smart_2d_texture_filtering': 'disabled',
-    'vsync': 'enabled'
-  };
+  window.EJS_defaultOptions = targetOptions;
+  window.EJS_hideSettings = ['ppsspp_frameskip', 'ppsspp_auto_frameskip'];
 
   // Controles padrão PSP (D-Pad, Analógico Virtual, △, ○, ✕, □, L, R, Start, Select)
   window.EJS_defaultControls = window.ContinueControls
@@ -264,20 +721,40 @@ function launchEmulator(gameUrl) {
           9: { value: 's', value2: 'BUTTON_4' },          // PSP △ (Triangle)
           10: { value: 'q', value2: 'LEFT_TOP_SHOULDER' }, // PSP L
           11: { value: 'e', value2: 'RIGHT_TOP_SHOULDER' },// PSP R
-          16: { value: 'j', value2: 'AXIS_X_MINUS' },     // Analog Left
-          17: { value: 'l', value2: 'AXIS_X_PLUS' },      // Analog Right
-          18: { value: 'i', value2: 'AXIS_Y_MINUS' },     // Analog Up
-          19: { value: 'k', value2: 'AXIS_Y_PLUS' }       // Analog Down
+          16: { value: 'l', value2: 'LEFT_STICK_X:+1' },  // Analog Right
+          17: { value: 'j', value2: 'LEFT_STICK_X:-1' },  // Analog Left
+          18: { value: 'k', value2: 'LEFT_STICK_Y:+1' },  // Analog Down
+          19: { value: 'i', value2: 'LEFT_STICK_Y:-1' }   // Analog Up
         },
         1: {}, 2: {}, 3: {}
       };
 
-  window.EJS_onGameStart = () => { notice.style.display = 'none'; };
-  window.EJS_ready = () => { notice.style.display = 'none'; };
+  function applyRuntimeVsync() {
+    try {
+      const wantVsync = targetOptions.vsync === 'enabled';
+      const em = window.EJS_emulator;
+      if (em && typeof em.changeSettingOption === 'function') {
+        em.changeSettingOption('vsync', wantVsync ? 'enabled' : 'disabled');
+      } else if (em && em.gameManager && em.gameManager.functions && typeof em.gameManager.functions.setVSync === 'function') {
+        em.gameManager.functions.setVSync(wantVsync);
+      } else if (em && em.gameManager && typeof em.gameManager.setVSync === 'function') {
+        em.gameManager.setVSync(wantVsync);
+      }
+    } catch (e) {}
+  }
+
+  window.EJS_onGameStart = () => {
+    applyRuntimeVsync();
+    loadingUi.finish();
+  };
+  window.EJS_ready = () => {
+    applyRuntimeVsync();
+  };
 
   const loader = document.createElement('script');
   loader.src = window.EJS_pathtodata + 'loader.js';
   loader.onerror = () => {
+    loadingUi.finish();
     notice.style.display = 'grid';
     notice.innerHTML = '<div style="background:#141a29;padding:26px;border-radius:14px;border:2px solid #00E5FF;max-width:500px;pointer-events:auto;color:#eee;box-shadow:0 8px 32px rgba(0,229,255,0.25)"><b style="color:#00E5FF;font-size:16px;margin-bottom:8px">✕ ERRO AO BAIXAR O JOGO NA NUVEM</b>O arquivo do jogo não está disponível na nuvem ou deu 404.<br><br>👉 <b>Escolha o arquivo do jogo (.iso / .cso / .pbp) no seu aparelho para jogar agora:</b><br><br><label style="display:inline-block;background:#00E5FF;color:#0A0C14;font-weight:bold;padding:12px 24px;border-radius:8px;cursor:pointer;font-size:14px">📁 Escolher Arquivo (.iso / .cso / .pbp)<input type="file" id="fallback-rom-input" accept=".iso,.cso,.chd,.pbp,.zip" style="display:none"></label></div>';
     const fallbackInput = document.getElementById('fallback-rom-input');
@@ -297,7 +774,7 @@ function showRomMissingScreen() {
     <div style="font-size:40px;margin-bottom:8px">🚀</div>
     <b style="color:#FFF;font-size:18px;display:block;margin-bottom:6px">${escapeHtml(title)}</b>
     <p style="color:#FFD700;font-size:13px;font-weight:bold;margin:0 0 10px 0">⚠️ Este jogo de PSP ainda não foi sincronizado na nuvem.</p>
-    <p style="color:#9AA5B8;font-size:13px;margin:0 0 18px 0">Como jogos de PSP são avançados e podem ter mais de 500MB, você pode jogar agora selecionando o arquivo do jogo (.iso / .cso / .pbp) do seu aparelho:</p>
+    <p style="color:#9AA5B8;font-size:13px;margin:0 0 18px 0">Como jogos de PSP podem ter centenas de MB, você pode jogar agora selecionando o arquivo do jogo (.iso / .cso / .pbp) do seu aparelho:</p>
     <label style="display:inline-block;background:#00E5FF;color:#0A0C14;font-weight:bold;padding:12px 24px;border-radius:8px;cursor:pointer;font-size:14px;box-shadow:0 4px 14px rgba(0,229,255,0.4)">
       📁 Selecionar Arquivo do Jogo (.iso / .cso / .pbp)
       <input type="file" id="direct-rom-input" accept=".iso,.cso,.chd,.pbp,.zip" style="display:none">
@@ -320,7 +797,21 @@ if (isVSCode) {
   notice.innerHTML = '<div><b>✕ JOGO NÃO ENCONTRADO</b>Escolha outro jogo na lista do PlayStation Portable.</div>';
 } else {
   const finalRom = window.ContinueStorage ? window.ContinueStorage.resolveUrl(rom) : rom;
-  launchEmulator(finalRom);
+  if (!finalRom.startsWith('blob:')) {
+    notice.style.display = 'grid';
+    notice.innerHTML = '<div><b>🚀 VERIFICANDO IMAGEM DO JOGO…</b>Conectando ao servidor de jogos PSP…</div>';
+    fetch(finalRom, { method: 'HEAD' }).then(res => {
+      if (!res.ok && res.status === 404) {
+        showRomMissingScreen();
+      } else {
+        launchEmulator(finalRom);
+      }
+    }).catch(() => {
+      launchEmulator(finalRom);
+    });
+  } else {
+    launchEmulator(finalRom);
+  }
 }
 </script>
 </body>

@@ -1801,7 +1801,7 @@ body.emulator-running .topbar-wrap {
       </a>
       <a class="nav-link" href="psp.html">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><rect x="6.5" y="8" width="11" height="8" rx="1" fill="rgba(0,229,255,0.3)"/><circle cx="4.5" cy="12" r=".75" fill="currentColor"/><circle cx="19.5" cy="12" r=".75" fill="currentColor"/></svg>
-        PSP <span class="nav-badge">2</span>
+        PSP <span class="nav-badge" id="nav-psp-count">2</span>
       </a>
       <a class="nav-link" href="snes.html#recentes" title="Ver jogos favoritados">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
@@ -2118,14 +2118,14 @@ body.emulator-running .topbar-wrap {
         <a class="console-hub-card theme-psp" href="psp.html">
           <img class="console-card-photo" src="/assets/consoles/psp.webp?v=2" alt="" aria-hidden="true" loading="lazy" decoding="async" onerror="this.style.display='none'">
           <div class="hub-card-top">
-            <span class="hub-card-count">2 Blockbusters</span>
+            <span class="hub-card-count" id="hub-psp-count">2 Jogos</span>
           </div>
           <div class="hub-card-body">
             <h3 class="hub-card-title">PSP (PlayStation)</h3>
-            <span class="hub-card-gen">Portátil 16:9 • GTA Vice City Stories e Spider-Man</span>
+            <span class="hub-card-gen">Portátil 16:9 • Perfil Leve 1x Nativo</span>
             <div class="hw-spec req-heavy">
               <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              3D Avançado • PC/Celular
+              3D Pesados • Melhor no PC
             </div>
           </div>
           <div class="hub-card-footer">
@@ -2704,7 +2704,7 @@ const curatedGames = [
     region: '16:9 Widescreen',
     genre: 'Mundo Aberto / Ação',
     hwReq: 'heavy',
-    hwText: '3D Avançado',
+    hwText: '⚠️ 3D Pesado (PC)',
     cover: 'assets/covers/psp/grand-theft-auto-vice-city-stories.png',
     romUrl: '/psp/Grand%20Theft%20Auto%20-%20Vice%20City%20Stories%20(USA).cso',
     player: 'psp-player.html',
@@ -2718,7 +2718,7 @@ const curatedGames = [
     region: '16:9 Widescreen',
     genre: 'Ação / Heróis',
     hwReq: 'heavy',
-    hwText: '3D Avançado',
+    hwText: '⚠️ 3D Pesado (PC)',
     cover: 'assets/covers/psp/spider-man-freund-oder-feind.png',
     romUrl: '/psp/Spider-Man%20-%20Freund%20oder%20Feind%20(Germany).cso',
     player: 'psp-player.html',
@@ -3068,7 +3068,7 @@ function renderGrid() {
     return `
       <article class="game-card">
         <div class="boxart-wrap" data-launch-rom="${escapeHtml(g.romUrl)}" data-launch-player="${g.player}" data-launch-title="${escapeHtml(g.title)}" data-launch-page="${g.consolePage}" title="Toque para jogar ${escapeHtml(g.title)}">
-          <img class="boxart-img" src="${escapeHtml(g.cover)}" alt="Capa de ${escapeHtml(g.title)}" loading="lazy" decoding="async"${g.system === 'NES' ? ' data-nes-fallback="1"' : ''}>
+          <img class="boxart-img" src="${escapeHtml(g.cover)}" alt="Capa de ${escapeHtml(g.title)}" loading="lazy" decoding="async"${g.system === 'NES' ? ' data-nes-fallback="1"' : ''}${g.system === 'PSP' ? ' data-psp-fallback="1"' : ''}>
           <div class="card-badges">
             <span class="pill ${g.systemPill}">${g.system}</span>
             <span class="pill ${isBr ? 'br' : ''}">${escapeHtml(g.region)}</span>
@@ -3518,11 +3518,18 @@ const NES_FALLBACK_COVER_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURICo
   '</svg>'
 );
 
+const PSP_FALLBACK_COVER_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480"><rect width="360" height="480" fill="#0b1324"/><rect x="16" y="16" width="328" height="448" rx="18" fill="none" stroke="#00E5FF" stroke-opacity="0.4" stroke-width="2"/><circle cx="180" cy="215" r="68" fill="none" stroke="#00E5FF" stroke-opacity="0.28" stroke-width="3"/><circle cx="180" cy="215" r="22" fill="none" stroke="#00E5FF" stroke-opacity="0.5" stroke-width="2.5"/><text x="180" y="76" text-anchor="middle" fill="#00E5FF" font-family="monospace" font-weight="700" font-size="16" letter-spacing="2">PLAYSTATION</text><text x="180" y="98" text-anchor="middle" fill="#00E5FF" font-family="monospace" font-weight="700" font-size="14" letter-spacing="2">PORTABLE</text><text x="180" y="366" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,sans-serif" font-weight="800" font-size="22">JOGO PSP</text></svg>'
+);
+
 document.addEventListener('error', (e) => {
   const t = e.target;
   if (t && t.tagName === 'IMG' && t.dataset.nesFallback === '1' && t.dataset.fallbackApplied !== '1') {
     t.dataset.fallbackApplied = '1';
     t.src = NES_FALLBACK_COVER_SVG;
+  } else if (t && t.tagName === 'IMG' && t.dataset.pspFallback === '1' && t.dataset.fallbackApplied !== '1') {
+    t.dataset.fallbackApplied = '1';
+    t.src = PSP_FALLBACK_COVER_SVG;
   }
 }, true);
 
@@ -3574,9 +3581,67 @@ async function loadNesCatalogIntoHub() {
   renderGrid();
 }
 
+async function loadPspCatalogIntoHub() {
+  let list = [];
+  try {
+    const res = await fetch('/api/psp', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length) list = data;
+    }
+  } catch {}
+  if (!list.length) {
+    try {
+      const fb = await fetch('psp-games.json', { cache: 'no-store' });
+      if (fb.ok) {
+        const data = await fb.json();
+        if (Array.isArray(data)) list = data;
+      }
+    } catch {}
+  }
+
+  const valid = list.filter(g => g && typeof g.name === 'string' && typeof g.url === 'string');
+  if (!valid.length) return;
+
+  const navPsp = document.querySelector('#nav-psp-count');
+  if (navPsp) navPsp.textContent = String(valid.length);
+  const hubPsp = document.querySelector('#hub-psp-count');
+  if (hubPsp) hubPsp.textContent = `${valid.length} ${valid.length === 1 ? 'Jogo' : 'Jogos'}`;
+  const pspTabCount = document.querySelector('#tab-count-psp');
+  if (pspTabCount) pspTabCount.textContent = String(valid.length);
+
+  const existingIds = new Set(curatedGames.map(item => item.id));
+  let added = false;
+  for (const g of valid) {
+    if (existingIds.has(g.name)) continue;
+    existingIds.add(g.name);
+    const heavy = String(g.perfTier || 'light').toLowerCase() === 'heavy';
+    curatedGames.push({
+      id: g.name,
+      title: g.title || g.name.replace(/\.[^.]+$/, ''),
+      system: 'PSP',
+      systemPill: 'psp',
+      region: g.region || '16:9 Widescreen',
+      genre: g.genre || 'PSP',
+      hwReq: heavy ? 'heavy' : 'light',
+      hwText: heavy ? '⚠️ 3D Pesado (PC)' : '⚡ PSP Leve',
+      cover: g.cover || PSP_FALLBACK_COVER_SVG,
+      romUrl: g.url,
+      player: 'psp-player.html',
+      consolePage: 'psp.html'
+    });
+    added = true;
+  }
+
+  const todosTabCount = document.querySelector('#tab-count-todos');
+  if (todosTabCount) todosTabCount.textContent = String(curatedGames.length);
+  if (added) renderGrid();
+}
+
 updateFavBadge();
 renderGrid();
 loadNesCatalogIntoHub();
+loadPspCatalogIntoHub();
 </script>
 </body>
 </html>
