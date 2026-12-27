@@ -1,5 +1,14 @@
 [
   {
+    "name": "Ape Escape (USA)",
+    "title": "Ape Escape",
+    "region": "USA (NTSC)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Ape%20Escape%20%28USA%29.bin",
+    "cover": "assets/covers/ps1/ape-escape.png"
+  },
+  {
     "name": "Castlevania Symphony of the Night (BR) (Dublado) (www.romsportugues.com)",
     "title": "Castlevania: Symphony of the Night",
     "region": "BR (Dublado PT-BR)",
@@ -7,6 +16,15 @@
     "featured": true,
     "url": "/ps1/Castlevania%20Symphony%20of%20the%20Night%20%28BR%29%20%28Dublado%29%20%28www.romsportugues.com%29.bin",
     "cover": "assets/covers/ps1/castlevania-symphony-of-the-night.png"
+  },
+  {
+    "name": "Crash Bandicoot (BR) (DUB) (T0.1) (www.romsportugues.com)",
+    "title": "Crash Bandicoot",
+    "region": "BR (Dublado PT-BR)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Crash%20Bandicoot%20%28BR%29%20%28DUB%29%20%28T0.1%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/crash-bandicoot.png"
   },
   {
     "name": "Crash Bandicoot 2 (Dublado) (www.romsportugues.com)",
@@ -117,6 +135,24 @@
     "cover": "assets/covers/ps1/mega-man-8.png"
   },
   {
+    "name": "Metal Slug X (USA)",
+    "title": "Metal Slug X",
+    "region": "USA (NTSC)",
+    "genre": "Ação / Tiro",
+    "featured": true,
+    "url": "/ps1-retro/Metal%20Slug%20X%20%28USA%29.bin",
+    "cover": "assets/covers/ps1/metal-slug-x.png"
+  },
+  {
+    "name": "Pandemonium 2 (DUB) (BR) (T1.0) (www.romsportugues.com)",
+    "title": "Pandemonium 2",
+    "region": "BR (Dublado PT-BR)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Pandemonium%202%20%28DUB%29%20%28BR%29%20%28T1.0%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/pandemonium-2.png"
+  },
+  {
     "name": "Primal Rage (PT) (v1.2A) (www.romsportugues.com)",
     "title": "Primal Rage",
     "region": "BR (Português)",
@@ -124,6 +160,15 @@
     "featured": true,
     "url": "/ps1/Primal%20Rage%20%28PT%29%20%28v1.2A%29%20%28www.romsportugues.com%29.bin",
     "cover": "assets/covers/ps1/primal-rage.png"
+  },
+  {
+    "name": "Sheep Raider (BR) (Dub) (www.romsportugues.com)",
+    "title": "Sheep Raider",
+    "region": "BR (Dublado PT-BR)",
+    "genre": "Aventura / Puzzle",
+    "featured": true,
+    "url": "/ps1-retro/Sheep%20Raider%20%28BR%29%20%28Dub%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/sheep-raider.png"
   },
   {
     "name": "Spider 2 (BR) (www.romsportugues.com)",

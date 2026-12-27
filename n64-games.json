@@ -130,5 +130,27 @@
     "url": "/n64/doom-64.z64",
     "cover": "assets/covers/n64/doom-64.png",
     "description": "O capítulo sombrio e exclusivo de DOOM para Nintendo 64 com fases inéditas, iluminação atmosférica, trilha intensa e a lendária arma Unmaker, traduzido para Português (PT-BR)."
+  },
+  {
+    "name": "Disney's Tarzan (USA)",
+    "title": "Disney's Tarzan",
+    "region": "USA (NTSC)",
+    "genre": "Ação / Plataforma",
+    "year": "2000",
+    "featured": true,
+    "url": "/n64/disneys-tarzan.z64",
+    "cover": "assets/covers/n64/disneys-tarzan.png",
+    "description": "Salte por cipós, surfe em galhos e explore a selva nesta clássica aventura de plataforma 3D da Disney para Nintendo 64."
+  },
+  {
+    "name": "Turok: Dinosaur Hunter (USA)",
+    "title": "Turok: Dinosaur Hunter",
+    "region": "USA (NTSC)",
+    "genre": "Ação / FPS",
+    "year": "1997",
+    "featured": true,
+    "url": "/n64/turok-dinosaur-hunter.z64",
+    "cover": "assets/covers/n64/turok-dinosaur-hunter.png",
+    "description": "O lendário FPS de estreia de Turok no Nintendo 64! Enfrente dinossauros e inimigos na Terra Perdida com armas icônicas e fases gigantes."
   }
 ]
