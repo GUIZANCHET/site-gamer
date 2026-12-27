@@ -233,6 +233,7 @@
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="assets/pwa-install.js?v=1" defer></script>
+<script src="./assets/player-save-bridge.js?v=1" defer></script>
 </head>
 <body>
 <div id="player-shell">
@@ -889,10 +890,94 @@ async function bootDreamcast({ url, file }) {
     });
     flycastModule = Module;
 
-    // Ponte para ContinueVirtualGamepad (via Mixer unificado + espelhamento D-Pad <-> Analógico e Gatilhos L2/R2)
+    const userRoot = '/home/web_user/retroarch/userdata';
+    const dotConfigRoot = '/home/web_user/.config/retroarch';
+
+    // Ponte para ContinueVirtualGamepad e ContinueSaveBridge (Save State + SRAM Flycast)
+    const dcSaveStateDir = userRoot + '/states';
+    const dcSavesDir = userRoot + '/saves';
     window.EJS_emulator = {
       started: true,
+      config: { core: 'flycast' },
+      version: 'flycast-wasm',
       gameManager: {
+        core: 'flycast',
+        Module: Module,
+        FS: Module.FS,
+        supportsStates() {
+          try {
+            return typeof Module._supports_states === 'function' && Boolean(Module._supports_states());
+          } catch (_) {
+            return false;
+          }
+        },
+        getState() {
+          if (!this.supportsStates() || typeof Module._save_state_info !== 'function' || typeof Module.cwrap !== 'function') {
+            throw new Error('Save state não suportado neste core');
+          }
+          const rawInfo = Module.cwrap('save_state_info', 'string', [])();
+          if (!rawInfo || typeof rawInfo !== 'string') {
+            throw new Error('Save state não suportado neste core');
+          }
+          const sep = rawInfo.indexOf('|');
+          if (sep === -1) {
+            throw new Error('Save state não suportado neste core');
+          }
+          const size = parseInt(rawInfo.slice(0, sep), 10);
+          const statePath = rawInfo.slice(sep + 1).trim();
+          if (!size || !statePath) {
+            throw new Error('Save state não suportado neste core');
+          }
+          const bytes = Module.FS.readFile(statePath);
+          try { Module.FS.unlink(statePath); } catch (_) {}
+          if (!bytes || !bytes.byteLength) {
+            throw new Error('Save state vazio retornado pelo Flycast');
+          }
+          return new Uint8Array(bytes);
+        },
+        loadState(bytes) {
+          if (!this.supportsStates() || typeof Module._load_state !== 'function' || typeof Module.cwrap !== 'function') {
+            throw new Error('Save state não suportado neste core');
+          }
+          ensureDir(Module.FS, dcSaveStateDir);
+          const statePath = dcSaveStateDir + '/continue_slot.state';
+          Module.FS.writeFile(statePath, bytes);
+          const res = Module.cwrap('load_state', 'number', ['string', 'number'])(statePath, 0);
+          try { Module.FS.unlink(statePath); } catch (_) {}
+          if (res === 0) {
+            throw new Error('O Flycast recusou carregar este save state.');
+          }
+          return true;
+        },
+        getSaveFilePath() {
+          try {
+            const entries = Module.FS.readdir(dcSavesDir) || [];
+            const found = entries.find(f => f !== '.' && f !== '..' && /\.(srm|bin|vmu)$/i.test(f));
+            if (found) return dcSavesDir + '/' + found;
+          } catch (_) {}
+          const base = (title || 'dreamcast').replace(/[^a-zA-Z0-9._-]+/g, '_');
+          return dcSavesDir + '/' + base + '.srm';
+        },
+        saveSaveFiles() {
+          if (typeof Module._cmd_savefiles === 'function') {
+            try { Module._cmd_savefiles(); } catch (_) {}
+          }
+        },
+        getSaveFile() {
+          this.saveSaveFiles();
+          const path = this.getSaveFilePath();
+          try {
+            const data = Module.FS.readFile(path);
+            return data && data.byteLength ? new Uint8Array(data) : null;
+          } catch (_) {
+            return null;
+          }
+        },
+        loadSaveFiles() {
+          if (typeof Module._refresh_save_files === 'function') {
+            try { Module._refresh_save_files(); } catch (_) {}
+          }
+        },
         simulateInput(player, id, val) {
           if (id === 10 || id === 12) {
             dcSetTrigger(player, 'vg', 'L', val > 0);
@@ -916,9 +1001,6 @@ async function bootDreamcast({ url, file }) {
         }
       }
     };
-
-    const userRoot = '/home/web_user/retroarch/userdata';
-    const dotConfigRoot = '/home/web_user/.config/retroarch';
     ensureDir(Module.FS, userRoot + '/system/dc');
     ensureDir(Module.FS, userRoot + '/saves');
     ensureDir(Module.FS, userRoot + '/states');

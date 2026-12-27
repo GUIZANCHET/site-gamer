@@ -456,6 +456,35 @@
   }
 
   // =========================================================================
+  // Configuração oficial da barra nativa do EmulatorJS (window.EJS_Buttons)
+  // - Oculta itens duplicados da fileira superior e itens substituídos pelo painel de SAVE
+  // - Mantém apenas utilidades exclusivas do core sem duplicação
+  // =========================================================================
+  var EJS_BUTTONS_CONFIG = {
+    // Mantidos (itens úteis e sem duplicação na fileira superior)
+    playPause: true,
+    restart: true,
+    mute: true,
+    volume: true,
+    screenshot: true,
+    cheat: true,
+    settings: true,
+    // Ocultados (duplicam a fileira superior ou substituídos pelo painel de SAVE)
+    fullscreen: false,
+    gamepad: false,
+    exitEmulation: false,
+    saveState: false,
+    loadState: false,
+    quickSave: false,
+    quickLoad: false,
+    saveSavFiles: false,
+    loadSavFiles: false,
+    cacheManager: false,
+    screenRecord: false,
+    netplay: false
+  };
+
+  // =========================================================================
   // Instância Principal
   // =========================================================================
   var instance = null;
@@ -463,6 +492,8 @@
   function prepareEJS() {
     // Suprime sempre o gamepad virtual nativo do EmulatorJS para evitar sobreposição/poluição
     window.EJS_VirtualGamepadSettings = [];
+    // Configura a barra nativa do EmulatorJS pela API oficial (sem gambiarra de CSS)
+    window.EJS_Buttons = Object.assign({}, EJS_BUTTONS_CONFIG);
   }
 
   function init(options) {
@@ -510,21 +541,6 @@
     deck.setAttribute('data-console', consoleId);
     deck.style.setProperty('--cvg-accent', profile.accent);
     shell.appendChild(deck);
-
-    // Cria HUD superior esquerdo (longe do menu ≡ superior direito do EmulatorJS)
-    var hud = document.createElement('div');
-    hud.id = 'cvg-hud';
-    hud.className = 'cvg-hud';
-    hud.innerHTML =
-      '<button type="button" class="cvg-hud-pill" id="cvg-open-drawer" aria-label="Abrir menu de controles">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>' +
-        '<span>Controles</span>' +
-      '</button>' +
-      '<button type="button" class="cvg-hud-pill is-primary" id="cvg-hud-fs" aria-label="Alternar Tela Cheia">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>' +
-        '<span class="cvg-hud-label-hide-xs" id="cvg-hud-fs-text">Tela Cheia</span>' +
-      '</button>';
-    shell.appendChild(hud);
 
     // Cria Backdrop + Drawer Lateral
     var backdrop = document.createElement('div');
@@ -1190,7 +1206,6 @@
       applyPrefsToDOM();
       renderDeck();
       syncPrefsUI();
-      wakeHud();
       notifyParentDeckState();
     }
 
@@ -1262,9 +1277,7 @@
 
     function updateFullscreenButtons() {
       var active = isAnyFullscreen();
-      var hudText = document.getElementById('cvg-hud-fs-text');
       var drawerFsBtn = document.getElementById('cvg-drawer-fs');
-      if (hudText) hudText.textContent = active ? 'Sair' : 'Tela Cheia';
       if (drawerFsBtn) {
         drawerFsBtn.textContent = active ? '✕ Sair da Tela Cheia' : '⛶ Entrar em Tela Cheia';
         drawerFsBtn.classList.toggle('is-active', active);
@@ -1321,27 +1334,9 @@
       }
     }
 
-    var hudIdleTimer = null;
-    function wakeHud() {
-      hud.classList.remove('is-idle');
-      if (hudIdleTimer) {
-        clearTimeout(hudIdleTimer);
-        hudIdleTimer = null;
-      }
-      var shouldAutoHide = !drawer.classList.contains('open') && (!deckEnabled || (isAnyFullscreen() && !isTouchDevice()));
-      if (shouldAutoHide) {
-        hudIdleTimer = setTimeout(function () {
-          if (!drawer.classList.contains('open') && (!deckEnabled || isAnyFullscreen())) {
-            hud.classList.add('is-idle');
-          }
-        }, 2600);
-      }
-    }
-
     function openDrawer() {
       drawer.classList.add('open');
       backdrop.classList.add('open');
-      wakeHud();
       syncPrefsUI();
       updateFullscreenButtons();
     }
@@ -1349,15 +1344,12 @@
     function closeDrawer() {
       drawer.classList.remove('open');
       backdrop.classList.remove('open');
-      wakeHud();
     }
 
-    // Bind HUD & Drawer events
-    document.getElementById('cvg-open-drawer').addEventListener('click', openDrawer);
+    // Bind Drawer events
     document.getElementById('cvg-close-drawer').addEventListener('click', closeDrawer);
     backdrop.addEventListener('click', closeDrawer);
 
-    document.getElementById('cvg-hud-fs').addEventListener('click', toggleFullscreen);
     document.getElementById('cvg-drawer-fs').addEventListener('click', function () {
       closeDrawer();
       toggleFullscreen();
@@ -1483,14 +1475,10 @@
     function onFullscreenOrResizeChange() {
       updateFullscreenButtons();
       applyScreenFit(false);
-      wakeHud();
     }
     document.addEventListener('fullscreenchange', onFullscreenOrResizeChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenOrResizeChange);
     window.addEventListener('resize', function () { applyScreenFit(false); });
-    document.addEventListener('mousemove', wakeHud, { passive: true });
-    document.addEventListener('keydown', wakeHud, { passive: true });
-    document.addEventListener('touchstart', wakeHud, { passive: true });
 
     window.addEventListener('message', function (e) {
       if (!e || !e.data) return;
@@ -1512,7 +1500,6 @@
         applyPrefsToDOM();
         renderDeck();
         syncPrefsUI();
-        wakeHud();
         notifyParentDeckState();
       }
     });
@@ -1540,7 +1527,6 @@
     renderDeck();
     syncPrefsUI();
     updateFullscreenButtons();
-    wakeHud();
     notifyParentDeckState();
     requestWakeLockIfNeeded();
 
@@ -1565,6 +1551,7 @@
     getInstance: function () { return instance; },
     getPerfProfile: getPerfProfile,
     isSmartTVOrWeakDevice: isSmartTVOrWeakDevice,
-    CONSOLE_PROFILES: CONSOLE_PROFILES
+    CONSOLE_PROFILES: CONSOLE_PROFILES,
+    EJS_BUTTONS_CONFIG: EJS_BUTTONS_CONFIG
   };
 })();

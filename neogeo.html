@@ -539,6 +539,18 @@ button {
   color: #FFFFFF;
 }
 
+.dock-btn-save {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #d1fae5;
+}
+
+.dock-btn-save:hover {
+  border-color: rgba(16, 185, 129, 0.78);
+  background: rgba(16, 185, 129, 0.24);
+  color: #FFFFFF;
+}
+
 .control-note {
   padding: 12px 18px;
   background: var(--bg-soft);
@@ -1347,6 +1359,8 @@ body.emulator-running .topbar-wrap {
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="assets/pwa-install.js?v=1" defer></script>
+<link rel="stylesheet" href="./assets/save-manager.css?v=1">
+<script src="./assets/save-manager.js?v=1" defer></script>
 </head>
 <body>
 
@@ -1442,10 +1456,12 @@ body.emulator-running .topbar-wrap {
           <button class="dock-btn" type="button" data-open-mapper>🕹️ Controle</button>
           <button class="dock-btn" id="dock-fav" type="button">★ Favoritar</button>
           <button class="dock-btn" id="dock-virtual-gamepad" type="button" data-toggle-virtual-gamepad aria-pressed="false" title="Ativar ou ocultar o controle virtual na tela">📱 Controle Virtual</button>
+          <button class="dock-btn dock-btn-save" id="dock-save" type="button" data-open-save-panel aria-expanded="false">💾 Save</button>
           <button class="dock-btn" id="dock-fullscreen" type="button">⛶ Tela Cheia</button>
           <button class="dock-btn danger" id="close" type="button">✕ Fechar Jogo</button>
         </div>
       </div>
+      <div id="continue-save-panel" class="continue-save-panel" hidden aria-hidden="true" role="dialog" aria-modal="false" aria-label="Saves do jogo"></div>
       <div class="control-note">
         <span>🪙 <b>FICHA:</b> Aperte <b>V</b>, <b>C</b> ou <b>5</b> · ▶ <b>START:</b> Aperte <b>Enter</b> ou <b>1</b> · 📱 <b>CELULAR:</b> Botões virtuais na tela! · ⌨️ <b>TECLADO:</b> Z, X, A, S</span>
         <span>Quer mudar os botões? Toque em <b>🕹️ Controle</b> acima!</span>
@@ -1817,6 +1833,15 @@ function start(file) {
   frame.src = playerUrl;
   document.body.classList.add('emulator-running');
   player.classList.add('open');
+  window.__continueCurrentGame = {
+    console: 'neogeo',
+    rom: file.url,
+    name: file.name,
+    title: title,
+    cover: file.cover || '',
+    frameId: 'game-frame'
+  };
+  window.dispatchEvent(new CustomEvent('continue:game-opened', { detail: window.__continueCurrentGame }));
   player.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -1966,14 +1991,25 @@ window.addEventListener('message', (e) => {
   }
 });
 
+function closeDockPlayer() {
+  const finishClose = () => {
+    frame.src = 'about:blank';
+    window.__continueCurrentGame = null;
+    document.body.classList.remove('emulator-running', 'pseudo-fullscreen');
+    syncPseudoFullscreenToFrame();
+    player.classList.remove('open');
+    currentPlayingFile = null;
+    window.dispatchEvent(new CustomEvent('continue:game-closed'));
+  };
+  if (typeof window.__continueBeforeCloseGame === 'function') {
+    window.__continueBeforeCloseGame(frame, finishClose);
+    return;
+  }
+  finishClose();
+}
+
 // Controles do Player Dock
-document.querySelector('#close').addEventListener('click', () => {
-  frame.src = 'about:blank';
-  document.body.classList.remove('emulator-running', 'pseudo-fullscreen');
-  syncPseudoFullscreenToFrame();
-  player.classList.remove('open');
-  currentPlayingFile = null;
-});
+document.querySelector('#close').addEventListener('click', closeDockPlayer);
 
 document.querySelector('#dock-fullscreen').addEventListener('click', () => {
   toggleDockFullscreen();

@@ -103,71 +103,10 @@ body.cvg-pixel-crisp #game canvas {
   opacity: 0 !important;
 }
 
-/* ============================================================================
- * HUD Flutuante no Canto Superior Esquerdo (nunca colide com menu ≡ direito)
- * ============================================================================ */
+/* HUD flutuante removido: controles ficam exclusivamente na barra superior do emulador */
 .cvg-hud {
-  position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
-  z-index: 9500;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  pointer-events: auto;
-  transition: opacity 0.25s ease;
-}
-
-.cvg-hud.is-idle {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@media (min-width: 1024px) {
-  .cvg-hud {
-    top: 18px;
-    left: 18px;
-  }
-}
-
-.cvg-hud-pill {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(14, 18, 28, 0.90);
-  color: #f1f5f9;
-  font: 700 12px/1 'Plus Jakarta Sans', system-ui, sans-serif;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-  touch-action: manipulation;
-}
-
-.cvg-hud-pill:active {
-  transform: scale(0.95);
-}
-
-.cvg-hud-pill.is-primary {
-  border-color: rgba(0, 229, 255, 0.45);
-  color: #e0faff;
-}
-
-.cvg-hud-pill svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-@media (max-width: 420px) {
-  .cvg-hud-pill .cvg-hud-label-hide-xs {
-    display: none;
-  }
+  display: none !important;
+  pointer-events: none !important;
 }
 
 /* ============================================================================

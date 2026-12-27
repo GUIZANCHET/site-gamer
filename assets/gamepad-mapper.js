@@ -1490,6 +1490,16 @@
         '  border-color: rgba(0, 229, 255, 0.78) !important;' +
         '  color: #e0faff !important;' +
         '  box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);' +
+        '}' +
+        '[data-open-save-panel].save-open,' +
+        '[data-open-save-panel][aria-expanded="true"] {' +
+        '  background: rgba(16, 185, 129, 0.22) !important;' +
+        '  border-color: rgba(16, 185, 129, 0.78) !important;' +
+        '  color: #d1fae5 !important;' +
+        '  box-shadow: 0 0 14px rgba(16, 185, 129, 0.28);' +
+        '}' +
+        '.continue-save-panel[hidden] {' +
+        '  display: none !important;' +
         '}';
       document.head.appendChild(style);
     }
@@ -1576,9 +1586,67 @@
     }
   }
 
+  function initSavePanelToggleBridge() {
+    var path = (location.pathname || '').toLowerCase();
+    if (isPlayerPage(path)) return;
+
+    function syncSaveButtons(isOpen) {
+      var btns = document.querySelectorAll('[data-open-save-panel]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        btns[i].classList.toggle('save-open', !!isOpen);
+      }
+    }
+
+    function toggleFallbackPanel() {
+      var panel = document.getElementById('continue-save-panel');
+      if (!panel) return;
+      var willOpen = panel.hasAttribute('hidden');
+      if (willOpen) {
+        panel.removeAttribute('hidden');
+        panel.setAttribute('aria-hidden', 'false');
+        panel.classList.add('open');
+      } else {
+        panel.setAttribute('hidden', '');
+        panel.setAttribute('aria-hidden', 'true');
+        panel.classList.remove('open');
+      }
+      syncSaveButtons(willOpen);
+      window.dispatchEvent(new CustomEvent('continue:save-panel-toggled', { detail: { open: willOpen } }));
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-open-save-panel]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      if (window.ContinueSaveUI && typeof window.ContinueSaveUI.toggle === 'function') {
+        var result = window.ContinueSaveUI.toggle(btn);
+        if (typeof result === 'boolean') {
+          syncSaveButtons(result);
+        } else {
+          var panel = document.getElementById('continue-save-panel');
+          syncSaveButtons(!!(panel && !panel.hasAttribute('hidden')));
+        }
+        return;
+      }
+      toggleFallbackPanel();
+    });
+
+    window.addEventListener('continue:game-closed', function () {
+      var panel = document.getElementById('continue-save-panel');
+      if (panel) {
+        panel.setAttribute('hidden', '');
+        panel.setAttribute('aria-hidden', 'true');
+        panel.classList.remove('open');
+      }
+      syncSaveButtons(false);
+    });
+  }
+
   function bootMapperUI() {
     injectMobileNavAndTopButton();
     initVirtualGamepadToggleBridge();
+    initSavePanelToggleBridge();
   }
 
   if (document.readyState === 'loading') {
