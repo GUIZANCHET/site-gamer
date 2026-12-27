@@ -1681,10 +1681,61 @@
     });
   }
 
+  function hydrateDynamicCatalogCounts() {
+    var path = (location.pathname || '').toLowerCase();
+    if (isPlayerPage(path)) return;
+
+    var countEls = document.querySelectorAll('[data-catalog-count="nes"]');
+    var labelEls = document.querySelectorAll('[data-catalog-count-label="nes"]');
+    var totalEls = document.querySelectorAll('[data-total-games-dynamic]');
+    if (!countEls.length && !labelEls.length && !totalEls.length) return;
+
+    var applyCount = function (count) {
+      if (typeof count !== 'number' || !isFinite(count) || count < 0) return;
+      for (var i = 0; i < countEls.length; i++) {
+        countEls[i].textContent = String(count);
+      }
+      for (var j = 0; j < labelEls.length; j++) {
+        labelEls[j].textContent = count + (count === 1 ? ' Clássico' : ' Clássicos');
+      }
+      for (var k = 0; k < totalEls.length; k++) {
+        var el = totalEls[k];
+        var base = parseInt(el.getAttribute('data-base-total'), 10);
+        if (isFinite(base)) {
+          el.textContent = String(base + count);
+        }
+      }
+    };
+
+    var fetchJson = function (url) {
+      return fetch(url, { cache: 'no-store' }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      });
+    };
+
+    fetchJson('/api/nes')
+      .then(function (data) {
+        if (Array.isArray(data) && data.length) {
+          applyCount(data.length);
+          return;
+        }
+        throw new Error('empty');
+      })
+      .catch(function () {
+        fetchJson('nes-games.json')
+          .then(function (data) {
+            if (Array.isArray(data)) applyCount(data.length);
+          })
+          .catch(function () {});
+      });
+  }
+
   function bootMapperUI() {
     injectMobileNavAndTopButton();
     initVirtualGamepadToggleBridge();
     initSavePanelToggleBridge();
+    hydrateDynamicCatalogCounts();
   }
 
   if (document.readyState === 'loading') {

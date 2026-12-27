@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Ninja Gaiden - NES">
+  <defs>
+    <radialGradient id="backdropGlow" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#c77dff" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#14161f" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#090a0f" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="cartBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3c404b"/>
+      <stop offset="45%" stop-color="#272a32"/>
+      <stop offset="100%" stop-color="#181a20"/>
+    </linearGradient>
+    <linearGradient id="labelBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0c0d1f"/>
+      <stop offset="55%" stop-color="#2b1654"/>
+      <stop offset="100%" stop-color="#8a1c36"/>
+    </linearGradient>
+    <linearGradient id="labelFooter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0d14" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#07080d" stop-opacity="0.98"/>
+    </linearGradient>
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.5" fill="#000000" opacity="0.22"/>
+    </pattern>
+    <pattern id="pxGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0v24" fill="none" stroke="#ffffff" stroke-opacity="0.045"/>
+    </pattern>
+    <clipPath id="labelClip">
+      <rect x="86" y="82" width="340" height="352" rx="14"/>
+    </clipPath>
+    <clipPath id="artClip">
+      <rect x="98" y="108" width="316" height="178" rx="8"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer dark retro backdrop -->
+  <rect width="512" height="512" fill="url(#backdropGlow)"/>
+  <rect width="512" height="512" fill="url(#pxGrid)"/>
+
+  <!-- Iconic NES cartridge shell -->
+  <g>
+    <rect x="48" y="24" width="416" height="464" rx="18" fill="#040508" opacity="0.65" transform="translate(0,8)"/>
+    <rect x="48" y="24" width="416" height="464" rx="16" fill="url(#cartBody)" stroke="#555b6a" stroke-width="2.5"/>
+    <!-- Left classic grip ridges -->
+    <g fill="#191b21" opacity="0.9">
+      <rect x="58" y="48" width="16" height="6" rx="2"/>
+      <rect x="58" y="64" width="16" height="6" rx="2"/>
+      <rect x="58" y="80" width="16" height="6" rx="2"/>
+      <rect x="58" y="96" width="16" height="6" rx="2"/>
+      <rect x="58" y="112" width="16" height="6" rx="2"/>
+      <rect x="58" y="128" width="16" height="6" rx="2"/>
+    </g>
+    <!-- Right subtle bevel notches -->
+    <g fill="#1c1e24" opacity="0.7">
+      <rect x="438" y="48" width="16" height="6" rx="2"/>
+      <rect x="438" y="64" width="16" height="6" rx="2"/>
+      <rect x="438" y="80" width="16" height="6" rx="2"/>
+    </g>
+    <!-- Top shell notch -->
+    <rect x="180" y="34" width="152" height="10" rx="5" fill="#17191f"/>
+    <!-- Continue? red accent top bar -->
+    <rect x="86" y="58" width="340" height="8" rx="4" fill="#e63946"/>
+    <!-- Bottom cartridge recess & connector pins -->
+    <path d="M132 488 v-24 a10 10 0 0 1 10-10 h228 a10 10 0 0 1 10 10 v24 Z" fill="#13151a" stroke="#3f4450" stroke-width="2"/>
+    <g fill="#b8933e" opacity="0.55">
+      <rect x="164" y="466" width="8" height="18" rx="1"/>
+      <rect x="180" y="466" width="8" height="18" rx="1"/>
+      <rect x="196" y="466" width="8" height="18" rx="1"/>
+      <rect x="212" y="466" width="8" height="18" rx="1"/>
+      <rect x="228" y="466" width="8" height="18" rx="1"/>
+      <rect x="244" y="466" width="8" height="18" rx="1"/>
+      <rect x="260" y="466" width="8" height="18" rx="1"/>
+      <rect x="276" y="466" width="8" height="18" rx="1"/>
+      <rect x="292" y="466" width="8" height="18" rx="1"/>
+      <rect x="308" y="466" width="8" height="18" rx="1"/>
+      <rect x="324" y="466" width="8" height="18" rx="1"/>
+      <rect x="340" y="466" width="8" height="18" rx="1"/>
+    </g>
+    <!-- Bottom subtle triangle arrow -->
+    <polygon points="244,442 268,442 256,452" fill="#4f5462"/>
+  </g>
+
+  <!-- Label recess frame -->
+  <rect x="82" y="78" width="348" height="360" rx="17" fill="#0d0f14"/>
+
+  <!-- Cartridge Label Art -->
+  <g clip-path="url(#labelClip)">
+    <rect x="86" y="82" width="340" height="352" fill="url(#labelBg)"/>
+    <!-- Artwork viewport -->
+    <g clip-path="url(#artClip)">
+      
+      <!-- Crescent moon -->
+      <circle cx="298" cy="164" r="46" fill="#ff3355" opacity="0.24"/>
+      <circle cx="298" cy="164" r="36" fill="#f0e8ff"/>
+      <circle cx="314" cy="156" r="32" fill="#291650"/>
+      <!-- Rooftop silhouette -->
+      <path d="M98 286 V242 l48-20 h54 l28 16 v48 Z" fill="#080914"/>
+      <path d="M276 286 V248 h42 l52-24 l44 20 v42 Z" fill="#080914"/>
+      <!-- Dramatic katana slash arc -->
+      <path d="M116 254 Q236 146 394 176" fill="none" stroke="#ff3355" stroke-width="11" stroke-linecap="round" opacity="0.35"/>
+      <path d="M116 254 Q236 146 394 176" fill="none" stroke="#f3e8ff" stroke-width="4" stroke-linecap="round"/>
+      <!-- Spinning Shuriken star -->
+      <g transform="translate(182,164) rotate(18)">
+        <polygon points="0,-32 9,-9 32,0 9,9 0,32 -9,9 -32,0 -9,-9" fill="#d9e4f5" stroke="#c77dff" stroke-width="2.5"/>
+        <circle r="7" fill="#171033" stroke="#c77dff" stroke-width="2"/>
+      </g>
+      <!-- Smaller shuriken -->
+      <g transform="translate(352,216) rotate(36)">
+        <polygon points="0,-18 5,-5 18,0 5,5 0,18 -5,5 -18,0 -5,-5" fill="#f0e8ff" opacity="0.9"/>
+        <circle r="4" fill="#171033"/>
+      </g>
+      <!-- Ninja headband flowing ribbon -->
+      <path d="M214 218 Q242 204 268 220 T318 216" fill="none" stroke="#ff3355" stroke-width="6" stroke-linecap="round"/>
+      <path d="M214 226 Q240 218 262 232" fill="none" stroke="#ff6680" stroke-width="3.5" stroke-linecap="round"/>
+    
+      <rect x="98" y="108" width="316" height="178" fill="url(#scanlines)"/>
+    </g>
+    <rect x="98" y="108" width="316" height="178" rx="8" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+
+    <!-- Header Badge Bar -->
+    <g transform="translate(106,96)">
+      <rect width="168" height="24" rx="12" fill="#0d0f18" fill-opacity="0.88" stroke="#e63946" stroke-width="1.5"/>
+      <circle cx="14" cy="12" r="4" fill="#e63946"/>
+      <text x="26" y="16" font-family="monospace" font-weight="800" font-size="11" letter-spacing="0.5" fill="#f8f9fa">NINTENDINHO · NES</text>
+    </g>
+    
+    
+
+    <!-- Lower dark title panel -->
+    <rect x="86" y="294" width="340" height="140" fill="url(#labelFooter)"/>
+    <rect x="86" y="294" width="340" height="4" fill="#c77dff"/>
+
+    <!-- Title -->
+    <g>
+      <text x="256" y="350" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="32" letter-spacing="1" fill="#ffffff">NINJA GAIDEN</text>
+    </g>
+
+    <!-- Accent divider -->
+    <rect x="196" y="378" width="120" height="2.5" rx="1.25" fill="#c77dff" opacity="0.8"/>
+
+    <!-- Metadata row -->
+    <g font-family="monospace" font-weight="700" font-size="12" fill="#d0d7e6">
+      <text x="108" y="418" text-anchor="start" fill="#ff3355">1989</text>
+      <text x="404" y="418" text-anchor="end">Ação / Plataforma</text>
+    </g>
+  </g>
+
+  <!-- Crisp outer label rim -->
+  <rect x="86" y="82" width="340" height="352" rx="14" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+</svg>

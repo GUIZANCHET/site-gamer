@@ -18,7 +18,7 @@
     { id: 'neogeo', name: 'Neo Geo Arcade', maxPlayers: 2, supports2P: true, no2PReason: '' },
     { id: 'sega', name: 'Sega Mega Drive', maxPlayers: 2, supports2P: true, no2PReason: '' },
     { id: 'dreamcast', name: 'Sega Dreamcast', maxPlayers: 2, supports2P: true, no2PReason: '' },
-    { id: 'nes', name: 'NES (core 2P)', maxPlayers: 2, supports2P: true, no2PReason: '' },
+    { id: 'nes', name: 'Nintendinho (NES)', maxPlayers: 2, supports2P: true, no2PReason: '' },
     {
       id: 'gb',
       name: 'Game Boy',
@@ -80,6 +80,8 @@
     'neogeo.html': 'neogeo',
     'psp.html': 'psp',
     'dreamcast.html': 'dreamcast',
+    'nes.html': 'nes',
+    'nes-player.html': 'nes',
     'player.html': 'nes'
   };
 
@@ -256,7 +258,7 @@
 
     var base = {
       id: cid,
-      name: (meta && meta.name) || fallback.name,
+      name: cid === 'nes' ? fallback.name : ((meta && meta.name) || fallback.name),
       maxPlayers: (meta && typeof meta.maxPlayers === 'number') ? meta.maxPlayers : fallback.maxPlayers,
       supports2P: (meta && typeof meta.supports2P === 'boolean') ? meta.supports2P : fallback.supports2P,
       no2PReason: (meta && meta.no2PReason) || fallback.no2PReason || ''
@@ -285,7 +287,7 @@
       var pm = profileMeta && profileMeta[item.id];
       return {
         id: item.id,
-        name: (pm && pm.name) || item.name,
+        name: item.id === 'nes' ? item.name : ((pm && pm.name) || item.name),
         maxPlayers: (pm && typeof pm.maxPlayers === 'number') ? pm.maxPlayers : item.maxPlayers,
         supports2P: (pm && typeof pm.supports2P === 'boolean') ? pm.supports2P : item.supports2P,
         no2PReason: (pm && pm.no2PReason) || item.no2PReason || ''

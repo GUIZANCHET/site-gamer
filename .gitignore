@@ -32,6 +32,7 @@
 /neogeo/*.zip
 /roms neo geo/
 /n64/
+/nes/
 /gba/
 *.apk
 *.zip

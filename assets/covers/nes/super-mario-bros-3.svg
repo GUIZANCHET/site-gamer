@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Super Mario Bros. 3 - NES">
+  <defs>
+    <radialGradient id="backdropGlow" cx="50%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#ffd23f" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#14161f" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#090a0f" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="cartBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3c404b"/>
+      <stop offset="45%" stop-color="#272a32"/>
+      <stop offset="100%" stop-color="#181a20"/>
+    </linearGradient>
+    <linearGradient id="labelBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f0e12"/>
+      <stop offset="55%" stop-color="#7d1122"/>
+      <stop offset="100%" stop-color="#d99b18"/>
+    </linearGradient>
+    <linearGradient id="labelFooter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b0d14" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#07080d" stop-opacity="0.98"/>
+    </linearGradient>
+    <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1.5" fill="#000000" opacity="0.22"/>
+    </pattern>
+    <pattern id="pxGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0v24" fill="none" stroke="#ffffff" stroke-opacity="0.045"/>
+    </pattern>
+    <clipPath id="labelClip">
+      <rect x="86" y="82" width="340" height="352" rx="14"/>
+    </clipPath>
+    <clipPath id="artClip">
+      <rect x="98" y="108" width="316" height="178" rx="8"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer dark retro backdrop -->
+  <rect width="512" height="512" fill="url(#backdropGlow)"/>
+  <rect width="512" height="512" fill="url(#pxGrid)"/>
+
+  <!-- Iconic NES cartridge shell -->
+  <g>
+    <rect x="48" y="24" width="416" height="464" rx="18" fill="#040508" opacity="0.65" transform="translate(0,8)"/>
+    <rect x="48" y="24" width="416" height="464" rx="16" fill="url(#cartBody)" stroke="#555b6a" stroke-width="2.5"/>
+    <!-- Left classic grip ridges -->
+    <g fill="#191b21" opacity="0.9">
+      <rect x="58" y="48" width="16" height="6" rx="2"/>
+      <rect x="58" y="64" width="16" height="6" rx="2"/>
+      <rect x="58" y="80" width="16" height="6" rx="2"/>
+      <rect x="58" y="96" width="16" height="6" rx="2"/>
+      <rect x="58" y="112" width="16" height="6" rx="2"/>
+      <rect x="58" y="128" width="16" height="6" rx="2"/>
+    </g>
+    <!-- Right subtle bevel notches -->
+    <g fill="#1c1e24" opacity="0.7">
+      <rect x="438" y="48" width="16" height="6" rx="2"/>
+      <rect x="438" y="64" width="16" height="6" rx="2"/>
+      <rect x="438" y="80" width="16" height="6" rx="2"/>
+    </g>
+    <!-- Top shell notch -->
+    <rect x="180" y="34" width="152" height="10" rx="5" fill="#17191f"/>
+    <!-- Continue? red accent top bar -->
+    <rect x="86" y="58" width="340" height="8" rx="4" fill="#e63946"/>
+    <!-- Bottom cartridge recess & connector pins -->
+    <path d="M132 488 v-24 a10 10 0 0 1 10-10 h228 a10 10 0 0 1 10 10 v24 Z" fill="#13151a" stroke="#3f4450" stroke-width="2"/>
+    <g fill="#b8933e" opacity="0.55">
+      <rect x="164" y="466" width="8" height="18" rx="1"/>
+      <rect x="180" y="466" width="8" height="18" rx="1"/>
+      <rect x="196" y="466" width="8" height="18" rx="1"/>
+      <rect x="212" y="466" width="8" height="18" rx="1"/>
+      <rect x="228" y="466" width="8" height="18" rx="1"/>
+      <rect x="244" y="466" width="8" height="18" rx="1"/>
+      <rect x="260" y="466" width="8" height="18" rx="1"/>
+      <rect x="276" y="466" width="8" height="18" rx="1"/>
+      <rect x="292" y="466" width="8" height="18" rx="1"/>
+      <rect x="308" y="466" width="8" height="18" rx="1"/>
+      <rect x="324" y="466" width="8" height="18" rx="1"/>
+      <rect x="340" y="466" width="8" height="18" rx="1"/>
+    </g>
+    <!-- Bottom subtle triangle arrow -->
+    <polygon points="244,442 268,442 256,452" fill="#4f5462"/>
+  </g>
+
+  <!-- Label recess frame -->
+  <rect x="82" y="78" width="348" height="360" rx="17" fill="#0d0f14"/>
+
+  <!-- Cartridge Label Art -->
+  <g clip-path="url(#labelClip)">
+    <rect x="86" y="82" width="340" height="352" fill="url(#labelBg)"/>
+    <!-- Artwork viewport -->
+    <g clip-path="url(#artClip)">
+      
+      <!-- Theater checkered floor stripe -->
+      <rect x="98" y="256" width="316" height="30" fill="#171717"/>
+      <g fill="#f5e6cc" opacity="0.22">
+        <rect x="98" y="256" width="24" height="15"/><rect x="146" y="256" width="24" height="15"/><rect x="194" y="256" width="24" height="15"/><rect x="242" y="256" width="24" height="15"/><rect x="290" y="256" width="24" height="15"/><rect x="338" y="256" width="24" height="15"/><rect x="386" y="256" width="28" height="15"/>
+        <rect x="122" y="271" width="24" height="15"/><rect x="170" y="271" width="24" height="15"/><rect x="218" y="271" width="24" height="15"/><rect x="266" y="271" width="24" height="15"/><rect x="314" y="271" width="24" height="15"/><rect x="362" y="271" width="24" height="15"/>
+      </g>
+      <!-- Iconic ? Block -->
+      <g transform="translate(216,158)">
+        <rect width="80" height="80" rx="8" fill="#ffd23f" stroke="#5e3200" stroke-width="4.5"/>
+        <rect x="8" y="8" width="64" height="64" rx="4" fill="#ffbe26" stroke="#fff3b0" stroke-width="2" opacity="0.7"/>
+        <circle cx="14" cy="14" r="3.5" fill="#5e3200"/><circle cx="66" cy="14" r="3.5" fill="#5e3200"/>
+        <circle cx="14" cy="66" r="3.5" fill="#5e3200"/><circle cx="66" cy="66" r="3.5" fill="#5e3200"/>
+        <text x="40" y="57" text-anchor="middle" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="52" fill="#5e3200">?</text>
+      </g>
+      <!-- Super Leaf floating -->
+      <g transform="translate(152,188) rotate(-22)">
+        <path d="M0 -24 C24 -22 28 8 0 24 C-28 8 -24 -22 0 -24 Z" fill="#d95f18" stroke="#ffd23f" stroke-width="2.5"/>
+        <path d="M0 -18 V28" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <!-- Winged Super Coin -->
+      <g transform="translate(362,186)">
+        <ellipse cx="-24" cy="0" rx="18" ry="8" fill="#ffffff" transform="rotate(-18 -24 0)"/>
+        <ellipse cx="24" cy="0" rx="18" ry="8" fill="#ffffff" transform="rotate(18 24 0)"/>
+        <ellipse cx="0" cy="0" rx="16" ry="22" fill="#ffd23f" stroke="#5e3200" stroke-width="3"/>
+        <rect x="-3.5" y="-11" width="7" height="22" rx="2" fill="#c97a00"/>
+      </g>
+      <!-- Spotlight beams -->
+      <polygon points="104,112 204,256 154,256" fill="#ffd23f" opacity="0.1"/>
+      <polygon points="408,112 308,256 358,256" fill="#ffd23f" opacity="0.1"/>
+      <text x="256" y="142" text-anchor="middle" font-family="system-ui, Arial, sans-serif" font-weight="900" font-size="18" letter-spacing="4" fill="#ffd23f" opacity="0.9">WORLD 1–8</text>
+    
+      <rect x="98" y="108" width="316" height="178" fill="url(#scanlines)"/>
+    </g>
+    <rect x="98" y="108" width="316" height="178" rx="8" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+
+    <!-- Header Badge Bar -->
+    <g transform="translate(106,96)">
+      <rect width="168" height="24" rx="12" fill="#0d0f18" fill-opacity="0.88" stroke="#e63946" stroke-width="1.5"/>
+      <circle cx="14" cy="12" r="4" fill="#e63946"/>
+      <text x="26" y="16" font-family="monospace" font-weight="800" font-size="11" letter-spacing="0.5" fill="#f8f9fa">NINTENDINHO · NES</text>
+    </g>
+    <g transform="translate(352,96)">
+        <rect width="54" height="24" rx="12" fill="#ff3d47" />
+        <text x="27" y="16" text-anchor="middle" font-family="monospace" font-weight="800" font-size="12" fill="#11131a">2P</text>
+      </g>
+    
+
+    <!-- Lower dark title panel -->
+    <rect x="86" y="294" width="340" height="140" fill="url(#labelFooter)"/>
+    <rect x="86" y="294" width="340" height="4" fill="#ffd23f"/>
+
+    <!-- Title -->
+    <g>
+      <text x="256" y="338" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="30" letter-spacing="1" fill="#ffffff">SUPER MARIO</text>
+      <text x="256" y="374" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-weight="900" font-size="30" letter-spacing="1" fill="#ffffff">BROS. 3</text>
+    </g>
+
+    <!-- Accent divider -->
+    <rect x="196" y="394" width="120" height="2.5" rx="1.25" fill="#ffd23f" opacity="0.8"/>
+
+    <!-- Metadata row -->
+    <g font-family="monospace" font-weight="700" font-size="12" fill="#d0d7e6">
+      <text x="108" y="418" text-anchor="start" fill="#ff3d47">1990</text>
+      <text x="404" y="418" text-anchor="end">Ação / Plataforma</text>
+    </g>
+  </g>
+
+  <!-- Crisp outer label rim -->
+  <rect x="86" y="82" width="340" height="352" rx="14" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+</svg>

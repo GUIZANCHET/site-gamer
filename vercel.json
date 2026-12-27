@@ -87,6 +87,8 @@
     { "source": "/neogeo-games.json", "destination": "/api/index.js" },
     { "source": "/api/n64", "destination": "/api/index.js" },
     { "source": "/n64-games.json", "destination": "/api/index.js" },
+    { "source": "/api/nes", "destination": "/api/index.js" },
+    { "source": "/nes-games.json", "destination": "/api/index.js" },
     { "source": "/api/gameboy", "destination": "/api/index.js" },
     { "source": "/gameboy-games.json", "destination": "/api/index.js" },
     { "source": "/api/gbc", "destination": "/api/index.js" },
@@ -105,6 +107,9 @@
 
     { "source": "/n64", "destination": "/n64.html" },
     { "source": "/n64-player", "destination": "/n64-player.html" },
+
+    { "source": "/nes", "destination": "/nes.html" },
+    { "source": "/nes-player", "destination": "/nes-player.html" },
 
     { "source": "/gameboy", "destination": "/gameboy.html" },
     { "source": "/gameboy-player", "destination": "/gameboy-player.html" },
