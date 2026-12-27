@@ -9,6 +9,15 @@
     "cover": "assets/covers/ps1/ape-escape.png"
   },
   {
+    "name": "Capcom vs. SNK - Millennium Fight 2000 Pro [NTSC-U] [SLUS-01476]",
+    "title": "Capcom vs. SNK: Millennium Fight 2000 Pro",
+    "region": "USA (NTSC)",
+    "genre": "Luta",
+    "featured": true,
+    "url": "/ps1-retro/Capcom%20vs.%20SNK%20-%20Millennium%20Fight%202000%20Pro%20%5BNTSC-U%5D%20%5BSLUS-01476%5D.bin",
+    "cover": "assets/covers/ps1/capcom-vs-snk-millennium-fight-2000-pro.png"
+  },
+  {
     "name": "Castlevania Symphony of the Night (BR) (Dublado) (www.romsportugues.com)",
     "title": "Castlevania: Symphony of the Night",
     "region": "BR (Dublado PT-BR)",
@@ -54,15 +63,6 @@
     "cover": "assets/covers/ps1/ctr-crash-team-racing.png"
   },
   {
-    "name": "Disney's Donald Duck Goin' Quackers (BR) (DUB) (www.romsportugues.com)",
-    "title": "Pato Donald: Goin' Quackers",
-    "region": "BR (Dublado PT-BR)",
-    "genre": "Ação / Plataforma",
-    "featured": true,
-    "url": "/ps1/Disney's%20Donald%20Duck%20Goin'%20Quackers%20%28BR%29%20%28DUB%29%20%28www.romsportugues.com%29.bin",
-    "cover": "assets/covers/ps1/donald-duck-goin-quackers.png"
-  },
-  {
     "name": "Driver 2 (BR) (Disc 1) (v1.1) (www.romsportugues.com)",
     "title": "Driver 2 (Disco 1)",
     "region": "BR (Português)",
@@ -99,6 +99,15 @@
     "cover": "assets/covers/ps1/harry-potter-and-the-philosophers-stone.png"
   },
   {
+    "name": "Spider 2 (BR) (www.romsportugues.com)",
+    "title": "Homem-Aranha 2: Enter Electro",
+    "region": "BR (Português)",
+    "genre": "Ação / Aventura",
+    "featured": true,
+    "url": "/ps1/Spider%202%20%28BR%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/spider-man-2-enter-electro.png"
+  },
+  {
     "name": "Jackie Chan Stuntmaster (BR) (www.romsportugues.com)",
     "title": "Jackie Chan Stuntmaster",
     "region": "BR (Português)",
@@ -108,6 +117,24 @@
     "cover": "assets/covers/ps1/jackie-chan-stuntmaster.png"
   },
   {
+    "name": "Marvel Super Heroes (USA)",
+    "title": "Marvel Super Heroes",
+    "region": "USA (NTSC)",
+    "genre": "Luta",
+    "featured": true,
+    "url": "/ps1-retro/Marvel%20Super%20Heroes%20%28USA%29.bin",
+    "cover": "assets/covers/ps1/marvel-super-heroes.png"
+  },
+  {
+    "name": "Marvel Super Heroes vs. Street Fighter (USA)",
+    "title": "Marvel Super Heroes vs. Street Fighter",
+    "region": "USA (NTSC)",
+    "genre": "Luta",
+    "featured": true,
+    "url": "/ps1-retro/Marvel%20Super%20Heroes%20vs.%20Street%20Fighter%20%28USA%29.bin",
+    "cover": "assets/covers/ps1/marvel-super-heroes-vs-street-fighter.png"
+  },
+  {
     "name": "Marvel vs. Capcom - Clash of Super Heroes (USA)",
     "title": "Marvel vs. Capcom: Clash of Super Heroes",
     "region": "USA",
@@ -115,6 +142,15 @@
     "featured": true,
     "url": "/ps1/Marvel%20vs.%20Capcom%20-%20Clash%20of%20Super%20Heroes%20%28USA%29.bin",
     "cover": "assets/covers/ps1/marvel-vs-capcom-clash-of-super-heroes.png"
+  },
+  {
+    "name": "MCGRATH_VS_PASTRANA",
+    "title": "McGrath vs. Pastrana Freestyle Motocross",
+    "region": "USA (NTSC)",
+    "genre": "Esporte / Motocross",
+    "featured": true,
+    "url": "/ps1-retro/MCGRATH_VS_PASTRANA.bin",
+    "cover": "assets/covers/ps1/mcgrath-vs-pastrana-freestyle-motocross.png"
   },
   {
     "name": "Medal of Honor (USA)",
@@ -153,6 +189,24 @@
     "cover": "assets/covers/ps1/pandemonium-2.png"
   },
   {
+    "name": "Disney's Donald Duck Goin' Quackers (BR) (DUB) (www.romsportugues.com)",
+    "title": "Pato Donald: Goin' Quackers",
+    "region": "BR (Dublado PT-BR)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1/Disney's%20Donald%20Duck%20Goin'%20Quackers%20%28BR%29%20%28DUB%29%20%28www.romsportugues.com%29.bin",
+    "cover": "assets/covers/ps1/donald-duck-goin-quackers.png"
+  },
+  {
+    "name": "Scooby-Doo and the Cyber Chase (USA)",
+    "title": "Scooby-Doo and the Cyber Chase",
+    "region": "USA (NTSC)",
+    "genre": "Ação / Plataforma",
+    "featured": true,
+    "url": "/ps1-retro/Scooby-Doo%20and%20the%20Cyber%20Chase%20%28USA%29.bin",
+    "cover": "assets/covers/ps1/scooby-doo-and-the-cyber-chase.png"
+  },
+  {
     "name": "Sheep Raider (BR) (Dub) (www.romsportugues.com)",
     "title": "Sheep Raider",
     "region": "BR (Dublado PT-BR)",
@@ -162,13 +216,13 @@
     "cover": "assets/covers/ps1/sheep-raider.png"
   },
   {
-    "name": "Spider 2 (BR) (www.romsportugues.com)",
-    "title": "Homem-Aranha 2: Enter Electro",
-    "region": "BR (Português)",
-    "genre": "Ação / Aventura",
+    "name": "Spyro the Dragon (E) [SCES-01438]",
+    "title": "Spyro the Dragon",
+    "region": "EUR (PAL)",
+    "genre": "Ação / Plataforma",
     "featured": true,
-    "url": "/ps1/Spider%202%20%28BR%29%20%28www.romsportugues.com%29.bin",
-    "cover": "assets/covers/ps1/spider-man-2-enter-electro.png"
+    "url": "/ps1-retro/Spyro%20the%20Dragon%20%28E%29%20%5BSCES-01438%5D.bin",
+    "cover": "assets/covers/ps1/spyro-the-dragon.png"
   },
   {
     "name": "Tekken 3 (BR) (www.romsportugues.com)",
