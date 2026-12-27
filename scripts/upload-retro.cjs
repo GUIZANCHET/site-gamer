@@ -90,6 +90,12 @@ const TARGETS = [
     contentType: 'application/zip'
   },
   {
+    prefix: 'NES',
+    localDir: path.join(root, 'NES'),
+    filter: f => /\.(nes|zip)$/i.test(f),
+    contentType: 'application/octet-stream'
+  },
+  {
     prefix: 'ps1',
     localDir: path.join(root, 'ps1-retro'),
     filter: f => /\.(bin|cue|iso|chd|pbp)$/i.test(f),

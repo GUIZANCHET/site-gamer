@@ -99,6 +99,9 @@
       }
 
       if (this.isLocalHost()) {
+        if (relativeUrl.toLowerCase().startsWith('/nes/')) {
+          return '/NES' + relativeUrl.slice('/nes'.length);
+        }
         return relativeUrl;
       }
 
@@ -127,9 +130,12 @@
         decoded.startsWith('/psp/')
       ) {
         const retroBase = this.getRetroUrl();
-        const r2Path = decoded.startsWith('/sega/')
-          ? '/segagenisi' + cleanRelative.slice('/sega'.length)
-          : cleanRelative;
+        let r2Path = cleanRelative;
+        if (decoded.startsWith('/sega/')) {
+          r2Path = '/segagenisi' + cleanRelative.slice('/sega'.length);
+        } else if (decoded.startsWith('/nes/')) {
+          r2Path = '/NES' + cleanRelative.slice('/nes'.length);
+        }
         return retroBase ? retroBase + r2Path : cleanRelative;
       }
 

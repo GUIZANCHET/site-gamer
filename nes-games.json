@@ -9,8 +9,8 @@
     "players": "1P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/castlevania.nes",
-    "cover": "assets/covers/nes/castlevania.svg",
+    "url": "/NES/castlevania.nes",
+    "cover": "assets/covers/nes/castlevania.png",
     "description": "O clássico de ação gótica da Konami! Enfrente Drácula e seus monstros com o chicote Vampire Killer."
   },
   {
@@ -23,8 +23,8 @@
     "players": "2P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/contra-force.nes",
-    "cover": "assets/covers/nes/contra-force.svg",
+    "url": "/NES/contra-force.nes",
+    "cover": "assets/covers/nes/contra-force.png",
     "description": "Ação explosiva para 1 ou 2 jogadores! Escolha entre 4 agentes da C-Force com armas especiais."
   },
   {
@@ -37,8 +37,8 @@
     "players": "2P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/donkey-kong-classics.nes",
-    "cover": "assets/covers/nes/donkey-kong-classics.svg",
+    "url": "/NES/donkey-kong-classics.nes",
+    "cover": "assets/covers/nes/donkey-kong-classics.png",
     "description": "Dois clássicos dos fliperamas em um só cartucho: Donkey Kong e Donkey Kong Jr.!"
   },
   {
@@ -51,8 +51,8 @@
     "players": "1P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/duck-tales-2.nes",
-    "cover": "assets/covers/nes/duck-tales-2.svg",
+    "url": "/NES/duck-tales-2.nes",
+    "cover": "assets/covers/nes/duck-tales-2.png",
     "description": "A aventura de Tio Patinhas pelo mundo em busca de tesouros perdidos, com saltos icônicos na bengala."
   },
   {
@@ -65,8 +65,8 @@
     "players": "1P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/excitebike.nes",
-    "cover": "assets/covers/nes/excitebike.svg",
+    "url": "/NES/excitebike.nes",
+    "cover": "assets/covers/nes/excitebike.png",
     "description": "Corridas eletrizantes de motocross com rampas, turbo e editor de pistas clássico do Nintendinho."
   },
   {
@@ -79,8 +79,8 @@
     "players": "1P",
     "hasSram": true,
     "featured": true,
-    "url": "/nes/kirbys-adventure.nes",
-    "cover": "assets/covers/nes/kirbys-adventure.svg",
+    "url": "/NES/kirbys-adventure.nes",
+    "cover": "assets/covers/nes/kirbys-adventure.png",
     "description": "A grande aventura colorida de Kirby no NES! Copie poderes de inimigos e salve a Dream Land (com save SRAM)."
   },
   {
@@ -93,8 +93,8 @@
     "players": "1P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/ninja-gaiden.nes",
-    "cover": "assets/covers/nes/ninja-gaiden.svg",
+    "url": "/NES/ninja-gaiden.nes",
+    "cover": "assets/covers/nes/ninja-gaiden.png",
     "description": "Ação ninja veloz com escalada em paredes, shurikens e cutscenes lendárias de Ryu Hayabusa."
   },
   {
@@ -107,8 +107,8 @@
     "players": "2P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/super-mario-bros-duck-hunt.nes",
-    "cover": "assets/covers/nes/super-mario-bros-duck-hunt.svg",
+    "url": "/NES/super-mario-bros-duck-hunt.nes",
+    "cover": "assets/covers/nes/super-mario-bros-duck-hunt.png",
     "description": "O cartucho clássico que definiu uma geração, reunindo Super Mario Bros. e Duck Hunt."
   },
   {
@@ -121,8 +121,8 @@
     "players": "1P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/super-mario-bros-2.nes",
-    "cover": "assets/covers/nes/super-mario-bros-2.svg",
+    "url": "/NES/super-mario-bros-2.nes",
+    "cover": "assets/covers/nes/super-mario-bros-2.png",
     "description": "Jogue com Mario, Luigi, Toad ou Princesa Peach nesta aventura única em Subcon, arrancando nabos e inimigos."
   },
   {
@@ -135,8 +135,8 @@
     "players": "2P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/super-mario-bros-3.nes",
-    "cover": "assets/covers/nes/super-mario-bros-3.svg",
+    "url": "/NES/super-mario-bros-3.nes",
+    "cover": "assets/covers/nes/super-mario-bros-3.png",
     "description": "Uma das maiores obras-primas da história! Voe com o rabo de guaxinim e explore 8 mundos incríveis."
   },
   {
@@ -149,8 +149,8 @@
     "players": "2P",
     "hasSram": false,
     "featured": true,
-    "url": "/nes/yoshi.nes",
-    "cover": "assets/covers/nes/yoshi.svg",
+    "url": "/NES/yoshi.nes",
+    "cover": "assets/covers/nes/yoshi.png",
     "description": "Puzzle frenético de encaixar inimigos em cascas de ovo com Mario e Yoshi, ótimo para jogar em 2 pessoas."
   }
 ]
