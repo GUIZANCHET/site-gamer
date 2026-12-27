@@ -2,7 +2,7 @@
  * Continue? — Service Worker (PWA Seguro para Emuladores WASM e ROMs Grandes)
  * ============================================================================ */
 
-const CACHE_NAME = 'continue-pwa-v5';
+const CACHE_NAME = 'continue-pwa-v6';
 
 // Precache leve: apenas o shell básico da interface (NUNCA ROMs, ISOs ou WASM)
 const APP_SHELL = [
@@ -35,7 +35,7 @@ const HEAVY_MEDIA_OR_ROM_EXT = /\.(iso|chd|cso|bin|cue|pbp|zip|7z|rar|gz|z64|n64
 const ROM_OR_CORE_PATH = /^\/(Super%20nintendo|Super nintendo|ps1|ps1-retro|PlayStation|neogeo|n64|gameboy|gbc|gba|sega|segagenisi|dreamcast|psp|lib\/cores)\//i;
 
 // Assets leves da UI elegíveis para Stale-While-Revalidate
-const LIGHT_UI_ASSET_PATH = /^\/(assets\/(storage-config\.js|controllers-panel\.(js|css)|gamepad-profiles\.js|gamepad-runtime\.js|gamepad-mapper-ui\.js|gamepad-mapper\.js|virtual-gamepad\.(js|css)|save-manager\.(js|css)|player-save-bridge\.js|pwa-install\.js|retro-bg\.js|zt-promo\.(js|css)|continue-logo\.png|icons\/.+)|favicon.*\.(ico|png)|apple-touch-icon\.png)$/i;
+const LIGHT_UI_ASSET_PATH = /^\/(assets\/(storage-config\.js|controllers-panel\.(js|css)|gamepad-profiles\.js|gamepad-runtime\.js|gamepad-mapper-ui\.js|gamepad-mapper\.js|virtual-gamepad\.(js|css)|save-manager\.(js|css)|player-save-bridge\.js|pwa-install\.js|retro-bg\.js|continue-logo\.png|icons\/.+)|favicon.*\.(ico|png)|apple-touch-icon\.png)$/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
