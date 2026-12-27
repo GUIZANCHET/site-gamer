@@ -15,6 +15,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon-180.png">
 <link rel="stylesheet" href="assets/virtual-gamepad.css?v=4">
+<link rel="stylesheet" href="assets/controllers-panel.css?v=1">
 <style>
   #notice {
     position: absolute;
@@ -31,8 +32,12 @@
   #notice b { color: #00E5FF; display: block; font-size: 16px; margin-bottom: 6px; }
 </style>
 <script src="assets/storage-config.js?v=4"></script>
-<script src="assets/gamepad-mapper.js?v=5"></script>
-<script src="assets/virtual-gamepad.js?v=6"></script>
+<script src="assets/gamepad-profiles.js?v=1"></script>
+<script src="assets/gamepad-runtime.js?v=1"></script>
+<script src="assets/gamepad-mapper-ui.js?v=1"></script>
+<script src="assets/controllers-panel.js?v=1"></script>
+<script src="assets/gamepad-mapper.js?v=7"></script>
+<script src="assets/virtual-gamepad.js?v=7"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -100,12 +105,14 @@ function launchEmulator(gameUrl) {
         'mupen64plus-next-GlideN64-EnableFBEmulation': 'False',
         'mupen64plus-next-GlideN64-NativeResFactor': '1',
         'mupen64plus-next-cpucore': 'dynamic_recompiler',
-        'mupen64plus-next-pak1': 'memory'
+        'mupen64plus-next-pak1': 'memory',
+        'mupen64plus-next-pak2': 'memory'
       }
     : {
         'mupen64plus-next-GlideN64-BilinearMode': 'standard',
         'mupen64plus-next-GlideN64-EnableFBEmulation': 'True',
-        'mupen64plus-next-pak1': 'memory'
+        'mupen64plus-next-pak1': 'memory',
+        'mupen64plus-next-pak2': 'memory'
       };
 
   // Controles padrão N64 otimizados para teclado e gamepad

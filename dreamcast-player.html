@@ -15,6 +15,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon-180.png">
 <link rel="stylesheet" href="assets/virtual-gamepad.css?v=4">
+<link rel="stylesheet" href="assets/controllers-panel.css?v=1">
 <style>
   * { box-sizing: border-box; }
   html, body {
@@ -224,8 +225,12 @@
   .dc-error.visible { display: block; }
 </style>
 <script src="assets/storage-config.js?v=4"></script>
-<script src="assets/gamepad-mapper.js?v=5"></script>
-<script src="assets/virtual-gamepad.js?v=6"></script>
+<script src="assets/gamepad-profiles.js?v=1"></script>
+<script src="assets/gamepad-runtime.js?v=1"></script>
+<script src="assets/gamepad-mapper-ui.js?v=1"></script>
+<script src="assets/controllers-panel.js?v=1"></script>
+<script src="assets/gamepad-mapper.js?v=7"></script>
+<script src="assets/virtual-gamepad.js?v=7"></script>
 <script src="lib/cores/flycast/flycast_libretro.js?v=2"></script>
 <!-- Vercel Web Analytics -->
 <script>
@@ -712,12 +717,144 @@ function bindGamepadControls() {
 
   const STICK_DEADZONE = 0.15;
   const DPAD_THRESHOLD = 0.5;
+  const DIGITAL_AXIS_THRESHOLD = 0.55;
   const TRIGGER_THRESHOLD = 0.15;
+  const pauseBtnEl = document.getElementById('btn-pause');
+
+  // Integra Flycast pause/resume/clear com o UX de desconexão do gamepad-runtime.js
+  const rt = window.ContinueGamepadRuntime;
+  if (rt && typeof rt.registerHostHooks === 'function') {
+    rt.registerHostHooks({
+      onPause: () => {
+        if (!flycastModule || typeof flycastModule._toggleMainLoop !== 'function') return false;
+        if (paused) return true;
+        paused = true;
+        try { flycastModule._toggleMainLoop(0); } catch (_) { return false; }
+        if (pauseBtnEl) pauseBtnEl.textContent = '▶ Retomar';
+        return true;
+      },
+      onResume: () => {
+        if (!flycastModule || typeof flycastModule._toggleMainLoop !== 'function') return;
+        if (!paused) return;
+        paused = false;
+        try { flycastModule._toggleMainLoop(1); } catch (_) {}
+        if (pauseBtnEl) pauseBtnEl.textContent = '⏸ Pausar';
+      },
+      onClearPlayer: (playerIdx) => {
+        dcClearSource(playerIdx, 'pad');
+      }
+    });
+  }
+
+  function getDcDeadzone() {
+    try {
+      if (window.ContinueControls && typeof window.ContinueControls.getAnalogSettings === 'function') {
+        const s = window.ContinueControls.getAnalogSettings();
+        if (s && typeof s.deadzone === 'number' && s.deadzone > 0) return s.deadzone;
+      }
+    } catch (_) {}
+    return STICK_DEADZONE;
+  }
 
   function isBtn(pad, i, threshold = 0.35) {
     if (i === undefined || i === null || i < 0) return false;
     const b = pad.buttons && pad.buttons[i];
     return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > threshold)));
+  }
+
+  function evalBinding(pad, binding, ejsId, deadzone) {
+    if (!binding) return 0;
+    if (Array.isArray(binding)) {
+      let best = 0;
+      for (let i = 0; i < binding.length; i++) {
+        const v = evalBinding(pad, binding[i], ejsId, deadzone);
+        if (v > best) best = v;
+      }
+      return best;
+    }
+    const isAnalog = ejsId >= 16 && ejsId <= 23;
+    const isTrigger = ejsId === 10 || ejsId === 11 || ejsId === 12 || ejsId === 13;
+    if (binding.type === 'button') {
+      const pressed = isBtn(pad, binding.index, isTrigger ? TRIGGER_THRESHOLD : 0.35);
+      if (!pressed) return 0;
+      return isAnalog ? 32767 : 1;
+    }
+    if (binding.type === 'axis') {
+      if (!pad.axes || typeof binding.index !== 'number' || binding.index < 0) return 0;
+      const raw = pad.axes[binding.index] || 0;
+      const dir = binding.dir === -1 ? -1 : 1;
+      const directed = raw * dir;
+      if (isAnalog) {
+        return directed > deadzone ? scaleAxis(directed, deadzone) : 0;
+      }
+      return directed >= (isTrigger ? 0.25 : DIGITAL_AXIS_THRESHOLD) ? 1 : 0;
+    }
+    return 0;
+  }
+
+  function normalizeDcProfile(rawProfile, profilesApi) {
+    if (!rawProfile || typeof rawProfile !== 'object') return null;
+    const unwrapped = (rawProfile.bindings && typeof rawProfile.bindings === 'object')
+      ? rawProfile.bindings
+      : rawProfile;
+    const rawKeys = Object.keys(unwrapped);
+    if (rawKeys.length === 0) return null;
+    const hasNonNumeric = rawKeys.some((k) => !/^\d+$/.test(k));
+    const byEjs = {};
+    if (hasNonNumeric && profilesApi && typeof profilesApi.getConsoleFunctions === 'function') {
+      const defs = profilesApi.getConsoleFunctions('dreamcast') || [];
+      for (let i = 0; i < defs.length; i++) {
+        const d = defs[i];
+        if (Object.prototype.hasOwnProperty.call(unwrapped, d.id)) {
+          // Preserva explicitamente null como desmapeado
+          byEjs[d.ejsId] = unwrapped[d.id];
+        }
+      }
+    }
+    for (let j = 0; j < rawKeys.length; j++) {
+      const rk = rawKeys[j];
+      if (/^\d+$/.test(rk)) {
+        byEjs[rk] = unwrapped[rk];
+      }
+    }
+    return Object.keys(byEjs).length > 0 ? byEjs : null;
+  }
+
+  function getDreamcastProfile(playerNum, pad) {
+    try {
+      const profilesApi = window.ContinueGamepadProfiles;
+      if (profilesApi && typeof profilesApi.getProfile === 'function') {
+        const prof = profilesApi.getProfile(pad.id || '', 'dreamcast');
+        const normalized = normalizeDcProfile(prof, profilesApi);
+        if (normalized) return normalized;
+      }
+    } catch (_) {}
+    try {
+      if (window.ContinueGamepadRuntime && typeof window.ContinueGamepadRuntime.getActiveProfileForPlayer === 'function') {
+        const fb = window.ContinueGamepadRuntime.getActiveProfileForPlayer(playerNum, pad, 'dreamcast');
+        if (fb && typeof fb === 'object') return fb;
+      }
+    } catch (_) {}
+    // Fallback W3C Standard embutido
+    return {
+      0: { type: 'button', index: 0 },
+      8: { type: 'button', index: 1 },
+      1: { type: 'button', index: 2 },
+      9: { type: 'button', index: 3 },
+      3: { type: 'button', index: 9 },
+      4: { type: 'button', index: 12 },
+      5: { type: 'button', index: 13 },
+      6: { type: 'button', index: 14 },
+      7: { type: 'button', index: 15 },
+      10: { type: 'button', index: 4 },
+      11: { type: 'button', index: 5 },
+      12: { type: 'button', index: 6 },
+      13: { type: 'button', index: 7 },
+      16: { type: 'axis', index: 0, dir: 1 },
+      17: { type: 'axis', index: 0, dir: -1 },
+      18: { type: 'axis', index: 1, dir: 1 },
+      19: { type: 'axis', index: 1, dir: -1 }
+    };
   }
 
   function readHatDpad(pad) {
@@ -743,89 +880,121 @@ function bindGamepadControls() {
     return { up, down, left, right };
   }
 
-  function scaleAxis(v) {
+  function scaleAxis(v, dz = STICK_DEADZONE) {
     const mag = Math.abs(v);
-    if (mag < STICK_DEADZONE) return 0;
-    const norm = Math.min(1, (mag - STICK_DEADZONE) / (1 - STICK_DEADZONE));
+    if (mag < dz) return 0;
+    const norm = Math.min(1, (mag - dz) / Math.max(0.01, 1 - dz));
     return Math.round(norm * 32767);
   }
 
-  function pollGamepads() {
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const saved = getCustomDreamcastControls();
-    const padIdxFor = (cfgId, fallback) => {
-      const idx = saved[cfgId] && typeof saved[cfgId].padIndex === 'number' ? saved[cfgId].padIndex : fallback;
-      return idx;
-    };
+  function applyPadToPlayer(playerIdx, pad, deadzone) {
+    const profile = getDreamcastProfile(playerIdx + 1, pad);
+    const has = (id) => Object.prototype.hasOwnProperty.call(profile, id);
+    const isNull = (id) => has(id) && profile[id] === null;
+    const hat = readHatDpad(pad);
 
-    let playerIdx = 0;
-    for (let i = 0; i < pads.length && playerIdx < 2; i++) {
+    const axX = (pad.axes && pad.axes.length > 0) ? (pad.axes[0] || 0) : 0;
+    const axY = (pad.axes && pad.axes.length > 1) ? (pad.axes[1] || 0) : 0;
+
+    const dUp = isNull(4) ? false : (Boolean(evalBinding(pad, profile[4], 4, deadzone)) || hat.up);
+    const dDown = isNull(5) ? false : (Boolean(evalBinding(pad, profile[5], 5, deadzone)) || hat.down);
+    const dLeft = isNull(6) ? false : (Boolean(evalBinding(pad, profile[6], 6, deadzone)) || hat.left);
+    const dRight = isNull(7) ? false : (Boolean(evalBinding(pad, profile[7], 7, deadzone)) || hat.right);
+
+    // D-Pad (botões D-Pad do perfil, HAT fallback OU inclinação forte do analógico para menus — respeita null explícito)
+    dcSetSourceInput(playerIdx, 'pad', 4, isNull(4) ? 0 : ((dUp || axY < -DPAD_THRESHOLD) ? 1 : 0));
+    dcSetSourceInput(playerIdx, 'pad', 5, isNull(5) ? 0 : ((dDown || axY > DPAD_THRESHOLD) ? 1 : 0));
+    dcSetSourceInput(playerIdx, 'pad', 6, isNull(6) ? 0 : ((dLeft || axX < -DPAD_THRESHOLD) ? 1 : 0));
+    dcSetSourceInput(playerIdx, 'pad', 7, isNull(7) ? 0 : ((dRight || axX > DPAD_THRESHOLD) ? 1 : 0));
+
+    // Analógico Esquerdo Real (0..32767) — respeita perfil personalizado e null explícito
+    const p16 = has(16) ? evalBinding(pad, profile[16], 16, deadzone) : (axX > deadzone ? scaleAxis(axX, deadzone) : 0);
+    const p17 = has(17) ? evalBinding(pad, profile[17], 17, deadzone) : (axX < -deadzone ? scaleAxis(axX, deadzone) : 0);
+    const p18 = has(18) ? evalBinding(pad, profile[18], 18, deadzone) : (axY > deadzone ? scaleAxis(axY, deadzone) : 0);
+    const p19 = has(19) ? evalBinding(pad, profile[19], 19, deadzone) : (axY < -deadzone ? scaleAxis(axY, deadzone) : 0);
+
+    dcSetSourceInput(playerIdx, 'pad', 16, isNull(16) ? 0 : (p16 > 0 ? p16 : (dRight ? 32767 : 0)));
+    dcSetSourceInput(playerIdx, 'pad', 17, isNull(17) ? 0 : (p17 > 0 ? p17 : (dLeft ? 32767 : 0)));
+    dcSetSourceInput(playerIdx, 'pad', 18, isNull(18) ? 0 : (p18 > 0 ? p18 : (dDown ? 32767 : 0)));
+    dcSetSourceInput(playerIdx, 'pad', 19, isNull(19) ? 0 : (p19 > 0 ? p19 : (dUp ? 32767 : 0)));
+
+    // Botões Face Dreamcast (respeitando perfil por gamepadId)
+    dcSetSourceInput(playerIdx, 'pad', 0, evalBinding(pad, profile[0], 0, deadzone) ? 1 : 0);
+    dcSetSourceInput(playerIdx, 'pad', 8, evalBinding(pad, profile[8], 8, deadzone) ? 1 : 0);
+    dcSetSourceInput(playerIdx, 'pad', 1, evalBinding(pad, profile[1], 1, deadzone) ? 1 : 0);
+    dcSetSourceInput(playerIdx, 'pad', 9, evalBinding(pad, profile[9], 9, deadzone) ? 1 : 0);
+
+    // Gatilhos L e R (perfil 10/12 e 11/13 + eixos analógicos LT/RT em controles não-standard, respeitando null explícito)
+    const lCleared = isNull(12) && (!has(10) || isNull(10));
+    const rCleared = isNull(13) && (!has(11) || isNull(11));
+    let axisLT = false, axisRT = false;
+    if (pad.mapping !== 'standard' && pad.axes && pad.axes.length >= 6) {
+      if (!lCleared && pad.axes[2] > 0.25) axisLT = true;
+      if (!rCleared && pad.axes[5] > 0.25) axisRT = true;
+    }
+    const btnL = lCleared ? false : Boolean(evalBinding(pad, profile[10], 10, deadzone) || evalBinding(pad, profile[12], 12, deadzone) || axisLT);
+    const btnR = rCleared ? false : Boolean(evalBinding(pad, profile[11], 11, deadzone) || evalBinding(pad, profile[13], 13, deadzone) || axisRT);
+    dcSetTrigger(playerIdx, 'pad', 'L', btnL);
+    dcSetTrigger(playerIdx, 'pad', 'R', btnR);
+
+    // Start
+    dcSetSourceInput(playerIdx, 'pad', 3, evalBinding(pad, profile[3], 3, deadzone) ? 1 : 0);
+  }
+
+  function pollGamepads() {
+    const runtime = window.ContinueGamepadRuntime;
+    if (runtime && typeof runtime.isModalOpen === 'function' && runtime.isModalOpen()) {
+      dcClearSource(0, 'pad');
+      dcClearSource(1, 'pad');
+      requestAnimationFrame(pollGamepads);
+      return;
+    }
+
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const byKey = {};
+    const liveList = [];
+    for (let i = 0; i < pads.length; i++) {
       const pad = pads[i];
       if (!pad || !pad.connected) continue;
-
-      const axX = (pad.axes && pad.axes.length > 0) ? (pad.axes[0] || 0) : 0;
-      const axY = (pad.axes && pad.axes.length > 1) ? (pad.axes[1] || 0) : 0;
-      const hat = readHatDpad(pad);
-
-      const dUp = isBtn(pad, padIdxFor('up', 12)) || isBtn(pad, 12) || hat.up;
-      const dDown = isBtn(pad, padIdxFor('down', 13)) || isBtn(pad, 13) || hat.down;
-      const dLeft = isBtn(pad, padIdxFor('left', 14)) || isBtn(pad, 14) || hat.left;
-      const dRight = isBtn(pad, padIdxFor('right', 15)) || isBtn(pad, 15) || hat.right;
-
-      // D-Pad (botões D-Pad físicos OU inclinação forte do analógico para menus)
-      dcSetSourceInput(playerIdx, 'pad', 4, (dUp || axY < -DPAD_THRESHOLD) ? 1 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 5, (dDown || axY > DPAD_THRESHOLD) ? 1 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 6, (dLeft || axX < -DPAD_THRESHOLD) ? 1 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 7, (dRight || axX > DPAD_THRESHOLD) ? 1 : 0);
-
-      // Analógico Esquerdo Real (0..32767) — essencial para dirigir no Crazy Taxi e jogos 3D
-      const analogRight = axX > STICK_DEADZONE ? scaleAxis(axX) : (dRight ? 32767 : 0);
-      const analogLeft  = axX < -STICK_DEADZONE ? scaleAxis(axX) : (dLeft ? 32767 : 0);
-      const analogDown  = axY > STICK_DEADZONE ? scaleAxis(axY) : (dDown ? 32767 : 0);
-      const analogUp    = axY < -STICK_DEADZONE ? scaleAxis(axY) : (dUp ? 32767 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 16, analogRight);
-      dcSetSourceInput(playerIdx, 'pad', 17, analogLeft);
-      dcSetSourceInput(playerIdx, 'pad', 18, analogDown);
-      dcSetSourceInput(playerIdx, 'pad', 19, analogUp);
-
-      // Botões Face Dreamcast (respeitando mapeamento personalizado + padrão W3C Xbox/PS/8BitDo/USB)
-      const btnA = isBtn(pad, padIdxFor('b', 0));
-      const btnB = isBtn(pad, padIdxFor('a', 1));
-      const btnX = isBtn(pad, padIdxFor('y', 2));
-      const btnY = isBtn(pad, padIdxFor('x', 3));
-
-      // Gatilhos L e R (aceita L1/LB, L2/LT, R1/RB, R2/RT + eixos analógicos em controles não-standard)
-      let axisLT = false, axisRT = false;
-      if (pad.mapping !== 'standard' && pad.axes && pad.axes.length >= 6) {
-        if (pad.axes[2] > 0.25) axisLT = true;
-        if (pad.axes[5] > 0.25) axisRT = true;
-      }
-      const btnL = isBtn(pad, padIdxFor('l1', 4), TRIGGER_THRESHOLD) || isBtn(pad, padIdxFor('l2', 6), TRIGGER_THRESHOLD) || isBtn(pad, 4, TRIGGER_THRESHOLD) || isBtn(pad, 6, TRIGGER_THRESHOLD) || axisLT;
-      const btnR = isBtn(pad, padIdxFor('r1', 5), TRIGGER_THRESHOLD) || isBtn(pad, padIdxFor('r2', 7), TRIGGER_THRESHOLD) || isBtn(pad, 5, TRIGGER_THRESHOLD) || isBtn(pad, 7, TRIGGER_THRESHOLD) || axisRT;
-      const btnStart = isBtn(pad, padIdxFor('start', 9)) || isBtn(pad, 9) || isBtn(pad, 8);
-
-      dcSetSourceInput(playerIdx, 'pad', 0, btnA ? 1 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 8, btnB ? 1 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 1, btnX ? 1 : 0);
-      dcSetSourceInput(playerIdx, 'pad', 9, btnY ? 1 : 0);
-      dcSetTrigger(playerIdx, 'pad', 'L', btnL);
-      dcSetTrigger(playerIdx, 'pad', 'R', btnR);
-      dcSetSourceInput(playerIdx, 'pad', 3, btnStart ? 1 : 0);
-
-      playerIdx++;
+      const key = String(pad.id || 'gamepad') + '::' + String(pad.index);
+      byKey[key] = pad;
+      liveList.push(pad);
     }
 
-    // Limpa jogadores sem controle conectado
-    while (playerIdx < 2) {
-      dcClearSource(playerIdx, 'pad');
-      playerIdx++;
+    let p1Pad = null;
+    let p2Pad = null;
+    if (runtime && typeof runtime.getAssignments === 'function') {
+      const assigned = runtime.getAssignments();
+      if (assigned && assigned.p1 && assigned.p1.key) p1Pad = byKey[assigned.p1.key] || null;
+      if (assigned && assigned.p2 && assigned.p2.key) p2Pad = byKey[assigned.p2.key] || null;
+    } else {
+      p1Pad = liveList[0] || null;
+      p2Pad = liveList[1] || null;
     }
+
+    const deadzone = getDcDeadzone();
+    if (p1Pad) applyPadToPlayer(0, p1Pad, deadzone);
+    else dcClearSource(0, 'pad');
+
+    if (p2Pad) applyPadToPlayer(1, p2Pad, deadzone);
+    else dcClearSource(1, 'pad');
 
     requestAnimationFrame(pollGamepads);
   }
+
   window.addEventListener('gamepaddisconnected', () => {
     dcClearSource(0, 'pad');
     dcClearSource(1, 'pad');
+  });
+  window.addEventListener('blur', () => {
+    dcClearSource(0, 'pad');
+    dcClearSource(1, 'pad');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      dcClearSource(0, 'pad');
+      dcClearSource(1, 'pad');
+    }
   });
   requestAnimationFrame(pollGamepads);
 }

@@ -555,6 +555,12 @@
       '.btn-top-mapper.connected .pad-dot {',
       '  background: #10B981; box-shadow: 0 0 8px #10B981;',
       '}',
+      '.btn-top-mapper .pad-count-badge {',
+      '  display: inline-flex; align-items: center; justify-content: center;',
+      '  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;',
+      '  background: #10B981; color: #052e16; font: 800 10px/1 "JetBrains Mono", monospace;',
+      '  box-shadow: 0 0 8px rgba(16, 185, 129, 0.55);',
+      '}',
       '',
       '/* Barra Fixa Inferior para Celular (Estilo App de Console) */',
       '.continue-mobile-bar {',
@@ -1253,6 +1259,10 @@
   }
 
   function openControlMapperModal() {
+    if (window.ContinueControllersPanel && typeof window.ContinueControllersPanel.open === 'function') {
+      window.ContinueControllersPanel.open();
+      return;
+    }
     ensureModalDOM();
     stopListening();
     renderTouchOptions();
@@ -1343,15 +1353,35 @@
     // 3. Atualiza indicador quando um controle USB/Bluetooth é conectado
     function updateTopGamepadIndicator() {
       var pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      var hasPad = false;
+      var count = 0;
       for (var i = 0; i < pads.length; i++) {
-        if (pads[i] && pads[i].connected) { hasPad = true; break; }
+        if (pads[i] && pads[i].connected) count++;
       }
+      var hasPad = count > 0;
       var btns = document.querySelectorAll('.btn-top-mapper');
       for (var j = 0; j < btns.length; j++) {
-        btns[j].classList.toggle('connected', hasPad);
+        var b = btns[j];
+        b.classList.toggle('connected', hasPad);
+        b.setAttribute('data-pad-count', String(count));
+        var badge = b.querySelector('.pad-count-badge');
+        if (hasPad) {
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'pad-count-badge';
+            badge.setAttribute('aria-hidden', 'true');
+            b.appendChild(badge);
+          }
+          badge.textContent = String(count);
+          b.title = count === 1
+            ? '1 controle conectado — Configurar Controles'
+            : (count + ' controles conectados — Configurar Controles');
+        } else {
+          if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
+          b.title = 'Configurar Controle, Teclado ou Botões do Celular';
+        }
       }
     }
+    updateTopGamepadIndicator();
     window.addEventListener('gamepadconnected', updateTopGamepadIndicator);
     window.addEventListener('gamepaddisconnected', updateTopGamepadIndicator);
 
@@ -1396,6 +1426,7 @@
   }
 
   function startAnalogBridge() {
+    if (window.ContinueGamepadRuntime) return;
     var path = (location.pathname || '').toLowerCase();
     if (!isPlayerPage(path) || /(?:psp|n64|dreamcast)-player/i.test(path)) return;
 
@@ -1419,6 +1450,10 @@
     window.addEventListener('blur', releaseAll);
 
     function tick() {
+      if (window.ContinueGamepadRuntime) {
+        releaseAll();
+        return;
+      }
       var modalOpen = modalEl && modalEl.classList.contains('open');
       var pad = getFirstPad();
       var emu = window.EJS_emulator;
@@ -1568,11 +1603,7 @@
       }
     });
 
-    window.addEventListener('gamepadconnected', function () {
-      if (readVgEnabled()) {
-        setVirtualGamepad(false);
-      }
-    });
+    // Não desativa o controle virtual automaticamente ao conectar controle físico
 
     var frames = getActiveFrames();
     for (var i = 0; i < frames.length; i++) {

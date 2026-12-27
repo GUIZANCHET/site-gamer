@@ -354,6 +354,10 @@
     }
 
     function sendSim(id, value) {
+      if (window.ContinueGamepadRuntime && typeof window.ContinueGamepadRuntime.sendSourceInput === 'function') {
+        window.ContinueGamepadRuntime.sendSourceInput(0, 'vg', id, value);
+        return;
+      }
       var gm = getGameManager();
       if (gm && typeof gm.simulateInput === 'function') {
         try {
@@ -1504,12 +1508,8 @@
       }
     });
 
-    // Oculta automaticamente o controle virtual ao conectar um gamepad físico USB/Bluetooth
-    window.addEventListener('gamepadconnected', function () {
-      if (deckEnabled) {
-        setDeckEnabled(false, true);
-      }
-    });
+    // Controle virtual permanece disponível no mobile mesmo com gamepad físico conectado
+    // (o mixer multi-fonte em gamepad-runtime.js combina touch 'vg' e controle físico 'phys' sem conflito)
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {

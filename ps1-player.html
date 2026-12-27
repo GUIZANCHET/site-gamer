@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://pub-b60b23ea89e943358e1ba84d45a1521a.r2.dev" crossorigin>
 <link rel="preconnect" href="https://cdn.emulatorjs.org" crossorigin>
 <link rel="stylesheet" href="assets/virtual-gamepad.css?v=4">
+<link rel="stylesheet" href="assets/controllers-panel.css?v=1">
 <style>
   #notice {
     position: absolute;
@@ -34,8 +35,12 @@
   #notice b { color: #3b82f6; display: block; font-size: 16px; margin-bottom: 6px; }
 </style>
 <script src="assets/storage-config.js?v=4"></script>
-<script src="assets/gamepad-mapper.js?v=5"></script>
-<script src="assets/virtual-gamepad.js?v=6"></script>
+<script src="assets/gamepad-profiles.js?v=1"></script>
+<script src="assets/gamepad-runtime.js?v=1"></script>
+<script src="assets/gamepad-mapper-ui.js?v=1"></script>
+<script src="assets/controllers-panel.js?v=1"></script>
+<script src="assets/gamepad-mapper.js?v=7"></script>
+<script src="assets/virtual-gamepad.js?v=7"></script>
 <!-- Vercel Web Analytics -->
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -102,6 +107,7 @@ function launchEmulator(gameUrl) {
   window.EJS_defaultOptions = perf.mode === 'turbo'
     ? {
         'pcsx_rearmed_pad1type': 'dualshock',
+        'pcsx_rearmed_pad2type': 'dualshock',
         'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
         'pcsx_rearmed_drc': 'enabled',
         'pcsx_rearmed_frameskip_type': 'auto',
@@ -113,6 +119,7 @@ function launchEmulator(gameUrl) {
       }
     : {
         'pcsx_rearmed_pad1type': 'dualshock',
+        'pcsx_rearmed_pad2type': 'dualshock',
         'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
         'pcsx_rearmed_drc': 'enabled',
         'pcsx_rearmed_frameskip_type': 'disabled',
