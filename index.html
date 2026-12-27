@@ -1719,7 +1719,9 @@ body.emulator-running .topbar-wrap {
   -webkit-backdrop-filter: none !important;
 }
 </style>
-<script src="assets/gamepad-mapper.js?v=5" defer></script>
+<script src="assets/gamepad-mapper.js?v=6" defer></script>
+<link rel="stylesheet" href="./assets/save-manager.css?v=1">
+<script src="./assets/save-manager.js?v=2" defer></script>
 <script src="assets/retro-bg.js" defer></script>
 <link rel="stylesheet" href="assets/zt-promo.css?v=1">
 <script src="assets/zt-promo.js?v=1" defer></script>
@@ -1729,8 +1731,6 @@ body.emulator-running .topbar-wrap {
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="assets/pwa-install.js?v=1" defer></script>
-<link rel="stylesheet" href="./assets/save-manager.css?v=1">
-<script src="./assets/save-manager.js?v=1" defer></script>
 </head>
 <body>
 
@@ -3172,6 +3172,7 @@ function openBuiltInModal(title) {
   canvas.style.display = playable ? 'block' : 'none';
   runnerTouchJump.style.display = playable ? 'block' : 'none';
   emulatorFrame.style.display = emulated ? 'block' : 'none';
+  if (modalSave) modalSave.style.display = 'inline-flex';
   if (emulated) {
     emulatorFrame.src = 'player.html';
     if (modalVirtualGamepad) modalVirtualGamepad.style.display = 'inline-flex';
@@ -3180,6 +3181,31 @@ function openBuiltInModal(title) {
   gameHelp.style.display = playable ? 'block' : 'none';
   document.body.classList.add('emulator-running');
   modal.classList.add('open');
+
+  if (emulated) {
+    window.__continueCurrentGame = {
+      console: 'nes',
+      rom: './assets/games/codemaster.nes',
+      name: 'codemaster.nes',
+      title: 'CodeMaster (NES)',
+      cover: 'assets/covers/codemaster.svg',
+      frameId: 'emulator-frame',
+      supportsSave: true
+    };
+  } else {
+    window.__continueCurrentGame = {
+      console: 'builtin',
+      rom: '',
+      name: 'neon-runner',
+      title: 'Neon Runner',
+      cover: 'assets/covers/neon-runner.svg',
+      frameId: '',
+      supportsSave: false,
+      saveUnsupportedReason: 'Neon Runner é um mini-jogo arcade instantâneo em HTML5 e não suporta save state.'
+    };
+  }
+  window.dispatchEvent(new CustomEvent('continue:game-opened', { detail: window.__continueCurrentGame }));
+
   if (playable) startRunner();
 }
 
@@ -3267,7 +3293,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     if (mainSearch) mainSearch.focus();
   }
-  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
 });
 
 // Neon Runner Mini-Game

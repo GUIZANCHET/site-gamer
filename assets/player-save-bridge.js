@@ -12,15 +12,47 @@
   var DB_NAME = 'continue_saves_db_v1';
   var DB_VERSION = 1;
   var SRAM_INTERVAL_MS = 15000;
+  var BOOT_POLL_MS = 50;
+  var MAX_BOOT_POLL_TICKS = 2400; // ~2 min para ROMs grandes (PS1/PSP/N64/DC)
+  var SRAM_RESTORE_MAX_ATTEMPTS = 10;
+  var SRAM_RESTORE_RETRY_DELAY_MS = 500;
   var THUMB_MAX_WIDTH = 320;
   var THUMB_QUALITY = 0.65;
 
   var dbPromise = null;
+  var dbUnavailable = false;
+  var sramRestoreState = 'pending'; // 'pending' | 'restoring' | 'done'
   var sramRestored = false;
+  var sramRestoreAttempts = 0;
+  var activeRestorePromise = null;
+  var sramRestoreRetryTimer = null;
   var sramIntervalId = null;
   var lastSramSig = '';
+  var lastSramPath = '';
   var bootWatcherId = null;
   var bootWatchTicks = 0;
+  var saveDbHookRegistered = false;
+
+  var preloadedSramKey = '';
+  var preloadedSramPromise = null;
+  var preloadedSramReady = false;
+  var preloadedSramRecord = null;
+
+  try {
+    Object.defineProperty(window, '__continueSramDebug', {
+      configurable: true,
+      enumerable: true,
+      get: function () {
+        return Object.freeze({
+          state: sramRestoreState,
+          lastSig: lastSramSig,
+          restored: sramRestored,
+          path: lastSramPath,
+          dbUnavailable: dbUnavailable
+        });
+      }
+    });
+  } catch (_) {}
 
   /* ------------------------------------------------------------------------
    * Identificação determinística de console e jogo (idêntica ao save-manager)
@@ -104,19 +136,42 @@
   /* ------------------------------------------------------------------------
    * IndexedDB (continue_saves_db_v1)
    * ------------------------------------------------------------------------ */
-  var dbUnavailable = false;
+  function stopSramTimers() {
+    if (sramIntervalId) {
+      clearInterval(sramIntervalId);
+      sramIntervalId = null;
+    }
+    if (sramRestoreRetryTimer) {
+      clearTimeout(sramRestoreRetryTimer);
+      sramRestoreRetryTimer = null;
+    }
+    if (bootWatcherId) {
+      clearInterval(bootWatcherId);
+      bootWatcherId = null;
+    }
+  }
+
+  function markDbUnavailable() {
+    dbUnavailable = true;
+    dbPromise = null;
+    stopSramTimers();
+  }
 
   function openDB() {
-    if (dbUnavailable) return Promise.reject(new Error('IndexedDB indisponível'));
+    if (dbUnavailable) {
+      stopSramTimers();
+      return Promise.reject(new Error('IndexedDB indisponível'));
+    }
     if (dbPromise) return dbPromise;
     dbPromise = new Promise(function (resolve, reject) {
-      if (!window.indexedDB) {
-        dbUnavailable = true;
-        reject(new Error('IndexedDB indisponível'));
-        return;
-      }
       try {
-        var req = window.indexedDB.open(DB_NAME, DB_VERSION);
+        var idb = window.indexedDB;
+        if (!idb) {
+          markDbUnavailable();
+          reject(new Error('IndexedDB indisponível'));
+          return;
+        }
+        var req = idb.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = function (event) {
           var db = event.target.result;
           if (!db.objectStoreNames.contains('slots')) {
@@ -131,18 +186,16 @@
           resolve(req.result);
         };
         req.onerror = function () {
-          dbPromise = null;
-          dbUnavailable = true;
-          reject(req.error || new Error('Erro ao abrir IndexedDB'));
+          markDbUnavailable();
+          reject(new Error('IndexedDB indisponível'));
         };
         req.onblocked = function () {
           dbPromise = null;
           reject(new Error('IndexedDB bloqueado'));
         };
-      } catch (err) {
-        dbPromise = null;
-        dbUnavailable = true;
-        reject(err);
+      } catch (_) {
+        markDbUnavailable();
+        reject(new Error('IndexedDB indisponível'));
       }
     });
     return dbPromise;
@@ -273,6 +326,42 @@
     }
   }
 
+  function ensureParentDir(fsObj, filePath) {
+    if (!fsObj || !filePath) return;
+    var idx = filePath.lastIndexOf('/');
+    if (idx <= 0) return;
+    ensureFsDir(fsObj, filePath.slice(0, idx));
+  }
+
+  function getFsObj(gm) {
+    if (!gm) return null;
+    return gm.FS || (gm.Module && gm.Module.FS) || null;
+  }
+
+  function sramSignature(bytes) {
+    if (!bytes || !bytes.byteLength) return '';
+    return bytes.byteLength + ':' + fnv1aHash(bytes);
+  }
+
+  function isBlankSram(bytes) {
+    if (!bytes || bytes.byteLength === 0) return true;
+    var first = bytes[0];
+    if (first !== 0x00 && first !== 0xff) return false;
+    for (var i = 1; i < bytes.byteLength; i++) {
+      if (bytes[i] !== first) return false;
+    }
+    return true;
+  }
+
+  function isValidSavePath(p) {
+    if (!p || typeof p !== 'string') return false;
+    var trimmed = p.trim();
+    if (!trimmed || trimmed === '/' || trimmed.charAt(trimmed.length - 1) === '/') {
+      return false;
+    }
+    return true;
+  }
+
   /* ------------------------------------------------------------------------
    * Captura de miniatura (max 320px JPEG 0.65)
    * ------------------------------------------------------------------------ */
@@ -379,14 +468,74 @@
   /* ------------------------------------------------------------------------
    * SRAM automática (separada dos slots de save state)
    * ------------------------------------------------------------------------ */
+  function preloadSram() {
+    if (dbUnavailable) {
+      stopSramTimers();
+      preloadedSramReady = true;
+      preloadedSramRecord = null;
+      return Promise.resolve(null);
+    }
+    var meta = getGameMeta();
+    if (preloadedSramPromise && preloadedSramKey === meta.sramKey) {
+      return preloadedSramPromise;
+    }
+    preloadedSramKey = meta.sramKey;
+    preloadedSramReady = false;
+    preloadedSramRecord = null;
+
+    var targetKey = meta.sramKey;
+    preloadedSramPromise = idbGetSram(targetKey).then(function (record) {
+      if (preloadedSramKey === targetKey) {
+        preloadedSramRecord = record || null;
+        preloadedSramReady = true;
+      }
+      return record || null;
+    }).catch(function () {
+      if (dbUnavailable) {
+        stopSramTimers();
+      }
+      if (preloadedSramKey === targetKey) {
+        preloadedSramRecord = null;
+        preloadedSramReady = true;
+      }
+      return null;
+    });
+    return preloadedSramPromise;
+  }
+
+  function ensureSramFlushInterval() {
+    if (dbUnavailable) {
+      stopSramTimers();
+      return;
+    }
+    var gm = getGameManager();
+    if (!gm || !supportsSram(gm)) return;
+    if (!sramIntervalId) {
+      sramIntervalId = setInterval(function () {
+        if (dbUnavailable) {
+          stopSramTimers();
+          return;
+        }
+        flushSram(false);
+      }, SRAM_INTERVAL_MS);
+    }
+  }
+
+  function scheduleRestoreRetry() {
+    if (dbUnavailable || sramRestoreState === 'done') return;
+    if (sramRestoreRetryTimer) return;
+    sramRestoreRetryTimer = setTimeout(function () {
+      sramRestoreRetryTimer = null;
+      if (dbUnavailable || sramRestoreState === 'done') return;
+      restoreSramOnce('retry');
+    }, SRAM_RESTORE_RETRY_DELAY_MS);
+  }
+
   function readCurrentSramBytes(gm) {
     if (!gm || !supportsSram(gm)) return null;
     try {
-      if (typeof gm.saveSaveFiles === 'function') {
-        gm.saveSaveFiles();
-      }
-    } catch (_) {}
-    try {
+      // No EmulatorJS v4 e no wrapper Flycast (dreamcast-player.html),
+      // getSaveFile() já chama saveSaveFiles() internamente — evita duplicação.
       var raw = gm.getSaveFile();
       var bytes = toStandaloneUint8Array(raw);
       if (bytes && bytes.byteLength > 0) {
@@ -396,58 +545,211 @@
     return null;
   }
 
-  function restoreSramOnce() {
-    if (sramRestored) return Promise.resolve(false);
+  function applySramRecordToFs(record, trigger) {
+    if (dbUnavailable) {
+      stopSramTimers();
+      return false;
+    }
+    if (sramRestoreState === 'done') {
+      return false;
+    }
+
+    var savedBytes = record && record.data ? toStandaloneUint8Array(record.data) : null;
+    if (!savedBytes || savedBytes.byteLength === 0 || isBlankSram(savedBytes)) {
+      sramRestored = false;
+      sramRestoreState = 'done';
+      if (isEmulatorReady()) {
+        ensureSramFlushInterval();
+      }
+      return false;
+    }
+
     var gm = getGameManager();
-    if (!gm || !supportsSram(gm)) return Promise.resolve(false);
+    var fsObj = getFsObj(gm);
+    var savePath = '';
+    try {
+      if (gm && typeof gm.getSaveFilePath === 'function') {
+        savePath = gm.getSaveFilePath() || '';
+      }
+    } catch (_) {}
+
+    var canWrite =
+      (fsObj && typeof fsObj.writeFile === 'function') ||
+      (gm && typeof gm.writeFile === 'function');
+
+    if (!isValidSavePath(savePath) || !canWrite) {
+      // savePath ou FS ainda não está pronto: não trava em 'done'.
+      sramRestoreState = 'pending';
+      if (isEmulatorReady() || trigger === 'retry') {
+        sramRestoreAttempts++;
+        if (sramRestoreAttempts < SRAM_RESTORE_MAX_ATTEMPTS) {
+          scheduleRestoreRetry();
+        } else {
+          sramRestored = false;
+          sramRestoreState = 'done';
+          ensureSramFlushInterval();
+        }
+      }
+      return false;
+    }
+
+    lastSramPath = savePath;
+    var savedSig = sramSignature(savedBytes);
+
+    // Verifica se o arquivo no Emscripten FS já tem bytes idênticos
+    var existingBytes = null;
+    if (fsObj) {
+      try {
+        var exists = false;
+        if (typeof fsObj.analyzePath === 'function') {
+          var info = fsObj.analyzePath(savePath);
+          exists = !!(info && info.exists && (!info.object || typeof fsObj.isDir !== 'function' || !fsObj.isDir(info.object.mode)));
+        }
+        if (exists && typeof fsObj.readFile === 'function') {
+          existingBytes = toStandaloneUint8Array(fsObj.readFile(savePath));
+        }
+      } catch (_) {
+        existingBytes = null;
+      }
+    }
+
+    if (existingBytes && existingBytes.byteLength > 0 && sramSignature(existingBytes) === savedSig) {
+      lastSramSig = savedSig;
+      sramRestored = true;
+      sramRestoreState = 'done';
+      if (isEmulatorReady()) {
+        ensureSramFlushInterval();
+      }
+      return true;
+    }
+
+    // Escrita limpa no Emscripten FS + sincronia com IDBFS e RAM do core
+    try {
+      if (fsObj && typeof fsObj.unlink === 'function') {
+        try { fsObj.unlink(savePath); } catch (_) {}
+      }
+      ensureParentDir(fsObj, savePath);
+      if (fsObj && typeof fsObj.writeFile === 'function') {
+        fsObj.writeFile(savePath, savedBytes);
+      } else {
+        gm.writeFile(savePath, savedBytes);
+      }
+    } catch (_) {
+      sramRestoreState = 'pending';
+      if (isEmulatorReady() || trigger === 'retry') {
+        sramRestoreAttempts++;
+        if (sramRestoreAttempts < SRAM_RESTORE_MAX_ATTEMPTS) {
+          scheduleRestoreRetry();
+        } else {
+          sramRestored = false;
+          sramRestoreState = 'done';
+          ensureSramFlushInterval();
+        }
+      }
+      return false;
+    }
+
+    if (gm && typeof gm.loadSaveFiles === 'function') {
+      try { gm.loadSaveFiles(); } catch (_) {}
+    }
+    if (fsObj && typeof fsObj.syncfs === 'function') {
+      try { fsObj.syncfs(false, function () {}); } catch (_) {}
+    }
+
+    lastSramSig = savedSig;
     sramRestored = true;
+    sramRestoreState = 'done';
+    if (isEmulatorReady()) {
+      ensureSramFlushInterval();
+    }
+    return true;
+  }
+
+  function restoreSramOnce(trigger) {
+    if (dbUnavailable) {
+      stopSramTimers();
+      return Promise.resolve(false);
+    }
+    if (sramRestoreState === 'done') {
+      if (isEmulatorReady()) ensureSramFlushInterval();
+      return Promise.resolve(false);
+    }
+    if (sramRestoreState === 'restoring' && activeRestorePromise) {
+      return activeRestorePromise;
+    }
+
+    var gm = getGameManager();
+    if (!gm || !supportsSram(gm)) {
+      if (isEmulatorReady()) {
+        sramRestored = false;
+        sramRestoreState = 'done';
+      }
+      return Promise.resolve(false);
+    }
 
     var meta = getGameMeta();
-    return idbGetSram(meta.sramKey).then(function (record) {
-      if (!record || !record.data) return false;
-      var bytes = toStandaloneUint8Array(record.data);
-      if (!bytes || bytes.byteLength === 0) return false;
 
-      var savePath = '';
-      try {
-        if (typeof gm.getSaveFilePath === 'function') {
-          savePath = gm.getSaveFilePath() || '';
-        }
-      } catch (_) {}
-      if (!savePath) return false;
+    // Caminho síncrono rápido: se o pré-carregamento já concluiu (comum em saveDatabaseLoaded),
+    // grava no FS imediatamente ANTES de Module.callMain(args).
+    if (preloadedSramReady && preloadedSramKey === meta.sramKey) {
+      sramRestoreState = 'restoring';
+      var restoredSync = applySramRecordToFs(preloadedSramRecord, trigger);
+      return Promise.resolve(restoredSync);
+    }
 
-      var fsObj = gm.FS || (gm.Module && gm.Module.FS) || null;
-      var dir = savePath.lastIndexOf('/') > 0 ? savePath.slice(0, savePath.lastIndexOf('/')) : '';
-      if (fsObj && dir) {
-        ensureFsDir(fsObj, dir);
-      }
+    sramRestoreState = 'restoring';
+    var loadPromise = (preloadedSramPromise && preloadedSramKey === meta.sramKey)
+      ? preloadedSramPromise
+      : idbGetSram(meta.sramKey);
 
-      if (fsObj && typeof fsObj.writeFile === 'function') {
-        fsObj.writeFile(savePath, bytes);
-      } else if (typeof gm.writeFile === 'function') {
-        gm.writeFile(savePath, bytes);
-      } else {
+    activeRestorePromise = loadPromise.then(function (record) {
+      activeRestorePromise = null;
+      return applySramRecordToFs(record, trigger);
+    }).catch(function () {
+      activeRestorePromise = null;
+      if (dbUnavailable) {
+        stopSramTimers();
         return false;
       }
-
-      if (typeof gm.loadSaveFiles === 'function') {
-        gm.loadSaveFiles();
+      sramRestoreState = 'pending';
+      if (isEmulatorReady() || trigger === 'retry') {
+        sramRestoreAttempts++;
+        if (sramRestoreAttempts < SRAM_RESTORE_MAX_ATTEMPTS) {
+          scheduleRestoreRetry();
+        } else {
+          sramRestored = false;
+          sramRestoreState = 'done';
+          ensureSramFlushInterval();
+        }
       }
-      lastSramSig = bytes.byteLength + ':' + fnv1aHash(bytes);
-      return true;
-    }).catch(function () {
       return false;
     });
+
+    return activeRestorePromise;
   }
 
   function flushSram(forceWrite) {
+    if (dbUnavailable) {
+      stopSramTimers();
+      return Promise.resolve(false);
+    }
+    // Nunca faz flush antes da restauração inicial concluir — evita sobrescrever
+    // um save válido no IndexedDB com SRAM zerada durante o boot.
+    if (sramRestoreState !== 'done') {
+      return Promise.resolve(false);
+    }
+    if (!isEmulatorReady()) {
+      return Promise.resolve(false);
+    }
+
     var gm = getGameManager();
     if (!gm || !supportsSram(gm)) return Promise.resolve(false);
 
     var bytes = readCurrentSramBytes(gm);
     if (!bytes || bytes.byteLength === 0) return Promise.resolve(false);
+    if (isBlankSram(bytes)) return Promise.resolve(false);
 
-    var sig = bytes.byteLength + ':' + fnv1aHash(bytes);
+    var sig = sramSignature(bytes);
     if (!forceWrite && sig === lastSramSig) {
       return Promise.resolve(false);
     }
@@ -467,29 +769,69 @@
       lastSramSig = sig;
       return true;
     }).catch(function () {
+      if (dbUnavailable) {
+        stopSramTimers();
+      }
       return false;
     });
   }
 
+  function tryRegisterSaveDatabaseHook() {
+    if (saveDbHookRegistered || dbUnavailable) return;
+    var emu = window.EJS_emulator;
+    if (!emu || typeof emu.on !== 'function') return;
+    saveDbHookRegistered = true;
+    try {
+      emu.on('saveDatabaseLoaded', function () {
+        if (dbUnavailable) {
+          stopSramTimers();
+          return;
+        }
+        restoreSramOnce('saveDatabaseLoaded');
+      });
+    } catch (_) {}
+  }
+
   function startSramLifecycle() {
+    if (dbUnavailable) {
+      stopSramTimers();
+      return;
+    }
+    preloadSram();
+    tryRegisterSaveDatabaseHook();
+
     if (bootWatcherId) return;
     bootWatcherId = setInterval(function () {
+      if (dbUnavailable) {
+        stopSramTimers();
+        return;
+      }
       bootWatchTicks++;
+      tryRegisterSaveDatabaseHook();
+
       if (isEmulatorReady()) {
         clearInterval(bootWatcherId);
         bootWatcherId = null;
-        restoreSramOnce().finally(function () {
-          if (!sramIntervalId) {
-            sramIntervalId = setInterval(function () {
-              flushSram(false);
-            }, SRAM_INTERVAL_MS);
-          }
-        });
-      } else if (bootWatchTicks > 240) {
+        if (sramRestoreState === 'done') {
+          ensureSramFlushInterval();
+        } else {
+          restoreSramOnce('ready').then(function () {
+            if (dbUnavailable) {
+              stopSramTimers();
+              return;
+            }
+            if (sramRestoreState === 'pending' && !sramRestoreRetryTimer) {
+              restoreSramOnce('ready');
+            } else if (sramRestoreState === 'done') {
+              ensureSramFlushInterval();
+            }
+          });
+        }
+      } else if (bootWatchTicks > MAX_BOOT_POLL_TICKS) {
         clearInterval(bootWatcherId);
         bootWatcherId = null;
       }
-    }, 500);
+    }, BOOT_POLL_MS);
   }
 
   window.addEventListener('pagehide', function () {

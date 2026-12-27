@@ -1602,7 +1602,12 @@
       var panel = document.getElementById('continue-save-panel');
       if (!panel) return;
       var willOpen = panel.hasAttribute('hidden');
+      window.__continuePendingOpenSavePanel = willOpen;
       if (willOpen) {
+        if (!panel.innerHTML || !panel.innerHTML.trim()) {
+          panel.innerHTML =
+            '<div class="csave-inner" style="padding:16px 20px;color:#e2e8f0;font:600 13px sans-serif;">Carregando painel de saves...</div>';
+        }
         panel.removeAttribute('hidden');
         panel.setAttribute('aria-hidden', 'false');
         panel.classList.add('open');
@@ -1616,6 +1621,7 @@
     }
 
     document.addEventListener('click', function (e) {
+      if (window.__continueSaveManagerHandlesTrigger) return;
       var btn = e.target && e.target.closest ? e.target.closest('[data-open-save-panel]') : null;
       if (!btn) return;
       e.preventDefault();
@@ -1633,6 +1639,7 @@
     });
 
     window.addEventListener('continue:game-closed', function () {
+      window.__continuePendingOpenSavePanel = false;
       var panel = document.getElementById('continue-save-panel');
       if (panel) {
         panel.setAttribute('hidden', '');

@@ -8,6 +8,7 @@
 
   if (window.__continueSaveManagerInit) return;
   window.__continueSaveManagerInit = true;
+  window.__continueSaveManagerHandlesTrigger = true;
 
   var DB_NAME = 'continue_saves_db_v1';
   var DB_VERSION = 1;
@@ -26,7 +27,8 @@
     neogeo: 'Neo Geo',
     psp: 'PSP',
     dreamcast: 'Dreamcast',
-    nes: 'NES'
+    nes: 'NES',
+    builtin: 'Mini-Jogo'
   };
 
   /* ------------------------------------------------------------------------
@@ -120,8 +122,18 @@
       name: String(raw.name || raw.title || 'Jogo').trim(),
       rom: String(raw.rom || ''),
       cover: String(raw.cover || ''),
-      frameId: String(raw.frameId || 'game-frame')
+      frameId: raw.frameId !== undefined ? String(raw.frameId) : 'game-frame',
+      supportsSave: raw.supportsSave !== false,
+      saveUnsupportedReason: String(raw.saveUnsupportedReason || '')
     };
+  }
+
+  function isSaveUnsupported() {
+    return !!(currentGame && currentGame.supportsSave === false);
+  }
+
+  function getSaveUnsupportedMessage() {
+    return (currentGame && currentGame.saveUnsupportedReason) || 'Este jogo não suporta save state.';
   }
 
   function makeSlotKey(gameKey, slot) {
@@ -252,13 +264,15 @@
     if (dbPromise) return dbPromise;
 
     dbPromise = new Promise(function (resolve, reject) {
-      if (!window.indexedDB) {
-        markDbUnavailable();
-        reject(new Error(dbUnavailableReason));
-        return;
-      }
       try {
-        var req = window.indexedDB.open(DB_NAME, DB_VERSION);
+        var idb = window.indexedDB;
+        if (!idb || typeof idb.open !== 'function') {
+          dbPromise = null;
+          markDbUnavailable();
+          reject(new Error(dbUnavailableReason));
+          return;
+        }
+        var req = idb.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = function (event) {
           var db = event.target.result;
           if (!db.objectStoreNames.contains('slots')) {
@@ -275,16 +289,16 @@
         req.onerror = function () {
           dbPromise = null;
           markDbUnavailable();
-          reject(req.error || new Error(dbUnavailableReason));
+          reject(new Error(dbUnavailableReason));
         };
         req.onblocked = function () {
           dbPromise = null;
           reject(new Error('O banco de saves está temporariamente bloqueado por outra aba.'));
         };
-      } catch (err) {
+      } catch (_) {
         dbPromise = null;
         markDbUnavailable();
-        reject(err);
+        reject(new Error(dbUnavailableReason));
       }
     });
     return dbPromise;
@@ -468,7 +482,11 @@
 
   function loadSlotsForCurrentGame() {
     currentSlots = { 1: null, 2: null, 3: null };
-    if (!currentGame) return Promise.resolve(currentSlots);
+    if (!currentGame || isSaveUnsupported()) return Promise.resolve(currentSlots);
+    if (dbUnavailable) {
+      statusMsg = { kind: 'warn', text: dbUnavailableReason };
+      return Promise.resolve(currentSlots);
+    }
     var requestedKey = currentGame.gameKey;
     return dbGetSlotsByGame(requestedKey)
       .then(function (list) {
@@ -507,7 +525,7 @@
   }
 
   function renderBanner() {
-    if (!currentGame || dbUnavailable || bannerDismissedForKey === currentGame.gameKey) {
+    if (!currentGame || isSaveUnsupported() || dbUnavailable || bannerDismissedForKey === currentGame.gameKey) {
       hideBanner();
       return;
     }
@@ -622,6 +640,10 @@
 
   function executeSaveSlot(slotNum) {
     if (!currentGame || busyAction) return Promise.resolve(false);
+    if (isSaveUnsupported()) {
+      setStatus('warn', getSaveUnsupportedMessage());
+      return Promise.resolve(false);
+    }
     if (dbUnavailable) {
       setStatus('warn', dbUnavailableReason);
       return Promise.resolve(false);
@@ -662,7 +684,9 @@
         });
       })
       .catch(function (err) {
-        if (isQuotaError(err)) {
+        if (dbUnavailable) {
+          setStatus('warn', dbUnavailableReason);
+        } else if (isQuotaError(err)) {
           setStatus(
             'error',
             'Espaço de armazenamento cheio (QuotaExceededError). Apague slots antigos ou use Exportar para fazer backup antes de salvar.'
@@ -680,6 +704,10 @@
 
   function executeLoadSlot(slotNum, fromBanner) {
     if (!currentGame || busyAction) return Promise.resolve(false);
+    if (isSaveUnsupported()) {
+      setStatus('warn', getSaveUnsupportedMessage());
+      return Promise.resolve(false);
+    }
     var rec = currentSlots[slotNum];
     var validationError = validateSlotRecordForCurrentGame(rec);
     if (validationError) {
@@ -715,7 +743,11 @@
       })
       .catch(function (err) {
         if (fromBanner) open();
-        setStatus('error', (err && err.message) ? err.message : 'Erro ao carregar o save.');
+        if (dbUnavailable) {
+          setStatus('warn', dbUnavailableReason);
+        } else {
+          setStatus('error', (err && err.message) ? err.message : 'Erro ao carregar o save.');
+        }
         return false;
       })
       .finally(function () {
@@ -726,6 +758,10 @@
 
   function executeDeleteSlot(slotNum) {
     if (!currentGame || busyAction) return Promise.resolve(false);
+    if (isSaveUnsupported()) {
+      setStatus('warn', getSaveUnsupportedMessage());
+      return Promise.resolve(false);
+    }
     if (dbUnavailable) {
       setStatus('warn', dbUnavailableReason);
       return Promise.resolve(false);
@@ -741,7 +777,11 @@
         return true;
       })
       .catch(function (err) {
-        setStatus('error', (err && err.message) ? err.message : 'Erro ao apagar o slot.');
+        if (dbUnavailable) {
+          setStatus('warn', dbUnavailableReason);
+        } else {
+          setStatus('error', (err && err.message) ? err.message : 'Erro ao apagar o slot.');
+        }
         return false;
       })
       .finally(function () {
@@ -752,6 +792,10 @@
 
   function executeExportSlot(slotNum) {
     if (!currentGame) return;
+    if (isSaveUnsupported()) {
+      setStatus('warn', getSaveUnsupportedMessage());
+      return;
+    }
     var rec = currentSlots[slotNum];
     var bytes = rec ? toUint8Array(rec.state) : null;
     if (!rec || !bytes || bytes.byteLength === 0) {
@@ -808,6 +852,10 @@
 
   function handleImportFile(file) {
     if (!file || !currentGame) return;
+    if (isSaveUnsupported()) {
+      setStatus('warn', getSaveUnsupportedMessage());
+      return;
+    }
     if (dbUnavailable) {
       setStatus('warn', dbUnavailableReason);
       return;
@@ -912,7 +960,9 @@
           setStatus('success', 'Backup importado com sucesso no Slot ' + destSlot + '!');
         })
         .catch(function (err) {
-          if (isQuotaError(err)) {
+          if (dbUnavailable) {
+            setStatus('warn', dbUnavailableReason);
+          } else if (isQuotaError(err)) {
             setStatus(
               'error',
               'Espaço de armazenamento cheio (QuotaExceededError). Apague slots antigos antes de importar.'
@@ -971,8 +1021,11 @@
         '</div>';
     }
 
-    var disableWrite = busyAction || dbUnavailable;
-    var disableLoad = busyAction || !occupied;
+    var unsupported = isSaveUnsupported();
+    var disableSave = busyAction || unsupported;
+    var disableDelete = busyAction || dbUnavailable || !occupied || unsupported;
+    var disableLoad = busyAction || !occupied || unsupported;
+    var disableExport = !occupied || unsupported;
 
     return (
       '<div class="csave-card' + (occupied ? ' csave-card--occupied' : '') + (isLatest ? ' csave-card--latest' : '') + '">' +
@@ -985,10 +1038,10 @@
           '<div class="csave-card-meta">' + metaHtml + '</div>' +
           confirmHtml +
           '<div class="csave-actions">' +
-            '<button type="button" class="csave-btn csave-btn--save" data-csave-save="' + slotNum + '"' + (disableWrite ? ' disabled' : '') + '>💾 Salvar</button>' +
+            '<button type="button" class="csave-btn csave-btn--save" data-csave-save="' + slotNum + '"' + (disableSave ? ' disabled' : '') + '>💾 Salvar</button>' +
             '<button type="button" class="csave-btn csave-btn--load" data-csave-load="' + slotNum + '"' + (disableLoad ? ' disabled' : '') + '>▶ Continuar</button>' +
-            '<button type="button" class="csave-btn csave-btn--danger" data-csave-delete="' + slotNum + '"' + (disableWrite || !occupied ? ' disabled' : '') + '>🗑 Apagar</button>' +
-            '<button type="button" class="csave-btn" data-csave-export="' + slotNum + '"' + (!occupied ? ' disabled' : '') + '>⬇ Exportar</button>' +
+            '<button type="button" class="csave-btn csave-btn--danger" data-csave-delete="' + slotNum + '"' + (disableDelete ? ' disabled' : '') + '>🗑 Apagar</button>' +
+            '<button type="button" class="csave-btn" data-csave-export="' + slotNum + '"' + (disableExport ? ' disabled' : '') + '>⬇ Exportar</button>' +
           '</div>' +
         '</div>' +
       '</div>'
@@ -999,13 +1052,16 @@
     var panel = getPanelEl();
     if (!panel) return;
 
+    var unsupported = isSaveUnsupported();
     var gameTitle = currentGame ? currentGame.title : 'Nenhum jogo ativo';
     var consoleLabel = currentGame ? currentGame.consoleLabel : 'SAVE';
-    var latest = getLatestSlot();
+    var latest = unsupported ? null : getLatestSlot();
     var latestNum = latest ? latest.slot : 0;
 
     var activeStatus = statusMsg;
-    if (!activeStatus && dbUnavailable) {
+    if (!activeStatus && unsupported) {
+      activeStatus = { kind: 'warn', text: getSaveUnsupportedMessage() };
+    } else if (!activeStatus && dbUnavailable) {
       activeStatus = { kind: 'warn', text: dbUnavailableReason };
     }
 
@@ -1047,13 +1103,13 @@
         slotsHtml +
         '<div class="csave-footer">' +
           '<div class="csave-import-group">' +
-            '<select class="csave-select" data-csave-import-target aria-label="Slot de destino da importação">' +
+            '<select class="csave-select" data-csave-import-target aria-label="Slot de destino da importação"' + (unsupported ? ' disabled' : '') + '>' +
               '<option value="auto"' + (importTargetSlot === 'auto' ? ' selected' : '') + '>Destino: Auto (do backup)</option>' +
               '<option value="1"' + (importTargetSlot === '1' ? ' selected' : '') + '>Destino: Slot 1</option>' +
               '<option value="2"' + (importTargetSlot === '2' ? ' selected' : '') + '>Destino: Slot 2</option>' +
               '<option value="3"' + (importTargetSlot === '3' ? ' selected' : '') + '>Destino: Slot 3</option>' +
             '</select>' +
-            '<button type="button" class="csave-btn" data-csave-import-trigger' + (busyAction || dbUnavailable ? ' disabled' : '') + '>⬆ Importar backup</button>' +
+            '<button type="button" class="csave-btn" data-csave-import-trigger' + (busyAction || unsupported ? ' disabled' : '') + '>⬆ Importar backup</button>' +
             '<input type="file" id="csave-import-input" accept=".json,.csave.json,application/json" hidden>' +
           '</div>' +
           '<p class="csave-note">Saves ficam salvos neste navegador/aparelho. Use Exportar para fazer backup.</p>' +
@@ -1065,6 +1121,7 @@
    * API Pública: window.ContinueSaveUI = { open, close, toggle, refresh }
    * ------------------------------------------------------------------------ */
   function open() {
+    window.__continuePendingOpenSavePanel = false;
     if (!currentGame && window.__continueCurrentGame) {
       currentGame = normalizeGameDescriptor(window.__continueCurrentGame);
     }
@@ -1075,22 +1132,39 @@
     panel.setAttribute('aria-hidden', 'false');
     panel.classList.add('open');
     syncSaveButtons(true);
+
+    if (isSaveUnsupported()) {
+      statusMsg = { kind: 'warn', text: getSaveUnsupportedMessage() };
+      renderPanel();
+      window.dispatchEvent(new CustomEvent('continue:save-panel-toggled', { detail: { open: true } }));
+      return true;
+    }
+
+    if (dbUnavailable && !statusMsg) {
+      statusMsg = { kind: 'warn', text: dbUnavailableReason };
+    }
+
     renderPanel();
 
-    Promise.all([loadSlotsForCurrentGame(), pingBridge(1500)]).then(function () {
-      if (panelOpen) {
-        if (bridgeInfo && bridgeInfo.ready && bridgeInfo.supportsState === false && !statusMsg) {
-          statusMsg = { kind: 'warn', text: 'Save state não suportado neste core.' };
+    if (currentGame) {
+      Promise.all([loadSlotsForCurrentGame(), pingBridge(1500)]).then(function () {
+        if (panelOpen) {
+          if (dbUnavailable) {
+            statusMsg = { kind: 'warn', text: dbUnavailableReason };
+          } else if (bridgeInfo && bridgeInfo.ready && bridgeInfo.supportsState === false && !statusMsg) {
+            statusMsg = { kind: 'warn', text: 'Save state não suportado neste core.' };
+          }
+          renderPanel();
         }
-        renderPanel();
-      }
-    });
+      });
+    }
 
     window.dispatchEvent(new CustomEvent('continue:save-panel-toggled', { detail: { open: true } }));
     return true;
   }
 
   function close() {
+    window.__continuePendingOpenSavePanel = false;
     var panel = document.getElementById('continue-save-panel');
     panelOpen = false;
     pendingConfirm = null;
@@ -1131,6 +1205,14 @@
   document.addEventListener('click', function (e) {
     var target = e.target;
     if (!target || !target.closest) return;
+
+    // Botão de abrir/fechar painel de Save (#dock-save / #modal-save)
+    var triggerBtn = target.closest('[data-open-save-panel]');
+    if (triggerBtn) {
+      e.preventDefault();
+      toggle(triggerBtn);
+      return;
+    }
 
     // Banner: Continuar de onde parei
     var bannerResumeBtn = target.closest('[data-csave-banner-resume]');
@@ -1223,6 +1305,14 @@
     // Painel: Importar (dispara file picker)
     if (target.closest('[data-csave-import-trigger]')) {
       e.preventDefault();
+      if (isSaveUnsupported()) {
+        setStatus('warn', getSaveUnsupportedMessage());
+        return;
+      }
+      if (dbUnavailable) {
+        setStatus('warn', dbUnavailableReason);
+        return;
+      }
       var fileInput = document.getElementById('csave-import-input');
       if (fileInput) {
         fileInput.value = '';
@@ -1276,7 +1366,7 @@
     close();
     hideBanner();
 
-    if (!currentGame) return;
+    if (!currentGame || isSaveUnsupported()) return;
     loadSlotsForCurrentGame().then(function () {
       renderBanner();
     });
@@ -1313,7 +1403,7 @@
 
     var timer = setTimeout(done, FLUSH_CLOSE_TIMEOUT_MS);
 
-    if (!frame || !frame.contentWindow || !frame.src || frame.src === 'about:blank') {
+    if (isSaveUnsupported() || !frame || !frame.contentWindow || !frame.src || frame.src === 'about:blank') {
       done();
       return;
     }
@@ -1324,10 +1414,18 @@
   };
 
   // Se o jogo já estiver aberto quando o script carregar
+  var existingPanel = document.getElementById('continue-save-panel');
+  var panelAlreadyVisible = !!(existingPanel && !existingPanel.hasAttribute('hidden'));
   if (window.__continueCurrentGame) {
     currentGame = normalizeGameDescriptor(window.__continueCurrentGame);
-    loadSlotsForCurrentGame().then(function () {
-      renderBanner();
-    });
+    if (currentGame && !isSaveUnsupported()) {
+      loadSlotsForCurrentGame().then(function () {
+        renderBanner();
+      });
+    }
+  }
+  if (window.__continuePendingOpenSavePanel || panelAlreadyVisible) {
+    window.__continuePendingOpenSavePanel = false;
+    open();
   }
 })();
