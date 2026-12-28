@@ -35,6 +35,20 @@
     large: 1.14
   };
 
+  var CONSOLE_VIDEO_PROFILES = {
+    nes:       { w: 256, h: 240, dar: 256 / 240, is3d: false },
+    snes:      { w: 256, h: 224, dar: 256 / 224, is3d: false },
+    gb:        { w: 160, h: 144, dar: 160 / 144, is3d: false },
+    gbc:       { w: 160, h: 144, dar: 160 / 144, is3d: false },
+    gba:       { w: 240, h: 160, dar: 240 / 160, is3d: false },
+    sega:      { w: 320, h: 224, dar: 320 / 224, is3d: false },
+    neogeo:    { w: 320, h: 224, dar: 320 / 224, is3d: false },
+    psx:       { w: 320, h: 240, dar: 4 / 3,     is3d: true },
+    n64:       { w: 320, h: 240, dar: 4 / 3,     is3d: true },
+    psp:       { w: 480, h: 272, dar: 16 / 9,    is3d: true },
+    dreamcast: { w: 640, h: 480, dar: 4 / 3,     is3d: true }
+  };
+
   var CONSOLE_ASPECT_RATIOS = {
     gba: 3 / 2,
     gb: 10 / 9,
@@ -514,12 +528,20 @@
     window.EJS_Buttons = Object.assign({}, EJS_BUTTONS_CONFIG);
   }
 
+  var activeStageObserver = null;
+
   function init(options) {
     options = options || {};
     var consoleId = String(options.console || 'snes').toLowerCase();
     var profile = CONSOLE_PROFILES[consoleId] || CONSOLE_PROFILES.snes;
+    var videoProfile = CONSOLE_VIDEO_PROFILES[consoleId] || CONSOLE_VIDEO_PROFILES.snes;
     var gameTitle = options.title || document.title || profile.brand;
     var extraActions = Array.isArray(options.extraActions) ? options.extraActions : [];
+
+    if (activeStageObserver) {
+      try { activeStageObserver.disconnect(); } catch (_) {}
+      activeStageObserver = null;
+    }
 
     var prefs = loadPrefs();
     var input = createInputManager();
@@ -653,9 +675,9 @@
             '<button type="button" data-val="full" style="flex:1">100%</button>' +
           '</div>' +
         '</div>' +
-        '<label class="cvg-row">' +
-          '<span>Pixel Nítido (Mais FPS)<small>Visual retrô nítido e mais leve na TV</small></span>' +
-          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-crisp"><span class="cvg-switch-track"></span></span>' +
+        '<label class="cvg-row"' + (videoProfile.is3d ? ' style="opacity:0.55;"' : '') + '>' +
+          '<span>Pixel Nítido (Mais FPS)<small>' + (videoProfile.is3d ? 'Para consoles 2D (suavização ativa em 3D)' : 'Visual retrô nítido e mais leve na TV') + '</small></span>' +
+          '<span class="cvg-switch"><input type="checkbox" id="cvg-opt-crisp"' + (videoProfile.is3d ? ' disabled' : '') + '><span class="cvg-switch-track"></span></span>' +
         '</label>' +
         '<label class="cvg-row">' +
           '<span>Girar para horizontal<small>Tenta travar em paisagem na tela cheia</small></span>' +
@@ -1106,7 +1128,7 @@
         barLeft = Math.max(0, canvasRect.left - stageRect.left);
         barRight = Math.max(0, stageRect.right - canvasRect.right);
       } else {
-        var dar = CONSOLE_ASPECT_RATIOS[consoleId] || (4 / 3);
+        var dar = (videoProfile && videoProfile.dar) || CONSOLE_ASPECT_RATIOS[consoleId] || (4 / 3);
         var gameW = Math.min(W, H * dar);
         barLeft = Math.max(0, (W - gameW) / 2);
         barRight = barLeft;
@@ -1289,16 +1311,99 @@
       return 'full';
     }
 
+    var lastGameW = 0;
+    var lastGameH = 0;
+    var isDispatchingResize = false;
+    var resizeDispatchTimer = null;
+
+    function dispatchGameResize() {
+      if (isDispatchingResize) return;
+      isDispatchingResize = true;
+      try {
+        window.dispatchEvent(new Event('resize'));
+      } catch (_) {}
+      setTimeout(function () {
+        isDispatchingResize = false;
+      }, 0);
+      if (resizeDispatchTimer) clearTimeout(resizeDispatchTimer);
+      resizeDispatchTimer = setTimeout(function () {
+        if (isDispatchingResize) return;
+        isDispatchingResize = true;
+        try {
+          window.dispatchEvent(new Event('resize'));
+        } catch (_) {}
+        setTimeout(function () {
+          isDispatchingResize = false;
+        }, 0);
+      }, 120);
+    }
+
+    function enforce2dCanvasCrisp() {
+      if (videoProfile.is3d) return;
+      var canvases = document.querySelectorAll('#game canvas');
+      for (var i = 0; i < canvases.length; i++) {
+        try {
+          var ctx = canvases[i].getContext('2d');
+          if (ctx && ctx.imageSmoothingEnabled !== undefined) {
+            ctx.imageSmoothingEnabled = false;
+          }
+        } catch (_) {}
+      }
+    }
+
     function applyScreenFit(triggerResize) {
       var eff = resolveEffectiveFit();
       shell.classList.remove('cvg-fit-tv', 'cvg-fit-compact', 'cvg-fit-full');
       shell.classList.add('cvg-fit-' + eff);
-      document.body.classList.toggle('cvg-pixel-crisp', prefs.crispPixels !== false);
-      if (triggerResize) {
-        try {
-          window.dispatchEvent(new Event('resize'));
-          setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 120);
-        } catch (_) {}
+      document.body.classList.toggle('cvg-pixel-crisp', !videoProfile.is3d && prefs.crispPixels !== false);
+
+      var rect = stage.getBoundingClientRect();
+      var stageW = rect.width;
+      var stageH = rect.height;
+      var changed = false;
+
+      if (stageW > 0 && stageH > 0) {
+        var availW = stageW;
+        var availH = stageH;
+        if (eff === 'tv') {
+          availW = Math.min(stageW * 0.88, 1440);
+          availH = Math.min(stageH * 0.88, 880);
+        } else if (eff === 'compact') {
+          availW = Math.min(stageW * 0.70, 1120);
+          availH = Math.min(stageH * 0.72, 740);
+        }
+
+        var targetW;
+        var targetH;
+        if (!videoProfile.is3d) {
+          var k = Math.floor(Math.min(availW / videoProfile.w, availH / videoProfile.h));
+          if (k >= 1 && Math.max((videoProfile.w * k) / availW, (videoProfile.h * k) / availH) >= 0.50) {
+            targetW = videoProfile.w * k;
+            targetH = videoProfile.h * k;
+          } else {
+            var s2d = Math.min(availW / videoProfile.w, availH / videoProfile.h);
+            targetW = Math.max(1, Math.floor(videoProfile.w * s2d));
+            targetH = Math.max(1, Math.floor(videoProfile.h * s2d));
+          }
+        } else {
+          var s3d = Math.min(availW / videoProfile.dar, availH);
+          targetW = Math.max(1, Math.round(s3d * videoProfile.dar));
+          targetH = Math.max(1, Math.round(s3d));
+        }
+
+        if (targetW !== lastGameW || targetH !== lastGameH) {
+          lastGameW = targetW;
+          lastGameH = targetH;
+          shell.style.setProperty('--cvg-game-w', targetW + 'px');
+          shell.style.setProperty('--cvg-game-h', targetH + 'px');
+          changed = true;
+        }
+      }
+
+      enforce2dCanvasCrisp();
+
+      if (changed || triggerResize) {
+        dispatchGameResize();
       }
     }
 
@@ -1352,7 +1457,10 @@
       if (hapticsInput) hapticsInput.checked = !!prefs.haptics;
       if (opacityInput) opacityInput.value = String(Math.round(prefs.opacity * 100));
       if (opacityVal) opacityVal.textContent = Math.round(prefs.opacity * 100) + '%';
-      if (crispInput) crispInput.checked = prefs.crispPixels !== false;
+      if (crispInput) {
+        crispInput.checked = !videoProfile.is3d && prefs.crispPixels !== false;
+        crispInput.disabled = !!videoProfile.is3d;
+      }
       if (autolandInput) autolandInput.checked = !!prefs.autoLandscapeFs;
       if (wakeInput) wakeInput.checked = !!prefs.wakeLock;
 
@@ -1608,6 +1716,7 @@
     document.addEventListener('fullscreenchange', onFullscreenOrResizeChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenOrResizeChange);
     window.addEventListener('resize', function () {
+      if (isDispatchingResize) return;
       applyScreenFit(false);
       updateLandscapeLetterboxLayout();
     });
@@ -1617,6 +1726,13 @@
         updateLandscapeLetterboxLayout();
       }, 120);
     });
+    if (typeof ResizeObserver !== 'undefined' && stage) {
+      activeStageObserver = new ResizeObserver(function () {
+        applyScreenFit(false);
+        updateLandscapeLetterboxLayout();
+      });
+      activeStageObserver.observe(stage);
+    }
 
     window.addEventListener('message', function (e) {
       if (!e || !e.data) return;
@@ -1688,6 +1804,7 @@
     getPerfProfile: getPerfProfile,
     isSmartTVOrWeakDevice: isSmartTVOrWeakDevice,
     CONSOLE_PROFILES: CONSOLE_PROFILES,
+    CONSOLE_VIDEO_PROFILES: CONSOLE_VIDEO_PROFILES,
     EJS_BUTTONS_CONFIG: EJS_BUTTONS_CONFIG
   };
 })();

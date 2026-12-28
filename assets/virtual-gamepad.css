@@ -62,32 +62,50 @@ body {
 }
 
 #player-stage #game {
-  width: 100%;
-  height: 100%;
+  width: var(--cvg-game-w, 100%);
+  height: var(--cvg-game-h, 100%);
+  max-width: 100%;
+  max-height: 100%;
   min-height: 0 !important;
   touch-action: none;
+  position: relative;
+}
+
+#game canvas,
+#game .ejs_canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 /* Enquadramento TV / Monitor grande (evita estouro e melhora FPS no WebGL) */
 #player-shell.cvg-fit-tv #game {
-  width: min(84vw, 1440px);
-  height: min(82dvh, 880px);
+  width: var(--cvg-game-w, min(88vw, 1440px));
+  height: var(--cvg-game-h, min(88dvh, 880px));
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 50px rgba(0, 0, 0, 0.85);
 }
 
 #player-shell.cvg-fit-compact #game {
-  width: min(70vw, 1120px);
-  height: min(72dvh, 740px);
+  width: var(--cvg-game-w, min(70vw, 1120px));
+  height: var(--cvg-game-h, min(72dvh, 740px));
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 50px rgba(0, 0, 0, 0.85);
 }
 
-body.cvg-pixel-crisp #game canvas {
-  image-rendering: pixelated;
+body.cvg-pixel-crisp #game canvas,
+body.cvg-pixel-crisp #game .ejs_canvas {
+  image-rendering: -webkit-optimize-contrast;
   image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+body:not(.cvg-pixel-crisp) #game canvas,
+body:not(.cvg-pixel-crisp) #game .ejs_canvas {
+  image-rendering: auto;
 }
 
 /* Oculta sempre o gamepad virtual nativo do EmulatorJS para evitar poluição visual (ContinueVirtualGamepad assume 100%) */
