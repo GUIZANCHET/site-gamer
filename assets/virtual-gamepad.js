@@ -35,6 +35,20 @@
     large: 1.14
   };
 
+  var CONSOLE_ASPECT_RATIOS = {
+    gba: 3 / 2,
+    gb: 10 / 9,
+    gbc: 10 / 9,
+    snes: 4 / 3,
+    nes: 4 / 3,
+    sega: 4 / 3,
+    psx: 4 / 3,
+    n64: 4 / 3,
+    neogeo: 4 / 3,
+    dreamcast: 4 / 3,
+    psp: 16 / 9
+  };
+
   var CONSOLE_PROFILES = {
     snes: {
       brand: 'SUPER NINTENDO',
@@ -510,6 +524,7 @@
     var prefs = loadPrefs();
     var input = createInputManager();
     var deckEnabled = prefs.showTouch === true;
+    var turboActive = false; // Nunca persiste entre jogos/sessoes (comeca sempre em 1x)
     var parentPseudoFs = false;
     var wakeLockSentinel = null;
 
@@ -1040,41 +1055,144 @@
     document.addEventListener('mousemove', onGlobalMouseMove);
     document.addEventListener('mouseup', onGlobalMouseUp);
 
+    function syncTurboBtn() {
+      var btn = document.getElementById('cvg-turbo-btn');
+      if (!btn) return;
+      btn.classList.toggle('is-active', !!turboActive);
+      btn.setAttribute('aria-pressed', turboActive ? 'true' : 'false');
+    }
+
+    function setTurbo(active) {
+      var next = !!active;
+      var emu = window.EJS_emulator;
+      var gm = emu && emu.gameManager;
+      if (gm && typeof gm.toggleFastForward === 'function') {
+        try {
+          if (next && typeof gm.setFastForwardRatio === 'function') {
+            gm.setFastForwardRatio(3.0);
+          }
+          gm.toggleFastForward(next ? 1 : 0);
+          emu.isFastForward = next;
+          turboActive = next;
+        } catch (_) {
+          turboActive = false;
+        }
+      } else {
+        turboActive = false;
+      }
+      syncTurboBtn();
+    }
+
+    function updateLandscapeLetterboxLayout() {
+      if (!deck) return;
+      var isLandscape = window.innerWidth > window.innerHeight;
+      if (!deckEnabled || !isLandscape) {
+        deck.style.removeProperty('--cvg-land-left-scale');
+        deck.style.removeProperty('--cvg-land-right-scale');
+        deck.style.removeProperty('--cvg-land-bar-max');
+        return;
+      }
+
+      var stageRect = stage.getBoundingClientRect();
+      var W = stageRect.width;
+      var H = stageRect.height;
+      if (W <= 0 || H <= 0) return;
+
+      var barLeft = 0;
+      var barRight = 0;
+      var canvasEl = document.querySelector('#game canvas');
+      var canvasRect = canvasEl ? canvasEl.getBoundingClientRect() : null;
+      if (canvasRect && canvasRect.width > 0 && canvasRect.width < W - 2) {
+        barLeft = Math.max(0, canvasRect.left - stageRect.left);
+        barRight = Math.max(0, stageRect.right - canvasRect.right);
+      } else {
+        var dar = CONSOLE_ASPECT_RATIOS[consoleId] || (4 / 3);
+        var gameW = Math.min(W, H * dar);
+        barLeft = Math.max(0, (W - gameW) / 2);
+        barRight = barLeft;
+      }
+
+      var cs = window.getComputedStyle(deck);
+      var padLeft = parseFloat(cs.paddingLeft) || 0;
+      var padRight = parseFloat(cs.paddingRight) || 0;
+      var availLeft = Math.max(0, barLeft - padLeft - 2);
+      var availRight = Math.max(0, barRight - padRight - 2);
+
+      var zoneLeft = deck.querySelector('.cvg-zone-left');
+      var zoneRight = deck.querySelector('.cvg-zone-right');
+      var leftW = zoneLeft ? zoneLeft.offsetWidth : 0;
+      var rightW = zoneRight ? zoneRight.offsetWidth : 0;
+
+      // Só aplica redução se houver faixa preta real (>= 48px) para evitar miniaturas em telas 16:9 sem faixa
+      var leftScale = 1;
+      if (leftW > 0 && barLeft >= 48 && availLeft < leftW) {
+        leftScale = Math.max(0.58, availLeft / leftW);
+      }
+
+      var rightScale = 1;
+      if (rightW > 0 && barRight >= 48 && availRight < rightW) {
+        rightScale = Math.max(0.58, availRight / rightW);
+      }
+
+      deck.style.setProperty('--cvg-land-left-scale', leftScale.toFixed(3));
+      deck.style.setProperty('--cvg-land-right-scale', rightScale.toFixed(3));
+      if (barRight >= 48) {
+        deck.style.setProperty('--cvg-land-bar-max', Math.floor(availRight) + 'px');
+      } else {
+        deck.style.removeProperty('--cvg-land-bar-max');
+      }
+    }
+
     function renderDeck() {
       input.releaseAll();
       deck.innerHTML = '';
 
-      // 1. Ombros
-      var hasShoulders = profile.shouldersLeft.length > 0 || profile.shouldersRight.length > 0;
-      if (hasShoulders) {
-        var shoulders = document.createElement('div');
-        shoulders.className = 'cvg-shoulders';
+      // 1. Ombros + Botao Turbo 3x (sempre presente para manter 3x acessivel em todos os consoles)
+      var shoulders = document.createElement('div');
+      shoulders.className = 'cvg-shoulders';
 
-        var gLeft = document.createElement('div');
-        gLeft.className = 'cvg-shoulder-group';
-        profile.shouldersLeft.forEach(function (cfg) {
-          var b = createButtonElement(cfg, 'cvg-btn-shoulder');
-          bindSingleButton(b, cfg.id);
-          gLeft.appendChild(b);
-        });
+      var gLeft = document.createElement('div');
+      gLeft.className = 'cvg-shoulder-group';
+      profile.shouldersLeft.forEach(function (cfg) {
+        var b = createButtonElement(cfg, 'cvg-btn-shoulder');
+        bindSingleButton(b, cfg.id);
+        gLeft.appendChild(b);
+      });
 
-        var brand = document.createElement('div');
-        brand.className = 'cvg-console-brand';
-        brand.textContent = profile.brand;
+      var brand = document.createElement('div');
+      brand.className = 'cvg-console-brand';
+      brand.textContent = profile.brand;
 
-        var gRight = document.createElement('div');
-        gRight.className = 'cvg-shoulder-group';
-        profile.shouldersRight.forEach(function (cfg) {
-          var b = createButtonElement(cfg, 'cvg-btn-shoulder');
-          bindSingleButton(b, cfg.id);
-          gRight.appendChild(b);
-        });
+      var gRight = document.createElement('div');
+      gRight.className = 'cvg-shoulder-group';
 
-        shoulders.appendChild(gLeft);
-        shoulders.appendChild(brand);
-        shoulders.appendChild(gRight);
-        deck.appendChild(shoulders);
-      }
+      var turboBtn = document.createElement('button');
+      turboBtn.type = 'button';
+      turboBtn.id = 'cvg-turbo-btn';
+      turboBtn.className = 'cvg-btn cvg-btn-turbo' + (turboActive ? ' is-active' : '');
+      turboBtn.setAttribute('aria-label', 'Acelerar jogo 3x (Fast Forward)');
+      turboBtn.setAttribute('aria-pressed', turboActive ? 'true' : 'false');
+      var turboSpan = document.createElement('span');
+      turboSpan.textContent = '⏩ 3x';
+      turboBtn.appendChild(turboSpan);
+      turboBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        vibrateTap(prefs);
+        setTurbo(!turboActive);
+      });
+      gRight.appendChild(turboBtn);
+
+      profile.shouldersRight.forEach(function (cfg) {
+        var b = createButtonElement(cfg, 'cvg-btn-shoulder');
+        bindSingleButton(b, cfg.id);
+        gRight.appendChild(b);
+      });
+
+      shoulders.appendChild(gLeft);
+      shoulders.appendChild(brand);
+      shoulders.appendChild(gRight);
+      deck.appendChild(shoulders);
 
       // 2. Linha principal: Controle Esquerdo + Cluster Direito
       var mainRow = document.createElement('div');
@@ -1152,6 +1270,11 @@
         });
         deck.appendChild(sysRow);
       }
+
+      updateLandscapeLetterboxLayout();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(updateLandscapeLetterboxLayout);
+      }
     }
 
     // =========================================================================
@@ -1199,6 +1322,7 @@
         input.releaseAll();
       }
       applyScreenFit(false);
+      updateLandscapeLetterboxLayout();
     }
 
     function setDeckEnabled(enabled, persist) {
@@ -1479,10 +1603,20 @@
     function onFullscreenOrResizeChange() {
       updateFullscreenButtons();
       applyScreenFit(false);
+      updateLandscapeLetterboxLayout();
     }
     document.addEventListener('fullscreenchange', onFullscreenOrResizeChange);
     document.addEventListener('webkitfullscreenchange', onFullscreenOrResizeChange);
-    window.addEventListener('resize', function () { applyScreenFit(false); });
+    window.addEventListener('resize', function () {
+      applyScreenFit(false);
+      updateLandscapeLetterboxLayout();
+    });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        applyScreenFit(false);
+        updateLandscapeLetterboxLayout();
+      }, 120);
+    });
 
     window.addEventListener('message', function (e) {
       if (!e || !e.data) return;
@@ -1537,6 +1671,8 @@
       closeDrawer: closeDrawer,
       releaseAll: input.releaseAll,
       renderDeck: renderDeck,
+      setTurbo: setTurbo,
+      isTurboActive: function () { return !!turboActive; },
       setVirtualGamepad: function (enabled) { setDeckEnabled(enabled, true); },
       toggleVirtualGamepad: function () { setDeckEnabled(!deckEnabled, true); },
       isVirtualGamepadEnabled: function () { return !!deckEnabled; },

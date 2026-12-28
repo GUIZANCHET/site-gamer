@@ -515,6 +515,30 @@ body.cvg-active .cvg-deck::before {
   background: linear-gradient(180deg, #4b1a28 0%, #240c14 100%);
 }
 
+/* Botão Turbo 3x (Fast-Forward) */
+.cvg-btn-turbo {
+  height: calc(30px * var(--cvg-scale));
+  min-width: calc(46px * var(--cvg-scale));
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: calc(11px * var(--cvg-scale));
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.03em;
+  color: #cbd5e1;
+  background: linear-gradient(180deg, #222836 0%, #141822 100%);
+  border-color: rgba(255, 255, 255, 0.16);
+  touch-action: manipulation;
+}
+
+.cvg-btn-turbo.is-active {
+  background: var(--cvg-accent);
+  border-color: #ffffff;
+  color: #080a0f;
+  box-shadow:
+    0 0 14px var(--cvg-accent-glow),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
 /* Botões Start / Select / Mode / Coin */
 .cvg-btn-sys {
   height: calc(26px * var(--cvg-scale));
@@ -882,11 +906,30 @@ body.cvg-active .cvg-deck::before {
     pointer-events: none;
     padding:
       max(46px, calc(env(safe-area-inset-top) + 38px))
-      max(14px, env(safe-area-inset-right))
+      max(4px, env(safe-area-inset-right))
       max(10px, env(safe-area-inset-bottom))
-      max(14px, env(safe-area-inset-left));
+      max(4px, env(safe-area-inset-left));
     justify-content: space-between;
     opacity: var(--cvg-opacity);
+  }
+
+  body.cvg-active .cvg-zone-left {
+    transform-origin: bottom left;
+    transform: scale(var(--cvg-land-left-scale, 1));
+  }
+
+  body.cvg-active .cvg-zone-right {
+    transform-origin: bottom right;
+    transform: scale(var(--cvg-land-right-scale, 1));
+  }
+
+  body.cvg-active .cvg-shoulder-group {
+    flex-wrap: wrap;
+    max-width: var(--cvg-land-bar-max, 45vw);
+  }
+
+  body.cvg-active .cvg-shoulder-group:last-child {
+    justify-content: flex-end;
   }
 
   body.cvg-active .cvg-deck::before {
