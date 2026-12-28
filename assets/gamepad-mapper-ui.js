@@ -61,9 +61,12 @@
       '.cp-mapper-select { width: 100%; min-width: 0; padding: 9px 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 13px; font-weight: 600; outline: none; }',
       '.cp-mapper-select:focus { border-color: #00f0ff; box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.2); }',
       '.cp-mapper-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }',
-      '.cp-mapper-status { font-size: 12px; color: #94a3b8; min-width: 0; flex: 1; }',
+      '.cp-mapper-toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 200px; }',
+      '.cp-mapper-status { font-size: 12px; color: #94a3b8; min-width: 0; }',
       '.cp-mapper-status strong { color: #e2e8f0; }',
-      '.cp-mapper-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 11px; border-radius: 7px; border: 1px solid #334155; background: #1e293b; color: #f1f5f9; font-size: 12px; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; white-space: nowrap; }',
+      '.cp-mapper-preset-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: rgba(230, 0, 18, 0.14); border: 1px solid rgba(230, 0, 18, 0.48); color: #fecdd3; font-size: 11px; font-weight: 800; letter-spacing: 0.02em; max-width: 100%; overflow-wrap: anywhere; }',
+      '.cp-mapper-preset-chip strong { color: #ffffff; }',
+      '.cp-mapper-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 11px; border-radius: 7px; border: 1px solid #334155; background: #1e293b; color: #f1f5f9; font-size: 12px; font-weight: 700; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; white-space: nowrap; }',
       '.cp-mapper-btn:hover:not(:disabled) { background: #334155; border-color: #475569; }',
       '.cp-mapper-btn:disabled { opacity: 0.45; cursor: not-allowed; }',
       '.cp-mapper-btn-primary { background: rgba(0, 240, 255, 0.14); border-color: rgba(0, 240, 255, 0.5); color: #e0faff; }',
@@ -87,7 +90,10 @@
       '.cp-mapper-row.is-listening { background: rgba(255, 184, 0, 0.12); }',
       '.cp-mapper-fn { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; font-weight: 700; color: #f8fafc; }',
       '.cp-mapper-fn-tag { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 6px; background: #1e293b; border: 1px solid #334155; font-size: 11px; font-weight: 800; color: #cbd5e1; flex-shrink: 0; }',
-      '.cp-mapper-fn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.cp-mapper-fn-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }',
+      '.cp-mapper-src-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; flex-shrink: 0; margin-left: auto; border: 1px solid #334155; }',
+      '.cp-mapper-src-badge.is-manual { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; }',
+      '.cp-mapper-src-badge.is-profile { background: rgba(148, 163, 184, 0.12); border-color: rgba(148, 163, 184, 0.3); color: #94a3b8; }',
       '.cp-mapper-binding { font-size: 12px; font-weight: 600; color: #a7f3d0; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 6px; padding: 4px 8px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
       '.cp-mapper-binding.is-empty { color: #fca5a5; background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); }',
       '.cp-mapper-binding.is-listening { color: #fef3c7; background: rgba(255, 184, 0, 0.2); border-color: #ffb800; }',
@@ -417,7 +423,8 @@
 
     stopListening(true);
 
-    var res = api.setBinding(state.gamepadId, state.consoleId, targetFnId, input);
+    var activePlayer = getAssignedPlayer();
+    var res = api.setBinding(state.gamepadId, state.consoleId, targetFnId, input, { player: activePlayer });
     if (!res.ok && res.conflict) {
       state.pendingConflict = {
         fnId: targetFnId,
@@ -425,7 +432,8 @@
         input: input,
         inputLabel: api.formatInputLabel(input),
         conflictFnId: res.conflict.fnId,
-        conflictLabel: res.conflict.label
+        conflictLabel: res.conflict.label,
+        player: activePlayer
       };
       render();
       return;
@@ -505,7 +513,8 @@
       return;
     }
 
-    var res = api.setBinding(state.gamepadId, state.consoleId, c.fnId, c.input, { resolution: resolution });
+    var activePlayer = (c.player === 1 || c.player === 2) ? c.player : getAssignedPlayer();
+    var res = api.setBinding(state.gamepadId, state.consoleId, c.fnId, c.input, { resolution: resolution, player: activePlayer });
     if (res.ok) {
       var msg = 'Conflito resolvido: ';
       if (resolution === 'swap') {
@@ -539,11 +548,76 @@
     }
   }
 
+  var FALLBACK_PRESET_LABELS = {
+    padrao: 'Padrão',
+    luta: 'Luta (Arcade)',
+    analogico: 'Analógico Total',
+    digital: 'Digital / D-Pad'
+  };
+
+  function getAssignedPlayer() {
+    var rt = window.ContinueGamepadRuntime;
+    if (rt && typeof rt.getPlayerForGamepad === 'function' && state.gamepadKey) {
+      try {
+        var assigned = rt.getPlayerForGamepad(state.gamepadKey);
+        if (assigned === 1 || assigned === 2) return assigned;
+      } catch (_) {}
+    }
+    return 1;
+  }
+
+  function resolvePresetLabel(api, presetId) {
+    var pid = String(presetId || 'padrao').toLowerCase();
+    if (FALLBACK_PRESET_LABELS[pid]) return FALLBACK_PRESET_LABELS[pid];
+    if (api && api.PRESET_DEFS) {
+      var defs = api.PRESET_DEFS;
+      if (Array.isArray(defs)) {
+        for (var i = 0; i < defs.length; i++) {
+          if (defs[i] && defs[i].id === pid) {
+            return defs[i].shortLabel || defs[i].label || pid;
+          }
+        }
+      } else if (typeof defs === 'object' && defs[pid]) {
+        return defs[pid].shortLabel || defs[pid].label || pid;
+      }
+    }
+    return 'Padrão';
+  }
+
+  function getBasePresetInfo(api, consoleId, playerNum) {
+    var cfg = null;
+    if (api && typeof api.getEffectiveGameConfig === 'function') {
+      try {
+        cfg = api.getEffectiveGameConfig(consoleId, playerNum);
+      } catch (_) {
+        cfg = null;
+      }
+    }
+    var presetId = (cfg && cfg.preset) ? cfg.preset : 'padrao';
+    var label = resolvePresetLabel(api, presetId);
+    var modeSuffix = '';
+    if (consoleId === 'ps1' && cfg && cfg.ps1Mode) {
+      modeSuffix = cfg.ps1Mode === 'analog' ? ' • DualShock' : ' • Digital';
+    }
+    return {
+      presetId: presetId,
+      label: label,
+      modeSuffix: modeSuffix,
+      player: playerNum
+    };
+  }
+
   function onGamepadChange() {
     if (!state.container) return;
     if (!state.listeningFnId) {
       render();
     }
+  }
+
+  function onGameInputModeUpdated() {
+    if (!state.container) return;
+    if (isListening()) return;
+    render();
   }
 
   function bindGlobalListeners() {
@@ -552,6 +626,7 @@
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('gamepadconnected', onGamepadChange);
     window.addEventListener('gamepaddisconnected', onGamepadChange);
+    window.addEventListener('continue:game-input-mode-updated', onGameInputModeUpdated);
   }
 
   function unbindGlobalListeners() {
@@ -560,6 +635,7 @@
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('gamepadconnected', onGamepadChange);
     window.removeEventListener('gamepaddisconnected', onGamepadChange);
+    window.removeEventListener('continue:game-input-mode-updated', onGameInputModeUpdated);
   }
 
   function render() {
@@ -574,7 +650,9 @@
     var meta = api.getConsoleMeta(state.consoleId);
     state.consoleId = meta.id;
     var functions = api.getConsoleFunctions(state.consoleId);
-    var profile = api.getProfile(state.gamepadId, state.consoleId);
+    var assignedPlayer = getAssignedPlayer();
+    var profile = api.getProfile(state.gamepadId, state.consoleId, { player: assignedPlayer });
+    var basePreset = getBasePresetInfo(api, state.consoleId, assignedPlayer);
     var connectedPad = findConnectedPadForSelection();
     var isConnected = !!connectedPad;
 
@@ -607,8 +685,9 @@
     } else if (!isConnected) {
       statusHtml = 'Perfil salvo <strong>(desconectado)</strong> — você pode limpar ou restaurar; conecte para mapear.';
     } else {
-      statusHtml = 'Editando <strong>' + escapeHtml(meta.name) + '</strong> no Controle ' + (connectedPad.index + 1) + '.';
+      statusHtml = 'Editando <strong>' + escapeHtml(meta.name) + '</strong> no Controle ' + (connectedPad.index + 1) + ' (J' + assignedPlayer + ').';
     }
+    var presetChipHtml = '<span class="cp-mapper-preset-chip" title="Preset base aplicado neste jogo e jogador">Base: <strong>' + escapeHtml(basePreset.label + basePreset.modeSuffix) + '</strong></span>';
 
     // Banners (escuta, conflito, aviso)
     var bannerHtml = '';
@@ -661,6 +740,15 @@
         var item = items[r];
         var binding = Object.prototype.hasOwnProperty.call(profile, item.id) ? profile[item.id] : null;
         var isThisListening = state.listeningFnId === item.id;
+        var isManual = false;
+        if (state.gamepadId && typeof api.hasManualOverride === 'function') {
+          try {
+            isManual = !!api.hasManualOverride(state.gamepadId, state.consoleId, item.id);
+          } catch (_) {
+            isManual = false;
+          }
+        }
+        var srcBadgeHtml = '<span class="cp-mapper-src-badge ' + (isManual ? 'is-manual' : 'is-profile') + '">' + (isManual ? 'Manual' : 'Perfil') + '</span>';
         var bindingText = isThisListening ? 'Aguardando entrada…' : api.formatInputLabel(binding);
         var bindingCls = 'cp-mapper-binding' + (isThisListening ? ' is-listening' : (!binding ? ' is-empty' : ''));
 
@@ -669,6 +757,7 @@
           '  <div class="cp-mapper-fn">' +
           '    <span class="cp-mapper-fn-tag">' + escapeHtml(item.shortLabel) + '</span>' +
           '    <span class="cp-mapper-fn-name">' + escapeHtml(item.label) + '</span>' +
+          '    ' + srcBadgeHtml +
           '  </div>' +
           '  <div class="' + bindingCls + '" title="' + escapeHtml(bindingText) + '">' + escapeHtml(bindingText) + '</div>' +
           '  <div class="cp-mapper-actions">' +
@@ -700,7 +789,10 @@
       '    </label>' +
       '  </div>' +
       '  <div class="cp-mapper-toolbar">' +
-      '    <div class="cp-mapper-status">' + statusHtml + '</div>' +
+      '    <div class="cp-mapper-toolbar-left">' +
+      '      <div class="cp-mapper-status">' + statusHtml + '</div>' +
+      '      ' + presetChipHtml +
+      '    </div>' +
       '    <button type="button" class="cp-mapper-btn" data-cm-action="reset-console"' + (!state.gamepadId ? ' disabled' : '') + '>🔄 Restaurar Padrão do Console</button>' +
       '  </div>' +
       bannerHtml +

@@ -746,15 +746,46 @@ function bindGamepadControls() {
     });
   }
 
-  function getDcDeadzone() {
+  function readDcAnalogSettings() {
     try {
       if (window.ContinueControls && typeof window.ContinueControls.getAnalogSettings === 'function') {
         const s = window.ContinueControls.getAnalogSettings();
-        if (s && typeof s.deadzone === 'number' && s.deadzone > 0) return s.deadzone;
+        if (s && typeof s === 'object') {
+          return {
+            deadzone: (typeof s.deadzone === 'number' && s.deadzone > 0) ? s.deadzone : STICK_DEADZONE,
+            sensitivity: (typeof s.sensitivity === 'number' && s.sensitivity > 0) ? s.sensitivity : 1.0
+          };
+        }
       }
     } catch (_) {}
-    return STICK_DEADZONE;
+    return { deadzone: STICK_DEADZONE, sensitivity: 1.0 };
   }
+
+  let cachedDcAnalog = readDcAnalogSettings();
+  function refreshDcAnalogSettings() {
+    cachedDcAnalog = readDcAnalogSettings();
+  }
+  function getDcDeadzone() {
+    return cachedDcAnalog.deadzone;
+  }
+  function getDcSensitivity() {
+    return cachedDcAnalog.sensitivity;
+  }
+
+  window.addEventListener('continue:analog-updated', refreshDcAnalogSettings);
+  window.addEventListener('continue:game-input-mode-updated', refreshDcAnalogSettings);
+  window.addEventListener('storage', (e) => {
+    if (e && (e.key === 'continue_analog_settings_v1' || e.key === 'continue_game_input_prefs_v1')) {
+      refreshDcAnalogSettings();
+    }
+  });
+  window.addEventListener('message', (e) => {
+    const data = e && e.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'continue:game-input-mode-updated' || data.type === 'continue:analog-updated') {
+      refreshDcAnalogSettings();
+    }
+  });
 
   function isBtn(pad, i, threshold = 0.35) {
     if (i === undefined || i === null || i < 0) return false;
@@ -762,12 +793,12 @@ function bindGamepadControls() {
     return Boolean(b && (b.pressed || (typeof b.value === 'number' && b.value > threshold)));
   }
 
-  function evalBinding(pad, binding, ejsId, deadzone) {
+  function evalBinding(pad, binding, ejsId, deadzone, sensitivity = getDcSensitivity()) {
     if (!binding) return 0;
     if (Array.isArray(binding)) {
       let best = 0;
       for (let i = 0; i < binding.length; i++) {
-        const v = evalBinding(pad, binding[i], ejsId, deadzone);
+        const v = evalBinding(pad, binding[i], ejsId, deadzone, sensitivity);
         if (v > best) best = v;
       }
       return best;
@@ -785,7 +816,7 @@ function bindGamepadControls() {
       const dir = binding.dir === -1 ? -1 : 1;
       const directed = raw * dir;
       if (isAnalog) {
-        return directed > deadzone ? scaleAxis(directed, deadzone) : 0;
+        return directed > deadzone ? scaleAxis(directed, deadzone, sensitivity) : 0;
       }
       return directed >= (isTrigger ? 0.25 : DIGITAL_AXIS_THRESHOLD) ? 1 : 0;
     }
@@ -824,7 +855,7 @@ function bindGamepadControls() {
     try {
       const profilesApi = window.ContinueGamepadProfiles;
       if (profilesApi && typeof profilesApi.getProfile === 'function') {
-        const prof = profilesApi.getProfile(pad.id || '', 'dreamcast');
+        const prof = profilesApi.getProfile(pad.id || '', 'dreamcast', { player: playerNum });
         const normalized = normalizeDcProfile(prof, profilesApi);
         if (normalized) return normalized;
       }
@@ -880,14 +911,16 @@ function bindGamepadControls() {
     return { up, down, left, right };
   }
 
-  function scaleAxis(v, dz = STICK_DEADZONE) {
+  function scaleAxis(v, dz = STICK_DEADZONE, sensitivity = getDcSensitivity()) {
     const mag = Math.abs(v);
     if (mag < dz) return 0;
     const norm = Math.min(1, (mag - dz) / Math.max(0.01, 1 - dz));
-    return Math.round(norm * 32767);
+    const sens = (typeof sensitivity === 'number' && sensitivity > 0) ? sensitivity : 1.0;
+    const scaled = Math.min(1, norm * sens);
+    return Math.round(scaled * 32767);
   }
 
-  function applyPadToPlayer(playerIdx, pad, deadzone) {
+  function applyPadToPlayer(playerIdx, pad, deadzone, sensitivity = getDcSensitivity()) {
     const profile = getDreamcastProfile(playerIdx + 1, pad);
     const has = (id) => Object.prototype.hasOwnProperty.call(profile, id);
     const isNull = (id) => has(id) && profile[id] === null;
@@ -896,10 +929,10 @@ function bindGamepadControls() {
     const axX = (pad.axes && pad.axes.length > 0) ? (pad.axes[0] || 0) : 0;
     const axY = (pad.axes && pad.axes.length > 1) ? (pad.axes[1] || 0) : 0;
 
-    const dUp = isNull(4) ? false : (Boolean(evalBinding(pad, profile[4], 4, deadzone)) || hat.up);
-    const dDown = isNull(5) ? false : (Boolean(evalBinding(pad, profile[5], 5, deadzone)) || hat.down);
-    const dLeft = isNull(6) ? false : (Boolean(evalBinding(pad, profile[6], 6, deadzone)) || hat.left);
-    const dRight = isNull(7) ? false : (Boolean(evalBinding(pad, profile[7], 7, deadzone)) || hat.right);
+    const dUp = isNull(4) ? false : (Boolean(evalBinding(pad, profile[4], 4, deadzone, sensitivity)) || hat.up);
+    const dDown = isNull(5) ? false : (Boolean(evalBinding(pad, profile[5], 5, deadzone, sensitivity)) || hat.down);
+    const dLeft = isNull(6) ? false : (Boolean(evalBinding(pad, profile[6], 6, deadzone, sensitivity)) || hat.left);
+    const dRight = isNull(7) ? false : (Boolean(evalBinding(pad, profile[7], 7, deadzone, sensitivity)) || hat.right);
 
     // D-Pad (botões D-Pad do perfil, HAT fallback OU inclinação forte do analógico para menus — respeita null explícito)
     dcSetSourceInput(playerIdx, 'pad', 4, isNull(4) ? 0 : ((dUp || axY < -DPAD_THRESHOLD) ? 1 : 0));
@@ -908,10 +941,10 @@ function bindGamepadControls() {
     dcSetSourceInput(playerIdx, 'pad', 7, isNull(7) ? 0 : ((dRight || axX > DPAD_THRESHOLD) ? 1 : 0));
 
     // Analógico Esquerdo Real (0..32767) — respeita perfil personalizado e null explícito
-    const p16 = has(16) ? evalBinding(pad, profile[16], 16, deadzone) : (axX > deadzone ? scaleAxis(axX, deadzone) : 0);
-    const p17 = has(17) ? evalBinding(pad, profile[17], 17, deadzone) : (axX < -deadzone ? scaleAxis(axX, deadzone) : 0);
-    const p18 = has(18) ? evalBinding(pad, profile[18], 18, deadzone) : (axY > deadzone ? scaleAxis(axY, deadzone) : 0);
-    const p19 = has(19) ? evalBinding(pad, profile[19], 19, deadzone) : (axY < -deadzone ? scaleAxis(axY, deadzone) : 0);
+    const p16 = has(16) ? evalBinding(pad, profile[16], 16, deadzone, sensitivity) : (axX > deadzone ? scaleAxis(axX, deadzone, sensitivity) : 0);
+    const p17 = has(17) ? evalBinding(pad, profile[17], 17, deadzone, sensitivity) : (axX < -deadzone ? scaleAxis(axX, deadzone, sensitivity) : 0);
+    const p18 = has(18) ? evalBinding(pad, profile[18], 18, deadzone, sensitivity) : (axY > deadzone ? scaleAxis(axY, deadzone, sensitivity) : 0);
+    const p19 = has(19) ? evalBinding(pad, profile[19], 19, deadzone, sensitivity) : (axY < -deadzone ? scaleAxis(axY, deadzone, sensitivity) : 0);
 
     dcSetSourceInput(playerIdx, 'pad', 16, isNull(16) ? 0 : (p16 > 0 ? p16 : (dRight ? 32767 : 0)));
     dcSetSourceInput(playerIdx, 'pad', 17, isNull(17) ? 0 : (p17 > 0 ? p17 : (dLeft ? 32767 : 0)));
@@ -973,10 +1006,11 @@ function bindGamepadControls() {
     }
 
     const deadzone = getDcDeadzone();
-    if (p1Pad) applyPadToPlayer(0, p1Pad, deadzone);
+    const sensitivity = getDcSensitivity();
+    if (p1Pad) applyPadToPlayer(0, p1Pad, deadzone, sensitivity);
     else dcClearSource(0, 'pad');
 
-    if (p2Pad) applyPadToPlayer(1, p2Pad, deadzone);
+    if (p2Pad) applyPadToPlayer(1, p2Pad, deadzone, sensitivity);
     else dcClearSource(1, 'pad');
 
     requestAnimationFrame(pollGamepads);

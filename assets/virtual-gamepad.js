@@ -170,8 +170,8 @@
         buttons: [
           { id: 0, label: 'A', cls: 'pos-a cvg-c-red' },
           { id: 8, label: 'B', cls: 'pos-b cvg-c-yellow' },
-          { id: 9, label: 'C', cls: 'pos-c cvg-c-green' },
-          { id: 1, label: 'D', cls: 'pos-d cvg-c-blue' }
+          { id: 1, label: 'C', cls: 'pos-c cvg-c-green' },
+          { id: 9, label: 'D', cls: 'pos-d cvg-c-blue' }
         ]
       }
     },

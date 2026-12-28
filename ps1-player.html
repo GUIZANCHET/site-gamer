@@ -82,6 +82,108 @@ if (window.ContinueVirtualGamepad) {
 const isVSCode = /Electron|Code\//i.test(navigator.userAgent);
 const isCloudWithoutStorage = window.ContinueStorage ? window.ContinueStorage.isCloudWithoutStorage() : false;
 
+function getPs1GameConfig(playerNum) {
+  try {
+    if (window.ContinueGamepadProfiles && typeof window.ContinueGamepadProfiles.getEffectiveGameConfig === 'function') {
+      return window.ContinueGamepadProfiles.getEffectiveGameConfig('ps1', playerNum);
+    }
+  } catch (e) {}
+  return { preset: 'digital', ps1Mode: 'digital', arrowsAsStick: false };
+}
+
+function sendPs1ArrowStick(ejsId, val) {
+  if (window.ContinueGamepadRuntime && typeof window.ContinueGamepadRuntime.sendSourceInput === 'function') {
+    window.ContinueGamepadRuntime.sendSourceInput(0, 'kb', ejsId, val);
+    return;
+  }
+  const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+  if (gm && typeof gm.simulateInput === 'function') {
+    try { gm.simulateInput(0, ejsId, val); } catch (e) {}
+  }
+}
+
+const ps1ArrowStickHeld = new Set();
+const PS1_ARROW_TO_STICK = {
+  ArrowUp: 19,
+  ArrowDown: 18,
+  ArrowLeft: 17,
+  ArrowRight: 16
+};
+
+function clearPs1ArrowStick() {
+  if (ps1ArrowStickHeld.size === 0) return;
+  ps1ArrowStickHeld.clear();
+  for (let id = 16; id <= 19; id++) {
+    sendPs1ArrowStick(id, 0);
+  }
+}
+
+function isPs1ArrowToStickActive() {
+  const cfg = getPs1GameConfig(1);
+  return Boolean(cfg && cfg.ps1Mode === 'analog' && cfg.arrowsAsStick === true);
+}
+
+function applyPs1PadTypesLive() {
+  const p1Cfg = getPs1GameConfig(1);
+  const p2Cfg = getPs1GameConfig(2);
+  const gm = window.EJS_emulator && window.EJS_emulator.gameManager;
+  if (gm && typeof gm.setVariable === 'function') {
+    try {
+      gm.setVariable('pcsx_rearmed_pad1type', p1Cfg.ps1Mode === 'analog' ? 'dualshock' : 'standard');
+      gm.setVariable('pcsx_rearmed_pad2type', p2Cfg.ps1Mode === 'analog' ? 'dualshock' : 'standard');
+    } catch (e) {}
+  }
+  if (!isPs1ArrowToStickActive()) {
+    clearPs1ArrowStick();
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if ((window.ContinueGamepadRuntime && typeof window.ContinueGamepadRuntime.isModalOpen === 'function' && window.ContinueGamepadRuntime.isModalOpen()) || (document.body && document.body.classList.contains('cp-modal-open'))) {
+    clearPs1ArrowStick();
+    return;
+  }
+  if (!isPs1ArrowToStickActive()) return;
+  const ejsId = PS1_ARROW_TO_STICK[e.code];
+  if (ejsId === undefined) return;
+  if (!window.EJS_emulator || !window.EJS_emulator.gameManager) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (!ps1ArrowStickHeld.has(e.code)) {
+    ps1ArrowStickHeld.add(e.code);
+    sendPs1ArrowStick(ejsId, 32767);
+  }
+}, true);
+
+window.addEventListener('keyup', (e) => {
+  const ejsId = PS1_ARROW_TO_STICK[e.code];
+  if (ejsId === undefined) return;
+  const tag = e.target && e.target.tagName;
+  if ((tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') && !ps1ArrowStickHeld.has(e.code)) return;
+  if (!ps1ArrowStickHeld.has(e.code) && !isPs1ArrowToStickActive()) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  ps1ArrowStickHeld.delete(e.code);
+  sendPs1ArrowStick(ejsId, 0);
+}, true);
+
+window.addEventListener('blur', clearPs1ArrowStick);
+window.addEventListener('continue:game-input-mode-updated', applyPs1PadTypesLive);
+window.addEventListener('storage', (e) => {
+  if (e && e.key === 'continue_game_input_prefs_v1') {
+    applyPs1PadTypesLive();
+  }
+});
+window.addEventListener('message', (e) => {
+  if (e.origin && e.origin !== window.location.origin) return;
+  const data = e && e.data;
+  if (data && typeof data === 'object' && data.type === 'continue:game-input-mode-updated') {
+    applyPs1PadTypesLive();
+  }
+});
+
 function launchEmulator(gameUrl) {
   try {
     if (window.indexedDB && typeof window.indexedDB.databases === 'function') {
@@ -103,11 +205,15 @@ function launchEmulator(gameUrl) {
   window.EJS_cacheConfig = { enabled: false };
   window.EJS_gameUrl = gameUrl;
   window.EJS_biosUrl = '';
+  const p1Cfg = getPs1GameConfig(1);
+  const p2Cfg = getPs1GameConfig(2);
+  const pad1Type = p1Cfg.ps1Mode === 'analog' ? 'dualshock' : 'standard';
+  const pad2Type = p2Cfg.ps1Mode === 'analog' ? 'dualshock' : 'standard';
   const perf = window.ContinueVirtualGamepad ? window.ContinueVirtualGamepad.getPerfProfile() : { mode: 'quality' };
   window.EJS_defaultOptions = perf.mode === 'turbo'
     ? {
-        'pcsx_rearmed_pad1type': 'dualshock',
-        'pcsx_rearmed_pad2type': 'dualshock',
+        'pcsx_rearmed_pad1type': pad1Type,
+        'pcsx_rearmed_pad2type': pad2Type,
         'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
         'pcsx_rearmed_drc': 'enabled',
         'pcsx_rearmed_frameskip_type': 'auto',
@@ -118,8 +224,8 @@ function launchEmulator(gameUrl) {
         'pcsx_rearmed_dithering': 'disabled'
       }
     : {
-        'pcsx_rearmed_pad1type': 'dualshock',
-        'pcsx_rearmed_pad2type': 'dualshock',
+        'pcsx_rearmed_pad1type': pad1Type,
+        'pcsx_rearmed_pad2type': pad2Type,
         'pcsx_rearmed_analog_combo': 'L1 + R1 + Select',
         'pcsx_rearmed_drc': 'enabled',
         'pcsx_rearmed_frameskip_type': 'disabled',
@@ -130,7 +236,7 @@ function launchEmulator(gameUrl) {
     : {
         0: {
           0: { value: 'z', value2: 'BUTTON_1' },
-          1: { value: 's', value2: 'BUTTON_4' },
+          1: { value: 'a', value2: 'BUTTON_3' },
           2: { value: 'v', value2: 'SELECT' },
           3: { value: 'enter', value2: 'START' },
           4: { value: 'up arrow', value2: 'DPAD_UP' },
@@ -138,7 +244,7 @@ function launchEmulator(gameUrl) {
           6: { value: 'left arrow', value2: 'DPAD_LEFT' },
           7: { value: 'right arrow', value2: 'DPAD_RIGHT' },
           8: { value: 'x', value2: 'BUTTON_2' },
-          9: { value: 'a', value2: 'BUTTON_3' },
+          9: { value: 's', value2: 'BUTTON_4' },
           10: { value: 'q', value2: 'LEFT_TOP_SHOULDER' },
           11: { value: 'e', value2: 'RIGHT_TOP_SHOULDER' },
           12: { value: 'tab', value2: 'LEFT_BOTTOM_SHOULDER' },
@@ -153,7 +259,10 @@ function launchEmulator(gameUrl) {
   if (window.ContinueVirtualGamepad) {
     window.ContinueVirtualGamepad.prepareEJS();
   }
-  window.EJS_onGameStart = () => { notice.style.display = 'none'; };
+  window.EJS_onGameStart = () => {
+    notice.style.display = 'none';
+    applyPs1PadTypesLive();
+  };
   window.EJS_ready = () => { notice.style.display = 'none'; };
 
   const loader = document.createElement('script');

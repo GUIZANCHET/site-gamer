@@ -85,7 +85,7 @@
     },
     {
       id: 'y',
-      ejsIndex: 9,
+      ejsIndex: 1,
       label: 'Botão Y / □ (Correr / Atacar)',
       shortLabel: 'Y',
       kidHint: 'Correr rápido ou atacar',
@@ -97,7 +97,7 @@
     },
     {
       id: 'x',
-      ejsIndex: 1,
+      ejsIndex: 9,
       label: 'Botão X / △ (Ação Extra)',
       shortLabel: 'X',
       kidHint: 'Trocar arma ou ataque forte',
@@ -298,34 +298,115 @@
   // ANALÓGICOS (sticks) — configurações + leitura com zona morta
   // =========================================================================
   var STORAGE_KEY_ANALOG = 'continue_analog_settings_v1';
-  // Presets amigáveis de zona morta (quanto o analógico precisa mexer para contar)
-  var ANALOG_DEADZONES = { sensivel: 0.18, normal: 0.3, firme: 0.5 };
+  // Presets amigáveis de zona morta e sensibilidade
+  var ANALOG_DEADZONES = { sensivel: 0.14, normal: 0.22, firme: 0.35 };
+  var ANALOG_SENSITIVITIES = { suave: 0.80, normal: 1.0, rapida: 1.25 };
+
+  function clampNum(val, min, max, fallback) {
+    var n = Number(val);
+    if (typeof val !== 'number' && (val === null || val === undefined || val === '')) return fallback;
+    if (isNaN(n) || !isFinite(n)) return fallback;
+    if (n < min) return min;
+    if (n > max) return max;
+    return Math.round(n * 100) / 100;
+  }
+
+  function matchPresetByValue(val, map, fallback) {
+    for (var k in map) {
+      if (Object.prototype.hasOwnProperty.call(map, k) && Math.abs(map[k] - val) < 0.005) {
+        return k;
+      }
+    }
+    return fallback;
+  }
+
+  function normalizeAnalogSettings(parsed) {
+    var src = (parsed && typeof parsed === 'object') ? parsed : {};
+    var preset = ANALOG_DEADZONES[src.preset] ? src.preset : 'normal';
+    var deadzone = (typeof src.deadzone === 'number' && isFinite(src.deadzone))
+      ? clampNum(src.deadzone, 0.08, 0.50, ANALOG_DEADZONES.normal)
+      : (ANALOG_DEADZONES[preset] || ANALOG_DEADZONES.normal);
+    if (!ANALOG_DEADZONES[src.preset]) {
+      preset = matchPresetByValue(deadzone, ANALOG_DEADZONES, 'normal');
+    }
+
+    var sensPreset = ANALOG_SENSITIVITIES[src.sensPreset] ? src.sensPreset : 'normal';
+    var sensitivity = (typeof src.sensitivity === 'number' && isFinite(src.sensitivity))
+      ? clampNum(src.sensitivity, 0.60, 1.50, ANALOG_SENSITIVITIES.normal)
+      : (ANALOG_SENSITIVITIES[sensPreset] || ANALOG_SENSITIVITIES.normal);
+    if (!ANALOG_SENSITIVITIES[src.sensPreset]) {
+      sensPreset = matchPresetByValue(sensitivity, ANALOG_SENSITIVITIES, 'normal');
+    }
+
+    return {
+      stickAsDpad: src.stickAsDpad !== false,
+      preset: preset,
+      deadzone: deadzone,
+      sensPreset: sensPreset,
+      sensitivity: sensitivity
+    };
+  }
 
   function getAnalogSettings() {
-    var defaults = { stickAsDpad: true, preset: 'normal' };
     try {
       var parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_ANALOG) || 'null');
-      if (!parsed) return withDeadzone(defaults);
-      return withDeadzone({
-        stickAsDpad: parsed.stickAsDpad !== false,
-        preset: ANALOG_DEADZONES[parsed.preset] ? parsed.preset : 'normal'
-      });
+      return normalizeAnalogSettings(parsed);
     } catch (e) {
-      return withDeadzone(defaults);
+      return normalizeAnalogSettings(null);
     }
   }
 
   function withDeadzone(s) {
-    s.deadzone = ANALOG_DEADZONES[s.preset] || ANALOG_DEADZONES.normal;
-    return s;
+    return normalizeAnalogSettings(s);
   }
 
   function saveAnalogSettings(settings) {
-    var clean = { stickAsDpad: settings.stickAsDpad !== false, preset: settings.preset };
+    var input = (settings && typeof settings === 'object') ? settings : {};
+    var prev = getAnalogSettings();
+    var presetChanged = input.preset && ANALOG_DEADZONES[input.preset] && input.preset !== prev.preset;
+    var sensPresetChanged = input.sensPreset && ANALOG_SENSITIVITIES[input.sensPreset] && input.sensPreset !== prev.sensPreset;
+
+    var nextPreset = (input.preset && ANALOG_DEADZONES[input.preset]) ? input.preset : prev.preset;
+    var nextDeadzone;
+    if (typeof input.deadzone === 'number' && isFinite(input.deadzone) && !(presetChanged && Math.abs(input.deadzone - prev.deadzone) < 0.001)) {
+      nextDeadzone = clampNum(input.deadzone, 0.08, 0.50, ANALOG_DEADZONES.normal);
+      nextPreset = matchPresetByValue(nextDeadzone, ANALOG_DEADZONES, nextPreset);
+    } else {
+      nextDeadzone = ANALOG_DEADZONES[nextPreset] || ANALOG_DEADZONES.normal;
+    }
+
+    var nextSensPreset = (input.sensPreset && ANALOG_SENSITIVITIES[input.sensPreset]) ? input.sensPreset : prev.sensPreset;
+    var nextSensitivity;
+    if (typeof input.sensitivity === 'number' && isFinite(input.sensitivity) && !(sensPresetChanged && Math.abs(input.sensitivity - prev.sensitivity) < 0.001)) {
+      nextSensitivity = clampNum(input.sensitivity, 0.60, 1.50, ANALOG_SENSITIVITIES.normal);
+      nextSensPreset = matchPresetByValue(nextSensitivity, ANALOG_SENSITIVITIES, nextSensPreset);
+    } else {
+      nextSensitivity = ANALOG_SENSITIVITIES[nextSensPreset] || ANALOG_SENSITIVITIES.normal;
+    }
+
+    var clean = {
+      stickAsDpad: Object.prototype.hasOwnProperty.call(input, 'stickAsDpad')
+        ? input.stickAsDpad !== false
+        : prev.stickAsDpad,
+      preset: nextPreset,
+      deadzone: nextDeadzone,
+      sensPreset: nextSensPreset,
+      sensitivity: nextSensitivity
+    };
     try {
       localStorage.setItem(STORAGE_KEY_ANALOG, JSON.stringify(clean));
     } catch (e) {}
     window.dispatchEvent(new CustomEvent('continue:analog-updated', { detail: withDeadzone(clean) }));
+    var frameIds = ['game-frame', 'emulator-frame'];
+    for (var i = 0; i < frameIds.length; i++) {
+      var fr = document.getElementById(frameIds[i]);
+      try {
+        if (fr && fr.contentWindow && fr.src && fr.src !== 'about:blank') {
+          fr.contentWindow.postMessage({ type: 'continue:analog-updated', detail: clean }, '*');
+        }
+      } catch (_) {}
+    }
+    return clean;
   }
 
   function getFirstPad() {
@@ -463,8 +544,8 @@
         0: {
           0: { value: 'z', value2: 'BUTTON_1' },
           8: { value: 'x', value2: 'BUTTON_2' },
-          9: { value: 'a', value2: 'BUTTON_3' },
-          1: { value: 's', value2: 'BUTTON_4' },
+          1: { value: 'a', value2: 'BUTTON_3' },
+          9: { value: 's', value2: 'BUTTON_4' },
           2: { value: 'v', value2: 'SELECT' },
           3: { value: 'enter', value2: 'START' },
           4: { value: 'up arrow', value2: 'DPAD_UP' },
@@ -479,7 +560,7 @@
     var current = getSavedControls();
     var p1 = {
       0: { value: current.b.key, value2: current.b.pad },
-      1: { value: current.x.key, value2: current.x.pad },
+      1: { value: current.y.key, value2: current.y.pad },
       2: { value: current.select.key, value2: current.select.pad },
       3: { value: current.start.key, value2: current.start.pad },
       4: { value: current.up.key, value2: current.up.pad },
@@ -487,7 +568,7 @@
       6: { value: current.left.key, value2: current.left.pad },
       7: { value: current.right.key, value2: current.right.pad },
       8: { value: current.a.key, value2: current.a.pad },
-      9: { value: current.y.key, value2: current.y.pad },
+      9: { value: current.x.key, value2: current.x.pad },
       10: { value: current.l1.key, value2: current.l1.pad },
       11: { value: current.r1.key, value2: current.r1.pad },
       12: { value: 'tab', value2: 'LEFT_BOTTOM_SHOULDER' },
@@ -983,6 +1064,7 @@
       if (presetBtn) {
         var as2 = getAnalogSettings();
         as2.preset = presetBtn.getAttribute('data-analog-preset');
+        delete as2.deadzone;
         saveAnalogSettings(as2);
         renderAnalogOptions();
       }

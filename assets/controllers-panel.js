@@ -85,6 +85,73 @@
     'player.html': 'nes'
   };
 
+  var FALLBACK_PRESET_DEFS = [
+    { id: 'padrao', label: 'Padrão', shortLabel: 'Padrão', description: 'Configuração padrão equilibrada para este console.' },
+    { id: 'luta', label: '🥊 Luta (Arcade)', shortLabel: 'Luta', description: 'Layout estilo arcade para jogos de luta.' },
+    { id: 'analogico', label: '🕹️ Analógico Total', shortLabel: 'Analógico', description: 'Analógico esquerdo em 360° prioritário.' },
+    { id: 'digital', label: '✚ Digital / D-Pad', shortLabel: 'Digital', description: 'Direcional digital e analógico convertidos em setas.' }
+  ];
+
+  var GENRE_LABELS_PT = {
+    fighting: 'Luta',
+    luta: 'Luta',
+    fighter: 'Luta',
+    racing: 'Corrida',
+    corrida: 'Corrida',
+    platform: 'Plataforma',
+    platformer: 'Plataforma',
+    plataforma: 'Plataforma',
+    action: 'Ação',
+    acao: 'Ação',
+    adventure: 'Aventura',
+    aventura: 'Aventura',
+    rpg: 'RPG',
+    sports: 'Esporte',
+    esporte: 'Esporte',
+    esportes: 'Esporte',
+    shooter: 'Tiro',
+    tiro: 'Tiro',
+    arcade: 'Arcade',
+    puzzle: 'Puzzle',
+    beatemup: "Beat 'em up",
+    'beat-em-up': "Beat 'em up",
+    horror: 'Terror',
+    survival: 'Survival',
+    strategy: 'Estratégia',
+    estrategia: 'Estratégia',
+    classic: 'Clássico',
+    classico: 'Clássico',
+    general: 'Geral',
+    geral: 'Geral'
+  };
+
+  var DEADZONE_PRESETS = [
+    { id: 'sensivel', label: 'Sensível 14%', value: 0.14, pct: 14 },
+    { id: 'normal', label: 'Normal 22%', value: 0.22, pct: 22 },
+    { id: 'firme', label: 'Firme 35%', value: 0.35, pct: 35 }
+  ];
+
+  var SENS_PRESETS = [
+    { id: 'suave', label: 'Suave 80%', value: 0.80, pct: 80 },
+    { id: 'normal', label: 'Normal 100%', value: 1.00, pct: 100 },
+    { id: 'rapida', label: 'Rápida 125%', value: 1.25, pct: 125 }
+  ];
+
+  var FALLBACK_TESTER_FUNCTIONS = [
+    { id: 'up', ejsId: 4, label: 'Cima', shortLabel: '▲' },
+    { id: 'down', ejsId: 5, label: 'Baixo', shortLabel: '▼' },
+    { id: 'left', ejsId: 6, label: 'Esquerda', shortLabel: '◀' },
+    { id: 'right', ejsId: 7, label: 'Direita', shortLabel: '▶' },
+    { id: 'b', ejsId: 0, label: 'Botão B', shortLabel: 'B' },
+    { id: 'a', ejsId: 8, label: 'Botão A', shortLabel: 'A' },
+    { id: 'y', ejsId: 1, label: 'Botão Y', shortLabel: 'Y' },
+    { id: 'x', ejsId: 9, label: 'Botão X', shortLabel: 'X' },
+    { id: 'l', ejsId: 10, label: 'Ombro L', shortLabel: 'L' },
+    { id: 'r', ejsId: 11, label: 'Ombro R', shortLabel: 'R' },
+    { id: 'select', ejsId: 2, label: 'Select', shortLabel: 'SEL' },
+    { id: 'start', ejsId: 3, label: 'Start', shortLabel: 'START' }
+  ];
+
   // Estado interno
   var backdropEl = null;
   var panelOpen = false;
@@ -93,6 +160,10 @@
   var selectedMapperGamepadKey = null;
   var selectedMapperGamepadId = null;
   var mapperMounted = false;
+  var testPlayer = 1;
+  var heldCodesMap = {};
+  var liveTesterLastSig = '';
+  var isDraggingAnalogSlider = false;
 
   var rafId = null;
   var pollTimerId = null;
@@ -293,6 +364,221 @@
         no2PReason: (pm && pm.no2PReason) || item.no2PReason || ''
       };
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // Inteligência por jogo (ContinueGamepadProfiles)
+  // -------------------------------------------------------------------------
+  function getPresetDefs() {
+    var api = window.ContinueGamepadProfiles;
+    var raw = api && api.PRESET_DEFS;
+    if (Array.isArray(raw) && raw.length > 0) return raw;
+    if (raw && typeof raw === 'object') {
+      var list = [];
+      var order = ['padrao', 'luta', 'analogico', 'digital'];
+      order.forEach(function (id) {
+        if (raw[id]) list.push(raw[id]);
+      });
+      Object.keys(raw).forEach(function (k) {
+        if (order.indexOf(k) === -1 && raw[k]) list.push(raw[k]);
+      });
+      if (list.length > 0) return list;
+    }
+    return FALLBACK_PRESET_DEFS;
+  }
+
+  function getPresetDef(presetId) {
+    var defs = getPresetDefs();
+    var pid = String(presetId || 'padrao').toLowerCase();
+    for (var i = 0; i < defs.length; i++) {
+      if (defs[i] && defs[i].id === pid) return defs[i];
+    }
+    return defs[0] || FALLBACK_PRESET_DEFS[0];
+  }
+
+  function formatGenreLabel(genre) {
+    var raw = String(genre || '').trim();
+    if (!raw) return '';
+    var key = raw.toLowerCase();
+    if (GENRE_LABELS_PT[key]) return GENRE_LABELS_PT[key];
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
+
+  function getActiveGameContext(consoleId) {
+    var cid = normalizeConsoleIdLocal(consoleId);
+    var api = window.ContinueGamepadProfiles;
+    if (api && typeof api.detectActiveGameContext === 'function') {
+      try {
+        var ctx = api.detectActiveGameContext(cid);
+        if (ctx && typeof ctx === 'object') {
+          return {
+            consoleId: ctx.consoleId || cid,
+            rom: ctx.rom || '',
+            name: ctx.name || '',
+            title: ctx.title || ctx.name || '',
+            genre: ctx.genre || '',
+            gameKey: ctx.gameKey || ''
+          };
+        }
+      } catch (e) {}
+    }
+    var g = null;
+    try { g = window.__continueCurrentGame || null; } catch (e) {}
+    return {
+      consoleId: cid,
+      rom: (g && g.rom) || '',
+      name: (g && (g.name || g.title)) || '',
+      title: (g && (g.title || g.name)) || '',
+      genre: (g && g.genre) || '',
+      gameKey: (g && g.gameKey) || ''
+    };
+  }
+
+  function getEffectiveConfig(consoleId, playerNum) {
+    var cid = normalizeConsoleIdLocal(consoleId);
+    var pNum = playerNum === 2 ? 2 : 1;
+    var api = window.ContinueGamepadProfiles;
+    if (api && typeof api.getEffectiveGameConfig === 'function') {
+      try {
+        var cfg = api.getEffectiveGameConfig(cid, pNum);
+        if (cfg && typeof cfg === 'object') {
+          return {
+            consoleId: cfg.consoleId || cid,
+            gameKey: cfg.gameKey || '',
+            title: cfg.title || '',
+            genre: cfg.genre || '',
+            player: pNum,
+            preset: cfg.preset || 'padrao',
+            ps1Mode: cfg.ps1Mode || (cid === 'ps1' ? 'digital' : null),
+            arrowsAsStick: !!cfg.arrowsAsStick,
+            reason: cfg.reason || '',
+            isCustom: !!cfg.isCustom
+          };
+        }
+      } catch (e) {}
+    }
+    var ctx = getActiveGameContext(cid);
+    return {
+      consoleId: cid,
+      gameKey: ctx.gameKey || '',
+      title: ctx.title || '',
+      genre: ctx.genre || '',
+      player: pNum,
+      preset: 'padrao',
+      ps1Mode: cid === 'ps1' ? 'digital' : null,
+      arrowsAsStick: false,
+      reason: cid === 'ps1'
+        ? 'Modo padrão digital (D-Pad) ativo para máxima compatibilidade.'
+        : 'Usando o layout padrão recomendado para este console.',
+      isCustom: false
+    };
+  }
+
+  function getConsoleFunctionsForTester(consoleId) {
+    var api = window.ContinueGamepadProfiles;
+    if (api && typeof api.getConsoleFunctions === 'function') {
+      try {
+        var fns = api.getConsoleFunctions(consoleId);
+        if (Array.isArray(fns) && fns.length > 0) return fns;
+      } catch (e) {}
+    }
+    return FALLBACK_TESTER_FUNCTIONS;
+  }
+
+  function hasGameIntelWritable() {
+    var api = window.ContinueGamepadProfiles;
+    return !!(api && typeof api.setGamePlayerConfig === 'function');
+  }
+
+  function setPlayerGameConfig(consoleId, playerNum, patch) {
+    var api = window.ContinueGamepadProfiles;
+    if (!api || typeof api.setGamePlayerConfig !== 'function') return;
+    try {
+      api.setGamePlayerConfig(consoleId, playerNum, patch || {});
+    } catch (e) {}
+    renderDevicesTab(true);
+  }
+
+  function resetPlayerGameConfig(consoleId, playerNum) {
+    var api = window.ContinueGamepadProfiles;
+    if (!api || typeof api.resetGamePlayerConfig !== 'function') return;
+    try {
+      api.resetGamePlayerConfig(consoleId, playerNum);
+    } catch (e) {}
+    renderDevicesTab(true);
+  }
+
+  function getHeldCodesSet() {
+    var keys = Object.keys(heldCodesMap);
+    if (typeof Set === 'function') {
+      return new Set(keys);
+    }
+    return keys;
+  }
+
+  function clearHeldCodes() {
+    heldCodesMap = {};
+  }
+
+  function getAnalogSettingsNormalized() {
+    var cc = window.ContinueControls;
+    var raw = (cc && typeof cc.getAnalogSettings === 'function')
+      ? cc.getAnalogSettings()
+      : null;
+    raw = raw || {};
+    var dz = typeof raw.deadzone === 'number' && !isNaN(raw.deadzone) ? raw.deadzone : 0.22;
+    dz = Math.max(0.08, Math.min(0.50, dz));
+    var sens = typeof raw.sensitivity === 'number' && !isNaN(raw.sensitivity) ? raw.sensitivity : 1.0;
+    sens = Math.max(0.60, Math.min(1.50, sens));
+    return {
+      stickAsDpad: raw.stickAsDpad !== false,
+      preset: raw.preset || 'normal',
+      deadzone: dz,
+      sensPreset: raw.sensPreset || 'normal',
+      sensitivity: sens
+    };
+  }
+
+  function closestDeadzonePreset(val) {
+    var best = DEADZONE_PRESETS[1];
+    var bestDiff = Infinity;
+    for (var i = 0; i < DEADZONE_PRESETS.length; i++) {
+      var diff = Math.abs(DEADZONE_PRESETS[i].value - val);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = DEADZONE_PRESETS[i];
+      }
+    }
+    return best.id;
+  }
+
+  function closestSensPreset(val) {
+    var best = SENS_PRESETS[1];
+    var bestDiff = Infinity;
+    for (var i = 0; i < SENS_PRESETS.length; i++) {
+      var diff = Math.abs(SENS_PRESETS[i].value - val);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = SENS_PRESETS[i];
+      }
+    }
+    return best.id;
+  }
+
+  function persistAnalogSettings(patch) {
+    var cc = window.ContinueControls;
+    if (!cc || typeof cc.saveAnalogSettings !== 'function') return;
+    var cur = getAnalogSettingsNormalized();
+    var next = {
+      stickAsDpad: patch.stickAsDpad !== undefined ? !!patch.stickAsDpad : cur.stickAsDpad,
+      preset: patch.preset !== undefined ? patch.preset : cur.preset,
+      deadzone: patch.deadzone !== undefined ? patch.deadzone : cur.deadzone,
+      sensPreset: patch.sensPreset !== undefined ? patch.sensPreset : cur.sensPreset,
+      sensitivity: patch.sensitivity !== undefined ? patch.sensitivity : cur.sensitivity
+    };
+    try {
+      cc.saveAnalogSettings(next);
+    } catch (e) {}
   }
 
   // -------------------------------------------------------------------------
@@ -694,13 +980,18 @@
   // -------------------------------------------------------------------------
   // Renderização: Aba 1 — Controles & Jogadores
   // -------------------------------------------------------------------------
-  function computeDevicesSignature(pads, consoleInfo, assignments, disconnectedList) {
+  function computeDevicesSignature(pads, consoleInfo, assignments, disconnectedList, intelCtx, p1Cfg, p2Cfg) {
     var parts = [
       consoleInfo.id,
       consoleInfo.supports2P ? '2P' : '1P',
       assignments.p1 ? assignments.p1.key : '-',
       assignments.p2 ? assignments.p2.key : '-',
-      pendingConflict ? (pendingConflict.targetKey + ':' + pendingConflict.player + ':' + pendingConflict.existingKey) : 'no-conflict'
+      pendingConflict ? (pendingConflict.targetKey + ':' + pendingConflict.player + ':' + pendingConflict.existingKey) : 'no-conflict',
+      intelCtx ? (intelCtx.gameKey + '|' + intelCtx.title + '|' + intelCtx.genre) : '',
+      p1Cfg ? (p1Cfg.preset + '|' + (p1Cfg.ps1Mode || '') + '|' + (p1Cfg.arrowsAsStick ? '1' : '0') + '|' + (p1Cfg.isCustom ? 'C' : 'A')) : '',
+      p2Cfg ? (p2Cfg.preset + '|' + (p2Cfg.ps1Mode || '') + '|' + (p2Cfg.isCustom ? 'C' : 'A')) : '',
+      'tp:' + testPlayer,
+      hasGameIntelWritable() ? 'w1' : 'w0'
     ];
     for (var i = 0; i < pads.length; i++) {
       parts.push(pads[i].key + '|' + pads[i].mapping + '|' + getPlayerForGamepad(pads[i].key));
@@ -711,6 +1002,178 @@
     return parts.join(';;');
   }
 
+  function buildIntelStatusBannerHtml(consoleInfo, p1Cfg) {
+    if (consoleInfo.id === 'ps1') {
+      if (p1Cfg.ps1Mode === 'analog') {
+        return '<div class="cp-intel-status is-analog" role="status">' +
+          '<span class="cp-intel-status-ico" aria-hidden="true">🕹️</span>' +
+          '<span>Modo Analógico (DualShock) ativo: analógico esquerdo move em 360° e as setas ficam separadas para câmera/menu.</span>' +
+          '</div>';
+      }
+      return '<div class="cp-intel-status is-digital" role="status">' +
+        '<span class="cp-intel-status-ico" aria-hidden="true">✚</span>' +
+        '<span>Modo Digital (D-Pad) ativo: setas e analógico movem o personagem. Se este jogo exigir DualShock, troque para Analógico em 1 clique abaixo.</span>' +
+        '</div>';
+    }
+    var pDef = getPresetDef(p1Cfg.preset);
+    var reasonText = p1Cfg.reason || pDef.description || '';
+    return '<div class="cp-intel-status is-preset" role="status">' +
+      '<span class="cp-intel-status-ico" aria-hidden="true">🎯</span>' +
+      '<span>Preset ativo: <strong>' + escapeHtml(pDef.label) + '</strong>' + (reasonText ? ' — ' + escapeHtml(reasonText) : '') + '</span>' +
+      '</div>';
+  }
+
+  var PRESET_PILL_LABELS = {
+    padrao: 'Padrão',
+    luta: '🥊 Luta (Arcade)',
+    analogico: '🕹️ Analógico Total',
+    digital: '✚ Digital / D-Pad'
+  };
+
+  function getPresetPillLabel(def) {
+    if (!def) return 'Padrão';
+    if (PRESET_PILL_LABELS[def.id]) return PRESET_PILL_LABELS[def.id];
+    return def.label || def.shortLabel || def.id;
+  }
+
+  function buildIntelPlayerCardHtml(consoleInfo, cfg, writable) {
+    var pNum = cfg.player === 2 ? 2 : 1;
+    var pTitle = pNum === 1 ? 'Jogador 1' : 'Jogador 2';
+    var badgeCls = cfg.isCustom ? 'is-custom' : 'is-auto';
+    var badgeText = cfg.isCustom ? 'Salvo neste jogo' : 'Automático';
+    var disAttr = writable ? '' : ' disabled';
+
+    var resetBtnHtml = cfg.isCustom
+      ? '<button type="button" class="cp-intel-reset-btn" data-intel-reset="' + pNum + '"' + disAttr + '>↺ Automático</button>'
+      : '';
+
+    var ps1Html = '';
+    if (consoleInfo.id === 'ps1') {
+      var isAnalog = cfg.ps1Mode === 'analog';
+      ps1Html = [
+        '<div class="cp-intel-mode-row" role="group" aria-label="Modo PS1 do ' + pTitle + '">',
+        '  <button type="button" class="cp-intel-mode-btn' + (!isAnalog ? ' active is-digital' : '') + '" data-intel-ps1-mode="digital" data-intel-player="' + pNum + '"' + disAttr + '>✚ Digital (D-Pad)</button>',
+        '  <button type="button" class="cp-intel-mode-btn' + (isAnalog ? ' active is-analog' : '') + '" data-intel-ps1-mode="analog" data-intel-player="' + pNum + '"' + disAttr + '>🕹️ Analógico (DualShock)</button>',
+        '</div>'
+      ].join('\n');
+      if (pNum === 1 && isAnalog) {
+        ps1Html += [
+          '<label class="cp-intel-toggle">',
+          '  <input type="checkbox" data-intel-arrows="1"' + (cfg.arrowsAsStick ? ' checked' : '') + disAttr + '>',
+          '  <span>Setas do teclado movem Analógico Esq.</span>',
+          '</label>'
+        ].join('\n');
+      }
+    }
+
+    var presetDefs = getPresetDefs();
+    var presetBtnsHtml = presetDefs.map(function (def) {
+      var isActive = String(cfg.preset || 'padrao') === def.id;
+      return '<button type="button" class="cp-intel-preset-btn' + (isActive ? ' active' : '') + '" data-intel-preset="' + escapeHtml(def.id) + '" data-intel-player="' + pNum + '" title="' + escapeHtml(def.description || '') + '"' + disAttr + '>' + escapeHtml(getPresetPillLabel(def)) + '</button>';
+    }).join('\n');
+
+    return [
+      '<div class="cp-intel-player-card is-p' + pNum + '">',
+      '  <div class="cp-intel-player-head">',
+      '    <div class="cp-intel-player-title-wrap">',
+      '      <span class="cp-intel-player-title">' + pTitle + '</span>',
+      '      <span class="cp-intel-badge ' + badgeCls + '">' + badgeText + '</span>',
+      '    </div>',
+      '    ' + resetBtnHtml,
+      '  </div>',
+      '  ' + ps1Html,
+      '  <div class="cp-intel-presets" role="group" aria-label="Presets de controle do ' + pTitle + '">',
+      '    ' + presetBtnsHtml,
+      '  </div>',
+      '</div>'
+    ].join('\n');
+  }
+
+  function buildGameIntelCardHtml(consoleInfo, intelCtx, p1Cfg, p2Cfg) {
+    var writable = hasGameIntelWritable();
+    var gameTitle = (intelCtx && (intelCtx.title || intelCtx.name)) || '';
+    var genreLabel = formatGenreLabel(intelCtx && intelCtx.genre);
+
+    var metaChips = [];
+    if (gameTitle) {
+      metaChips.push('<span class="cp-intel-meta-game">🎮 ' + escapeHtml(gameTitle) + '</span>');
+    } else {
+      metaChips.push('<span class="cp-intel-meta-game is-unknown">Perfil geral do console</span>');
+    }
+    metaChips.push('<span class="cp-badge">' + escapeHtml(consoleInfo.name) + '</span>');
+    if (genreLabel) {
+      metaChips.push('<span class="cp-intel-genre">' + escapeHtml(genreLabel) + '</span>');
+    }
+
+    var playersHtml = buildIntelPlayerCardHtml(consoleInfo, p1Cfg, writable);
+    if (consoleInfo.supports2P && p2Cfg) {
+      playersHtml += '\n' + buildIntelPlayerCardHtml(consoleInfo, p2Cfg, writable);
+    }
+
+    var readonlyNote = !writable
+      ? '<div class="cp-intel-readonly-note">Modo leitura: o módulo de perfis por jogo ainda não está disponível nesta página.</div>'
+      : '';
+
+    return [
+      '<section class="cp-intel-card" aria-label="Inteligência de controle para o jogo atual">',
+      '  <div class="cp-intel-head">',
+      '    <div class="cp-intel-title-wrap">',
+      '      <h3 class="cp-intel-title">🎯 Inteligência de Controle — Jogo Atual</h3>',
+      '      <div class="cp-intel-meta">' + metaChips.join('') + '</div>',
+      '    </div>',
+      '  </div>',
+      '  ' + buildIntelStatusBannerHtml(consoleInfo, p1Cfg),
+      '  <div class="cp-intel-players' + (consoleInfo.supports2P ? ' is-2p' : ' is-1p') + '">',
+      '    ' + playersHtml,
+      '  </div>',
+      '  ' + readonlyNote,
+      '  <div class="cp-intel-hint">💡 Mapeamentos manuais feitos na aba <strong>Mapear Botões</strong> sempre têm prioridade.</div>',
+      '</section>'
+    ].join('\n');
+  }
+
+  function buildLiveTesterSectionHtml(consoleInfo) {
+    var fns = getConsoleFunctionsForTester(consoleInfo.id);
+    var playerBarHtml = '';
+    if (consoleInfo.supports2P) {
+      playerBarHtml = [
+        '<div class="cp-tester-player-bar" role="group" aria-label="Selecionar jogador para teste">',
+        '  <span class="cp-tester-player-lbl">Testando:</span>',
+        '  <button type="button" class="cp-tester-player-btn' + (testPlayer === 1 ? ' active is-p1' : '') + '" data-tester-player="1">Jogador 1</button>',
+        '  <button type="button" class="cp-tester-player-btn' + (testPlayer === 2 ? ' active is-p2' : '') + '" data-tester-player="2">Jogador 2</button>',
+        '</div>'
+      ].join('\n');
+    }
+
+    var chipsHtml = fns.map(function (fnItem) {
+      return [
+        '<div class="cp-tester-chip" data-tester-fn-id="' + escapeHtml(fnItem.id) + '" data-tester-ejs-id="' + escapeHtml(fnItem.ejsId) + '">',
+        '  <div class="cp-tester-chip-top">',
+        '    <span class="cp-tester-chip-tag">' + escapeHtml(fnItem.shortLabel || fnItem.id) + '</span>',
+        '    <span class="cp-tester-chip-val"></span>',
+        '  </div>',
+        '  <div class="cp-tester-chip-name">' + escapeHtml(fnItem.label || fnItem.id) + '</div>',
+        '  <div class="cp-tester-chip-bar"><span></span></div>',
+        '</div>'
+      ].join('\n');
+    }).join('\n');
+
+    return [
+      '<section class="cp-section-card cp-tester-card" aria-label="Testar entradas do jogo ao vivo">',
+      '  <div class="cp-tester-head">',
+      '    <div>',
+      '      <h3 class="cp-section-title">🧪 Testar Agora neste Jogo</h3>',
+      '      <p class="cp-section-sub">Mostra em tempo real o que chega ao jogo aplicando modo, preset, zona morta e anti-drift' + (testPlayer === 1 ? ' (controle físico + teclado P1).' : ' (controle físico J2).') + '</p>',
+      '    </div>',
+      '    ' + playerBarHtml,
+      '  </div>',
+      '  <div class="cp-tester-status" id="cp-tester-status" role="status" aria-live="polite">Parado (0% — sem drift)</div>',
+      '  <div class="cp-tester-unassigned-hint" id="cp-tester-unassigned-hint" style="display:none;"></div>',
+      '  <div class="cp-tester-grid" id="cp-tester-grid">' + chipsHtml + '</div>',
+      '</section>'
+    ].join('\n');
+  }
+
   function renderDevicesTab(forceRender) {
     var panel = document.getElementById('cp-panel-devices');
     if (!panel) return;
@@ -719,7 +1182,13 @@
     updateTabBadge(pads.length);
 
     var consoleInfo = getConsoleInfo(detectActiveConsoleId());
+    if (!consoleInfo.supports2P && testPlayer !== 1) {
+      testPlayer = 1;
+    }
     var assignments = getAssignments();
+    var intelCtx = getActiveGameContext(consoleInfo.id);
+    var p1Cfg = getEffectiveConfig(consoleInfo.id, 1);
+    var p2Cfg = consoleInfo.supports2P ? getEffectiveConfig(consoleInfo.id, 2) : null;
 
     // Limpa conflito pendente caso algum dos controles tenha sido desconectado
     if (pendingConflict) {
@@ -731,11 +1200,12 @@
     }
 
     var disconnectedList = Object.keys(disconnectedPads).map(function (k) { return disconnectedPads[k]; });
-    var sig = computeDevicesSignature(pads, consoleInfo, assignments, disconnectedList);
+    var sig = computeDevicesSignature(pads, consoleInfo, assignments, disconnectedList, intelCtx, p1Cfg, p2Cfg);
     if (!forceRender && sig === lastDevicesSignature) {
       return;
     }
     lastDevicesSignature = sig;
+    liveTesterLastSig = '';
 
     // Reseta cache de renderização de pills ao vivo pois os nós vão ser recriados
     Object.keys(locateState).forEach(function (k) {
@@ -749,6 +1219,9 @@
     var notice1PHtml = !consoleInfo.supports2P
       ? '<div class="cp-1p-notice" role="status">⚠️ <span><strong>Modo 1P neste console:</strong> ' + escapeHtml(consoleInfo.no2PReason) + '</span></div>'
       : '';
+
+    var intelCardHtml = buildGameIntelCardHtml(consoleInfo, intelCtx, p1Cfg, p2Cfg);
+    var liveTesterHtml = buildLiveTesterSectionHtml(consoleInfo);
 
     var conflictHtml = '';
     if (pendingConflict) {
@@ -869,6 +1342,7 @@
       '  ' + consolePillHtml,
       '</div>',
       notice1PHtml,
+      intelCardHtml,
       '<div class="cp-locate-banner">',
       '  <div class="cp-locate-icon" aria-hidden="true">📡</div>',
       '  <div class="cp-locate-copy">',
@@ -879,6 +1353,7 @@
       conflictHtml,
       cardsHtml,
       discHtml,
+      liveTesterHtml,
       '<div class="cp-info-grid">',
       '  <div class="cp-info-card">',
       '    <div class="cp-info-card-head">',
@@ -904,6 +1379,62 @@
   }
 
   function bindDevicesEvents(panel, pads) {
+    var consoleId = detectActiveConsoleId();
+
+    // Inteligência de controle — PS1 mode toggle
+    var ps1ModeBtns = panel.querySelectorAll('button[data-intel-ps1-mode]');
+    for (var pm = 0; pm < ps1ModeBtns.length; pm++) {
+      ps1ModeBtns[pm].addEventListener('click', function () {
+        if (this.disabled) return;
+        var mode = this.getAttribute('data-intel-ps1-mode') === 'analog' ? 'analog' : 'digital';
+        var pNum = parseInt(this.getAttribute('data-intel-player'), 10) === 2 ? 2 : 1;
+        setPlayerGameConfig(consoleId, pNum, { ps1Mode: mode });
+      });
+    }
+
+    // Inteligência de controle — Setas do teclado movem Analógico Esq. (P1 PS1 Analog)
+    var arrowsChk = panel.querySelector('input[data-intel-arrows]');
+    if (arrowsChk) {
+      arrowsChk.addEventListener('change', function () {
+        if (this.disabled) return;
+        setPlayerGameConfig(consoleId, 1, { arrowsAsStick: !!this.checked });
+      });
+    }
+
+    // Inteligência de controle — Presets em 1 clique
+    var presetBtns = panel.querySelectorAll('button[data-intel-preset]');
+    for (var pr = 0; pr < presetBtns.length; pr++) {
+      presetBtns[pr].addEventListener('click', function () {
+        if (this.disabled) return;
+        var presetId = this.getAttribute('data-intel-preset');
+        var pNum = parseInt(this.getAttribute('data-intel-player'), 10) === 2 ? 2 : 1;
+        setPlayerGameConfig(consoleId, pNum, { preset: presetId });
+      });
+    }
+
+    // Inteligência de controle — Resetar para automático
+    var resetIntelBtns = panel.querySelectorAll('button[data-intel-reset]');
+    for (var ri = 0; ri < resetIntelBtns.length; ri++) {
+      resetIntelBtns[ri].addEventListener('click', function () {
+        if (this.disabled) return;
+        var pNum = parseInt(this.getAttribute('data-intel-reset'), 10) === 2 ? 2 : 1;
+        resetPlayerGameConfig(consoleId, pNum);
+      });
+    }
+
+    // Testador ao vivo — alternar jogador
+    var testerPlayerBtns = panel.querySelectorAll('button[data-tester-player]');
+    for (var tp = 0; tp < testerPlayerBtns.length; tp++) {
+      testerPlayerBtns[tp].addEventListener('click', function () {
+        var pNum = parseInt(this.getAttribute('data-tester-player'), 10) === 2 ? 2 : 1;
+        if (testPlayer !== pNum) {
+          testPlayer = pNum;
+          liveTesterLastSig = '';
+          renderDevicesTab(true);
+        }
+      });
+    }
+
     var assignBtns = panel.querySelectorAll('button[data-action="assign"]');
     for (var i = 0; i < assignBtns.length; i++) {
       assignBtns[i].addEventListener('click', function () {
@@ -983,6 +1514,144 @@
       goKbBtn.addEventListener('click', function () {
         switchTab('settings');
       });
+    }
+  }
+
+  function updateLiveGameTester(pads) {
+    if (!backdropEl || activeTab !== 'devices') return;
+    var grid = document.getElementById('cp-tester-grid');
+    var statusEl = document.getElementById('cp-tester-status');
+    var hintEl = document.getElementById('cp-tester-unassigned-hint');
+    if (!grid || !statusEl) return;
+
+    var consoleInfo = getConsoleInfo(detectActiveConsoleId());
+    var rt = window.ContinueGamepadRuntime;
+
+    var targetPadObj = null;
+    for (var i = 0; i < pads.length; i++) {
+      if (getPlayerForGamepad(pads[i].key) === testPlayer && pads[i].pad) {
+        targetPadObj = pads[i].pad;
+        break;
+      }
+    }
+
+    var padEval = null;
+    if (rt && typeof rt.evaluatePadForGame === 'function') {
+      try {
+        padEval = rt.evaluatePadForGame(testPlayer, targetPadObj, consoleInfo.id);
+      } catch (e) {
+        padEval = null;
+      }
+    }
+
+    var kbEval = null;
+    if (testPlayer === 1 && rt && typeof rt.evaluateKeyboardForGame === 'function') {
+      try {
+        kbEval = rt.evaluateKeyboardForGame(consoleInfo.id, getHeldCodesSet());
+      } catch (e) {
+        kbEval = null;
+      }
+    }
+
+    var activeByFnId = {};
+    var activeByEjsId = {};
+    var mergedList = [];
+
+    function mergeActive(list, src) {
+      if (!Array.isArray(list)) return;
+      for (var m = 0; m < list.length; m++) {
+        var item = list[m];
+        if (!item) continue;
+        var val = typeof item.value === 'number' ? item.value : 1;
+        var pct = typeof item.pct === 'number' ? Math.round(item.pct) : Math.round(Math.min(1, Math.max(0, val)) * 100);
+        if (pct <= 0 && !item.isAnalog) pct = 100;
+        var entry = {
+          fnId: item.fnId || '',
+          ejsId: item.ejsId,
+          label: item.label || item.fnId || '',
+          shortLabel: item.shortLabel || '',
+          value: val,
+          pct: Math.max(0, Math.min(100, pct)),
+          isAnalog: !!item.isAnalog,
+          src: src
+        };
+        var existing = (entry.fnId && activeByFnId[entry.fnId]) || (entry.ejsId !== undefined && activeByEjsId[String(entry.ejsId)]);
+        if (existing) {
+          if (entry.pct > existing.pct) {
+            existing.pct = entry.pct;
+            existing.value = entry.value;
+            existing.isAnalog = existing.isAnalog || entry.isAnalog;
+          }
+        } else {
+          if (entry.fnId) activeByFnId[entry.fnId] = entry;
+          if (entry.ejsId !== undefined && entry.ejsId !== null) activeByEjsId[String(entry.ejsId)] = entry;
+          mergedList.push(entry);
+        }
+      }
+    }
+
+    if (padEval && padEval.activeFunctions) mergeActive(padEval.activeFunctions, 'pad');
+    if (kbEval && kbEval.activeFunctions) mergeActive(kbEval.activeFunctions, 'kb');
+
+    var driftBlocked = padEval && padEval.idleDriftBlocked;
+    var hasDriftBlocked = Array.isArray(driftBlocked) ? driftBlocked.length > 0 : !!driftBlocked;
+    var filteredNoise = !!(padEval && (padEval.filteredByDeadzone || hasDriftBlocked));
+    var showUnassignedHint = !targetPadObj && pads.length > 0;
+
+    var sigParts = [
+      testPlayer,
+      filteredNoise ? 'F1' : 'F0',
+      showUnassignedHint ? 'U1' : 'U0',
+      mergedList.map(function (e) { return (e.fnId || e.ejsId) + ':' + e.pct + (e.isAnalog ? 'A' : 'D'); }).sort().join(',')
+    ];
+    var sig = sigParts.join('|');
+    if (sig === liveTesterLastSig) return;
+    liveTesterLastSig = sig;
+
+    if (hintEl) {
+      if (showUnassignedHint) {
+        hintEl.style.display = '';
+        hintEl.textContent = 'Dica: atribua um controle físico ao Jogador ' + testPlayer + ' acima para testá-lo aqui' + (testPlayer === 1 ? ' (o teclado P1 já funciona).' : '.');
+      } else {
+        hintEl.style.display = 'none';
+        hintEl.textContent = '';
+      }
+    }
+
+    if (mergedList.length > 0) {
+      var summary = mergedList.slice(0, 4).map(function (e) {
+        var tag = e.shortLabel || e.label || e.fnId;
+        return e.isAnalog ? (tag + ' ' + e.pct + '%') : tag;
+      }).join(' · ');
+      if (mergedList.length > 4) summary += ' (+' + (mergedList.length - 4) + ')';
+      statusEl.className = 'cp-tester-status is-active';
+      statusEl.textContent = 'Ativo (' + mergedList.length + '): ' + summary;
+    } else if (filteredNoise) {
+      statusEl.className = 'cp-tester-status is-filtered';
+      statusEl.textContent = 'Parado (0% — ruído leve filtrado pela zona morta / anti-drift)';
+    } else {
+      statusEl.className = 'cp-tester-status';
+      statusEl.textContent = 'Parado (0% — sem drift)';
+    }
+
+    var chips = grid.querySelectorAll('.cp-tester-chip');
+    for (var c = 0; c < chips.length; c++) {
+      var chip = chips[c];
+      var fnId = chip.getAttribute('data-tester-fn-id');
+      var ejsId = chip.getAttribute('data-tester-ejs-id');
+      var hit = (fnId && activeByFnId[fnId]) || (ejsId !== '' && activeByEjsId[ejsId]) || null;
+      var valEl = chip.querySelector('.cp-tester-chip-val');
+      var barEl = chip.querySelector('.cp-tester-chip-bar > span');
+
+      if (hit) {
+        chip.classList.add('is-firing');
+        if (valEl) valEl.textContent = hit.isAnalog ? (hit.pct + '%') : 'ON';
+        if (barEl) barEl.style.width = hit.pct + '%';
+      } else {
+        chip.classList.remove('is-firing');
+        if (valEl) valEl.textContent = '';
+        if (barEl) barEl.style.width = '0%';
+      }
     }
   }
 
@@ -1109,13 +1778,21 @@
       ? cc.getTouchSettings()
       : { size: 'large', alwaysShow: true, vibration: true };
 
-    var analog = (typeof cc.getAnalogSettings === 'function')
-      ? cc.getAnalogSettings()
-      : { stickAsDpad: true, preset: 'normal', deadzone: 0.3 };
-
-    var dzPct = Math.round((analog.deadzone || 0.3) * 100);
+    var analog = getAnalogSettingsNormalized();
+    var dzPct = Math.round(analog.deadzone * 100);
+    var sensPct = Math.round(analog.sensitivity * 100);
     var controls = (typeof cc.getControls === 'function') ? cc.getControls() : {};
     var bindings = Array.isArray(cc.DEFAULT_BINDINGS) ? cc.DEFAULT_BINDINGS : [];
+
+    var dzPresetHtml = DEADZONE_PRESETS.map(function (p) {
+      var active = dzPct === p.pct;
+      return '<button type="button" class="cp-opt-btn' + (active ? ' active' : '') + '" data-dz-preset="' + p.id + '" data-dz-val="' + p.value + '">' + escapeHtml(p.label) + '</button>';
+    }).join('\n');
+
+    var sensPresetHtml = SENS_PRESETS.map(function (p) {
+      var active = sensPct === p.pct;
+      return '<button type="button" class="cp-opt-btn' + (active ? ' active' : '') + '" data-sens-preset="' + p.id + '" data-sens-val="' + p.value + '">' + escapeHtml(p.label) + '</button>';
+    }).join('\n');
 
     var listeningBannerHtml = '';
     if (kbListeningId) {
@@ -1196,17 +1873,41 @@
       '          <button type="button" class="cp-opt-btn' + (analog.stickAsDpad === false ? ' active' : '') + '" data-stick-dpad="off">Desligado</button>',
       '        </div>',
       '      </div>',
-      '      <div class="cp-analog-row">',
-      '        <div>',
-      '          <div class="cp-kb-label">Sensibilidade (Zona morta)</div>',
-      '          <div class="cp-kb-hint">Evita movimento fantasma quando o controle está gasto</div>',
+      '      <div class="cp-slider-block">',
+      '        <div class="cp-analog-row">',
+      '          <div>',
+      '            <div class="cp-kb-label">Zona Morta (Anti-drift)</div>',
+      '            <div class="cp-kb-hint">Evita movimento fantasma quando o analógico está solto</div>',
+      '          </div>',
+      '          <span class="cp-slider-val" id="cp-dz-val">' + dzPct + '%</span>',
       '        </div>',
-      '        <div class="cp-opt-group" role="group" aria-label="Sensibilidade do analógico">',
-      '          <button type="button" class="cp-opt-btn' + (analog.preset === 'sensivel' ? ' active' : '') + '" data-stick-preset="sensivel">Sensível</button>',
-      '          <button type="button" class="cp-opt-btn' + (analog.preset === 'normal' ? ' active' : '') + '" data-stick-preset="normal">Normal</button>',
-      '          <button type="button" class="cp-opt-btn' + (analog.preset === 'firme' ? ' active' : '') + '" data-stick-preset="firme">Firme</button>',
+      '        <div class="cp-opt-group" role="group" aria-label="Presets de zona morta">',
+      '          ' + dzPresetHtml,
+      '        </div>',
+      '        <div class="cp-slider-row">',
+      '          <span class="cp-slider-bound">10%</span>',
+      '          <input type="range" class="cp-range" id="cp-dz-slider" min="10" max="45" step="1" value="' + Math.max(10, Math.min(45, dzPct)) + '" aria-label="Ajuste fino da zona morta">',
+      '          <span class="cp-slider-bound">45%</span>',
       '        </div>',
       '      </div>',
+      '      <div class="cp-slider-block">',
+      '        <div class="cp-analog-row">',
+      '          <div>',
+      '            <div class="cp-kb-label">Sensibilidade do Analógico</div>',
+      '            <div class="cp-kb-hint">Ajusta a velocidade de resposta dos direcionais analógicos</div>',
+      '          </div>',
+      '          <span class="cp-slider-val" id="cp-sens-val">' + sensPct + '%</span>',
+      '        </div>',
+      '        <div class="cp-opt-group" role="group" aria-label="Presets de sensibilidade do analógico">',
+      '          ' + sensPresetHtml,
+      '        </div>',
+      '        <div class="cp-slider-row">',
+      '          <span class="cp-slider-bound">60%</span>',
+      '          <input type="range" class="cp-range" id="cp-sens-slider" min="60" max="150" step="5" value="' + Math.max(60, Math.min(150, sensPct)) + '" aria-label="Ajuste fino da sensibilidade do analógico">',
+      '          <span class="cp-slider-bound">150%</span>',
+      '        </div>',
+      '      </div>',
+      '      <div class="cp-drift-status" id="cp-analog-drift-status">Conecte um controle físico para monitorar o repouso e o anti-drift ao vivo.</div>',
       '      <div class="cp-analog-pad-info" id="cp-analog-pad-info">Nenhum controle físico conectado para leitura ao vivo.</div>',
       '    </div>',
       '  </div>',
@@ -1255,30 +1956,72 @@
     for (var s = 0; s < stickBtns.length; s++) {
       stickBtns[s].addEventListener('click', function () {
         var on = this.getAttribute('data-stick-dpad') === 'on';
-        var cur = (typeof cc.getAnalogSettings === 'function')
-          ? cc.getAnalogSettings()
-          : { stickAsDpad: true, preset: 'normal' };
-        cc.saveAnalogSettings({
-          stickAsDpad: on,
-          preset: cur.preset || 'normal'
-        });
+        persistAnalogSettings({ stickAsDpad: on });
         renderSettingsTab();
       });
     }
 
-    // Analog deadzone preset
-    var presetBtns = panel.querySelectorAll('button[data-stick-preset]');
-    for (var p = 0; p < presetBtns.length; p++) {
-      presetBtns[p].addEventListener('click', function () {
-        var preset = this.getAttribute('data-stick-preset');
-        var cur = (typeof cc.getAnalogSettings === 'function')
-          ? cc.getAnalogSettings()
-          : { stickAsDpad: true, preset: 'normal' };
-        cc.saveAnalogSettings({
-          stickAsDpad: cur.stickAsDpad !== false,
-          preset: preset
-        });
+    // Deadzone quick presets
+    var dzBtns = panel.querySelectorAll('button[data-dz-preset]');
+    for (var p = 0; p < dzBtns.length; p++) {
+      dzBtns[p].addEventListener('click', function () {
+        var preset = this.getAttribute('data-dz-preset');
+        var val = parseFloat(this.getAttribute('data-dz-val'));
+        persistAnalogSettings({ preset: preset, deadzone: val });
         renderSettingsTab();
+      });
+    }
+
+    // Deadzone continuous slider
+    var dzSlider = document.getElementById('cp-dz-slider');
+    if (dzSlider) {
+      dzSlider.addEventListener('input', function () {
+        var pct = Math.max(10, Math.min(45, parseInt(this.value, 10) || 22));
+        var val = pct / 100;
+        var valEl = document.getElementById('cp-dz-val');
+        if (valEl) valEl.textContent = pct + '%';
+        var dzL = document.getElementById('cp-stick-l-dz');
+        var dzR = document.getElementById('cp-stick-r-dz');
+        if (dzL) { dzL.style.width = pct + '%'; dzL.style.height = pct + '%'; }
+        if (dzR) { dzR.style.width = pct + '%'; dzR.style.height = pct + '%'; }
+        var buttons = panel.querySelectorAll('button[data-dz-preset]');
+        for (var b = 0; b < buttons.length; b++) {
+          var bp = Math.round(parseFloat(buttons[b].getAttribute('data-dz-val')) * 100);
+          buttons[b].classList.toggle('active', bp === pct);
+        }
+        isDraggingAnalogSlider = true;
+        persistAnalogSettings({ preset: closestDeadzonePreset(val), deadzone: val });
+        isDraggingAnalogSlider = false;
+      });
+    }
+
+    // Sensitivity quick presets
+    var sensBtns = panel.querySelectorAll('button[data-sens-preset]');
+    for (var sp = 0; sp < sensBtns.length; sp++) {
+      sensBtns[sp].addEventListener('click', function () {
+        var sensPreset = this.getAttribute('data-sens-preset');
+        var val = parseFloat(this.getAttribute('data-sens-val'));
+        persistAnalogSettings({ sensPreset: sensPreset, sensitivity: val });
+        renderSettingsTab();
+      });
+    }
+
+    // Sensitivity continuous slider
+    var sensSlider = document.getElementById('cp-sens-slider');
+    if (sensSlider) {
+      sensSlider.addEventListener('input', function () {
+        var pct = Math.max(60, Math.min(150, parseInt(this.value, 10) || 100));
+        var val = pct / 100;
+        var valEl = document.getElementById('cp-sens-val');
+        if (valEl) valEl.textContent = pct + '%';
+        var buttons = panel.querySelectorAll('button[data-sens-preset]');
+        for (var b = 0; b < buttons.length; b++) {
+          var bp = Math.round(parseFloat(buttons[b].getAttribute('data-sens-val')) * 100);
+          buttons[b].classList.toggle('active', bp === pct);
+        }
+        isDraggingAnalogSlider = true;
+        persistAnalogSettings({ sensPreset: closestSensPreset(val), sensitivity: val });
+        isDraggingAnalogSlider = false;
       });
     }
 
@@ -1320,6 +2063,9 @@
     var dirsL = document.getElementById('cp-stick-l-dirs');
     var dirsR = document.getElementById('cp-stick-r-dirs');
     var infoEl = document.getElementById('cp-analog-pad-info');
+    var driftEl = document.getElementById('cp-analog-drift-status');
+    var dzL = document.getElementById('cp-stick-l-dz');
+    var dzR = document.getElementById('cp-stick-r-dz');
     if (!dotL || !dotR) return;
 
     // Prioriza controle atribuído ao Jogador 1; senão o primeiro conectado
@@ -1335,10 +2081,11 @@
     }
     if (!target && pads.length > 0) target = pads[0];
 
-    var analog = (cc && typeof cc.getAnalogSettings === 'function')
-      ? cc.getAnalogSettings()
-      : { stickAsDpad: true, deadzone: 0.3 };
-    var dz = analog.deadzone || 0.3;
+    var analog = getAnalogSettingsNormalized();
+    var dz = analog.deadzone;
+    var dzPct = Math.round(dz * 100);
+    if (dzL) { dzL.style.width = dzPct + '%'; dzL.style.height = dzPct + '%'; }
+    if (dzR) { dzR.style.width = dzPct + '%'; dzR.style.height = dzPct + '%'; }
 
     if (!target || !target.pad || !target.pad.axes || target.pad.axes.length < 2) {
       dotL.style.transform = 'translate(0px, 0px)';
@@ -1347,6 +2094,10 @@
       dotR.classList.remove('live');
       if (dirsL) dirsL.textContent = '';
       if (dirsR) dirsR.textContent = '';
+      if (driftEl) {
+        driftEl.className = 'cp-drift-status';
+        driftEl.textContent = 'Conecte um controle físico para monitorar o repouso e o anti-drift ao vivo.';
+      }
       if (infoEl) infoEl.textContent = 'Nenhum controle físico conectado para leitura ao vivo.';
       return;
     }
@@ -1357,13 +2108,31 @@
     var ax3 = target.pad.axes.length >= 4 ? (target.pad.axes[3] || 0) : 0;
 
     var maxOffset = 26;
-    dotL.style.transform = 'translate(' + (ax0 * maxOffset).toFixed(1) + 'px, ' + (ax1 * maxOffset).toFixed(1) + 'px)';
-    dotR.style.transform = 'translate(' + (ax2 * maxOffset).toFixed(1) + 'px, ' + (ax3 * maxOffset).toFixed(1) + 'px)';
+    dotL.style.transform = 'translate(' + (Math.max(-1, Math.min(1, ax0)) * maxOffset).toFixed(1) + 'px, ' + (Math.max(-1, Math.min(1, ax1)) * maxOffset).toFixed(1) + 'px)';
+    dotR.style.transform = 'translate(' + (Math.max(-1, Math.min(1, ax2)) * maxOffset).toFixed(1) + 'px, ' + (Math.max(-1, Math.min(1, ax3)) * maxOffset).toFixed(1) + 'px)';
 
     var magL = Math.sqrt(ax0 * ax0 + ax1 * ax1);
     var magR = Math.sqrt(ax2 * ax2 + ax3 * ax3);
+    var maxMag = Math.max(magL, magR);
     dotL.classList.toggle('live', magL >= dz);
     dotR.classList.toggle('live', magR >= dz);
+
+    if (driftEl) {
+      if (maxMag < dz) {
+        if (maxMag > 0.005) {
+          driftEl.className = 'cp-drift-status is-filtered';
+          driftEl.textContent = 'Repouso filtrado pela zona morta — 0% enviado ao jogo (ruído ' + (maxMag * 100).toFixed(1) + '% bloqueado)';
+        } else {
+          driftEl.className = 'cp-drift-status is-clean';
+          driftEl.textContent = 'Repouso filtrado pela zona morta — 0% enviado ao jogo';
+        }
+      } else {
+        var outL = magL >= dz ? Math.min(100, Math.round(((magL - dz) / Math.max(0.01, 1 - dz)) * analog.sensitivity * 100)) : 0;
+        var outR = magR >= dz ? Math.min(100, Math.round(((magR - dz) / Math.max(0.01, 1 - dz)) * analog.sensitivity * 100)) : 0;
+        driftEl.className = 'cp-drift-status is-active';
+        driftEl.textContent = 'Analógico ativo — enviado ao jogo (Esq: ' + outL + '% | Dir: ' + outR + '%)';
+      }
+    }
 
     if (cc && typeof cc.stickToDirections === 'function') {
       var dL = cc.stickToDirections(ax0, ax1, dz);
@@ -1456,6 +2225,10 @@
     var allowed = { devices: true, mapper: true, settings: true, consoles: true };
     var next = allowed[tabName] ? tabName : 'devices';
 
+    if (activeTab === 'devices' && next !== 'devices') {
+      clearHeldCodes();
+      liveTesterLastSig = '';
+    }
     if (activeTab === 'mapper' && next !== 'mapper') {
       unmountMapper();
     }
@@ -1506,6 +2279,7 @@
       if (activeTab === 'devices') {
         renderDevicesTab(false);
         updateLocateHighlights(pads, now);
+        updateLiveGameTester(pads);
       } else if (activeTab === 'settings') {
         updateAnalogVisualizer(pads);
       }
@@ -1583,7 +2357,30 @@
       }
       e.preventDefault();
       close();
+      return;
     }
+
+    // Rastreia teclas pressionadas para o testador ao vivo (apenas fora de campos de texto)
+    if (activeTab === 'devices' && !kbListeningId && e.code) {
+      var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        heldCodesMap[e.code] = true;
+      }
+    }
+  }
+
+  function onKeyUp(e) {
+    if (e && e.code && heldCodesMap[e.code]) {
+      delete heldCodesMap[e.code];
+    }
+  }
+
+  function onWindowBlur() {
+    clearHeldCodes();
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) clearHeldCodes();
   }
 
   function onGamepadConnected(e) {
@@ -1620,8 +2417,17 @@
     else if (activeTab === 'consoles') renderConsolesTab();
   }
 
+  function onGameInputModeUpdated() {
+    if (!panelOpen) return;
+    if (activeTab === 'devices') {
+      liveTesterLastSig = '';
+      renderDevicesTab(true);
+    }
+  }
+
   function onControlsOrPrefsUpdate() {
     if (!panelOpen) return;
+    if (isDraggingAnalogSlider) return;
     if (activeTab === 'settings' && !kbListeningId) {
       renderSettingsTab();
     }
@@ -1629,9 +2435,9 @@
 
   function onStorageUpdate(e) {
     if (!panelOpen) return;
-    if (!e || !e.key || /gamepad|control|touch|analog/i.test(e.key)) {
+    if (!e || !e.key || /gamepad|control|touch|analog|input/i.test(e.key)) {
       if (activeTab === 'devices') renderDevicesTab(true);
-      else if (activeTab === 'settings' && !kbListeningId) renderSettingsTab();
+      else if (activeTab === 'settings' && !kbListeningId && !isDraggingAnalogSlider) renderSettingsTab();
       else if (activeTab === 'consoles') renderConsolesTab();
     }
   }
@@ -1641,9 +2447,13 @@
     globalListenersBound = true;
 
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onWindowBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('gamepadconnected', onGamepadConnected);
     window.addEventListener('gamepaddisconnected', onGamepadDisconnected);
     window.addEventListener('continue:gamepad-config-updated', onExternalConfigUpdate);
+    window.addEventListener('continue:game-input-mode-updated', onGameInputModeUpdated);
     window.addEventListener('continue:controls-updated', onControlsOrPrefsUpdate);
     window.addEventListener('continue:touch-updated', onControlsOrPrefsUpdate);
     window.addEventListener('continue:analog-updated', onControlsOrPrefsUpdate);
@@ -1721,6 +2531,7 @@
     panelOpen = false;
     pendingConflict = null;
     kbListeningId = null;
+    clearHeldCodes();
 
     stopMonitoring();
     unmountMapper();
@@ -1746,6 +2557,7 @@
     if (activeTab === 'devices') {
       renderDevicesTab(true);
       updateLocateHighlights(pads, Date.now());
+      updateLiveGameTester(pads);
     } else if (activeTab === 'mapper') {
       if (!mapperMounted) mountMapperTab();
     } else if (activeTab === 'settings') {

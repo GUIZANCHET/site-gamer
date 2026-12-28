@@ -12,10 +12,13 @@
 
   var ASSIGNMENTS_KEY = 'continue_gamepad_assignments_v1';
   var PROFILES_KEY = 'continue_gamepad_profiles_v1';
+  var GAME_PREFS_KEY = 'continue_game_input_prefs_v1';
   var ANALOG_KEY = 'continue_analog_settings_v1';
+  var MODE_EVENT_NAME = 'continue:game-input-mode-updated';
 
   var BUTTON_THRESHOLD = 0.35;
-  var DEFAULT_ANALOG_DEADZONE = 0.25;
+  var DEFAULT_ANALOG_DEADZONE = 0.22;
+  var DEFAULT_ANALOG_SENSITIVITY = 1.0;
   var DEFAULT_DIGITAL_AXIS_DEADZONE = 0.55;
 
   var CONSOLE_2P_SUPPORT = {
@@ -109,6 +112,14 @@
     gba: true
   };
 
+  var STRICT_ANALOG_CONSOLES = {
+    n64: true,
+    dreamcast: true,
+    psp: true
+  };
+
+  var parkedAxesByPad = {};
+
   // Perfis W3C Standard de fallback (usados se gamepad-profiles.js não estiver carregado)
   var COMMON_DPAD_SYS = {
     2: { type: 'button', index: 8 },  // SELECT / COIN / MODE
@@ -187,8 +198,8 @@
     neogeo: makeFallbackProfile({
       0: { type: 'button', index: 0 }, // A
       8: { type: 'button', index: 1 }, // B
-      9: { type: 'button', index: 2 }, // C
-      1: { type: 'button', index: 3 }  // D
+      1: { type: 'button', index: 2 }, // C
+      9: { type: 'button', index: 3 }  // D
     }),
     sega: makeFallbackProfile({
       0: { type: 'button', index: 0 },  // B
@@ -210,8 +221,8 @@
       7: { type: 'button', index: 15 }, // DPAD_RIGHT
       10: { type: 'button', index: 4 }, // L1 fallback
       11: { type: 'button', index: 5 }, // R1 fallback
-      12: { type: 'button', index: 6 }, // L Trigger
-      13: { type: 'button', index: 7 }, // R Trigger
+      12: [{ type: 'button', index: 6 }, { type: 'button', index: 4 }], // L Trigger
+      13: [{ type: 'button', index: 7 }, { type: 'button', index: 5 }], // R Trigger
       16: { type: 'axis', index: 0, dir: 1 },
       17: { type: 'axis', index: 0, dir: -1 },
       18: { type: 'axis', index: 1, dir: 1 },
@@ -676,7 +687,8 @@
         if (s && typeof s === 'object') {
           return {
             stickAsDpad: s.stickAsDpad !== false,
-            deadzone: typeof s.deadzone === 'number' && s.deadzone >= 0 ? s.deadzone : 0.3
+            deadzone: typeof s.deadzone === 'number' && s.deadzone >= 0 ? s.deadzone : DEFAULT_ANALOG_DEADZONE,
+            sensitivity: typeof s.sensitivity === 'number' && s.sensitivity > 0 ? s.sensitivity : DEFAULT_ANALOG_SENSITIVITY
           };
         }
       }
@@ -684,14 +696,64 @@
     try {
       var raw = JSON.parse(localStorage.getItem(ANALOG_KEY) || 'null');
       if (raw && typeof raw === 'object') {
-        var map = { sensivel: 0.18, normal: 0.3, firme: 0.5 };
+        var dzMap = { sensivel: 0.14, normal: 0.22, firme: 0.35 };
+        var sensMap = { suave: 0.80, normal: 1.0, rapida: 1.25 };
+        var dz = (typeof raw.deadzone === 'number' && isFinite(raw.deadzone) && raw.deadzone >= 0)
+          ? raw.deadzone
+          : (dzMap[raw.preset] || DEFAULT_ANALOG_DEADZONE);
+        var sens = (typeof raw.sensitivity === 'number' && isFinite(raw.sensitivity) && raw.sensitivity > 0)
+          ? raw.sensitivity
+          : (sensMap[raw.sensPreset] || DEFAULT_ANALOG_SENSITIVITY);
         return {
           stickAsDpad: raw.stickAsDpad !== false,
-          deadzone: map[raw.preset] || 0.3
+          deadzone: dz,
+          sensitivity: sens
         };
       }
     } catch (_) {}
-    return { stickAsDpad: true, deadzone: 0.3 };
+    return {
+      stickAsDpad: true,
+      deadzone: DEFAULT_ANALOG_DEADZONE,
+      sensitivity: DEFAULT_ANALOG_SENSITIVITY
+    };
+  }
+
+  function getEffectiveGameConfigSafe(consoleId, playerNum) {
+    var cid = normalizeConsoleId(consoleId || detectConsoleId()) || 'snes';
+    var pNum = Number(playerNum) === 2 ? 2 : 1;
+    try {
+      var profilesApi = window.ContinueGamepadProfiles;
+      if (profilesApi && typeof profilesApi.getEffectiveGameConfig === 'function') {
+        var cfg = profilesApi.getEffectiveGameConfig(cid, pNum);
+        if (cfg && typeof cfg === 'object') return cfg;
+      }
+    } catch (_) {}
+    return {
+      consoleId: cid,
+      gameKey: cid + '::default',
+      title: '',
+      genre: '',
+      player: pNum,
+      preset: cid === 'ps1' ? 'digital' : (STRICT_ANALOG_CONSOLES[cid] ? 'analogico' : 'padrao'),
+      ps1Mode: cid === 'ps1' ? 'digital' : null,
+      arrowsAsStick: false,
+      reason: '',
+      isCustom: false
+    };
+  }
+
+  function getConsoleFnMapByEjs(consoleId) {
+    var map = {};
+    try {
+      var profilesApi = window.ContinueGamepadProfiles;
+      if (profilesApi && typeof profilesApi.getConsoleFunctions === 'function') {
+        var defs = profilesApi.getConsoleFunctions(consoleId) || [];
+        for (var i = 0; i < defs.length; i++) {
+          map[defs[i].ejsId] = defs[i];
+        }
+      }
+    } catch (_) {}
+    return map;
   }
 
   function normalizeProfileToEjs(rawProfile, profilesApi, consoleId) {
@@ -739,7 +801,7 @@
     try {
       var profilesApi = window.ContinueGamepadProfiles;
       if (profilesApi && typeof profilesApi.getProfile === 'function') {
-        var custom = profilesApi.getProfile(padId, cid);
+        var custom = profilesApi.getProfile(padId, cid, { player: playerNum });
         var normalized = normalizeProfileToEjs(custom, profilesApi, cid);
         if (normalized) {
           return normalized;
@@ -1188,19 +1250,51 @@
     return Boolean(btn && (btn.pressed || (typeof btn.value === 'number' && btn.value > BUTTON_THRESHOLD)));
   }
 
-  function scaleAxisValue(rawVal, deadzone) {
+  function scaleAxisValue(rawVal, deadzone, sensitivity) {
     var mag = Math.abs(rawVal);
-    if (mag < deadzone) return 0;
-    var norm = Math.min(1, (mag - deadzone) / Math.max(0.01, 1 - deadzone));
-    return Math.round(norm * 32767);
+    var dz = typeof deadzone === 'number' && deadzone >= 0 ? deadzone : DEFAULT_ANALOG_DEADZONE;
+    if (mag < dz) return 0;
+    var norm = Math.min(1, (mag - dz) / Math.max(0.01, 1 - dz));
+    var sens = (typeof sensitivity === 'number' && sensitivity > 0) ? sensitivity : 1;
+    var scaled = Math.min(1, norm * sens);
+    return Math.round(scaled * 32767);
   }
 
-  function evaluateBinding(pad, binding, ejsId, analogDeadzone) {
+  function updateParkedAxesCalibration(pad) {
+    if (!pad || pad.mapping === 'standard' || !pad.axes) return null;
+    var padKey = makePadKey(pad);
+    if (!parkedAxesByPad[padKey]) {
+      parkedAxesByPad[padKey] = {};
+    }
+    var cal = parkedAxesByPad[padKey];
+    for (var ai = 2; ai < pad.axes.length; ai++) {
+      var v = pad.axes[ai] || 0;
+      if (!Object.prototype.hasOwnProperty.call(cal, ai)) {
+        cal[ai] = { blocked: v <= -0.90 };
+      } else if (cal[ai].blocked && Math.abs(v) < 0.35) {
+        cal[ai].blocked = false;
+      }
+    }
+    return cal;
+  }
+
+  function bindingUsesLeftStickAxis(binding) {
+    if (!binding) return false;
+    if (Array.isArray(binding)) {
+      for (var i = 0; i < binding.length; i++) {
+        if (bindingUsesLeftStickAxis(binding[i])) return true;
+      }
+      return false;
+    }
+    return binding.type === 'axis' && (binding.index === 0 || binding.index === 1);
+  }
+
+  function evaluateBinding(pad, binding, ejsId, analogDeadzone, analogSensitivity, axisGuard) {
     if (!binding) return 0;
     if (Array.isArray(binding)) {
       var best = 0;
       for (var i = 0; i < binding.length; i++) {
-        var val = evaluateBinding(pad, binding[i], ejsId, analogDeadzone);
+        var val = evaluateBinding(pad, binding[i], ejsId, analogDeadzone, analogSensitivity, axisGuard);
         if (val > best) best = val;
       }
       return best;
@@ -1216,10 +1310,16 @@
       var raw = pad.axes[binding.index] || 0;
       var dir = binding.dir === -1 ? -1 : 1;
       var directed = raw * dir;
+      if (axisGuard && typeof axisGuard === 'function') {
+        if (axisGuard(binding.index, ejsId, raw, directed)) {
+          return 0;
+        }
+      }
       if (isAnalogId) {
         if (directed <= 0) return 0;
         var dz = typeof analogDeadzone === 'number' ? analogDeadzone : DEFAULT_ANALOG_DEADZONE;
-        return scaleAxisValue(directed, dz);
+        var sens = (typeof analogSensitivity === 'number' && analogSensitivity > 0) ? analogSensitivity : DEFAULT_ANALOG_SENSITIVITY;
+        return scaleAxisValue(directed, dz, sens);
       } else {
         return directed >= DEFAULT_DIGITAL_AXIS_DEADZONE ? 1 : 0;
       }
@@ -1249,22 +1349,60 @@
     return { up: up, down: down, left: left, right: right };
   }
 
-  function pollPlayerPad(playerNum, pad, consoleId, analogSettings) {
-    var playerIdx = playerNum - 1;
-    var profile = getActiveProfileForPlayer(playerNum, pad, consoleId);
+  function computePadStateForGame(playerNum, pad, consoleId, analogSettings) {
+    var cid = normalizeConsoleId(consoleId || detectConsoleId()) || 'snes';
+    var pNum = Number(playerNum) === 2 ? 2 : 1;
+    var settings = analogSettings || cachedAnalogSettings || getAnalogSettingsSafe();
+    var cfg = getEffectiveGameConfigSafe(cid, pNum);
+    var profilesApi = window.ContinueGamepadProfiles;
+    var padId = pad && pad.id ? String(pad.id) : '';
+    var profile = getActiveProfileForPlayer(pNum, pad, cid);
+    var fnMap = getConsoleFnMapByEjs(cid);
+    var deadzone = (typeof settings.deadzone === 'number' && settings.deadzone >= 0) ? settings.deadzone : DEFAULT_ANALOG_DEADZONE;
+    var sensitivity = (typeof settings.sensitivity === 'number' && settings.sensitivity > 0) ? settings.sensitivity : DEFAULT_ANALOG_SENSITIVITY;
+    var cal = updateParkedAxesCalibration(pad);
+
     var values = {};
     var usedAxesForDigital = false;
-    var deadzone = analogSettings.deadzone || DEFAULT_ANALOG_DEADZONE;
+    var filteredByDeadzone = false;
+    var blockedAxesMap = {};
+
+    var shouldZeroAnalogAxes = false;
+    if (cid === 'ps1') {
+      shouldZeroAnalogAxes = cfg.ps1Mode !== 'analog';
+    } else if (cfg.preset === 'digital' && !STRICT_ANALOG_CONSOLES[cid]) {
+      shouldZeroAnalogAxes = true;
+    }
+
+    function hasManual(ejsId) {
+      if (!profilesApi || typeof profilesApi.hasManualOverride !== 'function') return false;
+      var fnDef = fnMap[ejsId];
+      if (!fnDef || !fnDef.id) return false;
+      return Boolean(profilesApi.hasManualOverride(padId, cid, fnDef.id));
+    }
+
+    function axisGuard(axisIdx, ejsId, raw, directed) {
+      if (cal && ejsId >= 20 && ejsId <= 23 && axisIdx >= 2 && cal[axisIdx] && cal[axisIdx].blocked && !hasManual(ejsId)) {
+        if (!shouldZeroAnalogAxes) {
+          blockedAxesMap[axisIdx] = true;
+        }
+        return true;
+      }
+      if (!shouldZeroAnalogAxes && ejsId >= 16 && ejsId <= 23 && directed > 0.005 && directed < deadzone) {
+        filteredByDeadzone = true;
+      }
+      return false;
+    }
 
     for (var key in profile) {
       if (!Object.prototype.hasOwnProperty.call(profile, key)) continue;
       var ejsId = parseInt(key, 10);
       if (isNaN(ejsId) || ejsId < 0 || ejsId > 23) continue;
       var binding = profile[key];
-      if (ejsId <= 15 && binding && binding.type === 'axis' && (binding.index === 0 || binding.index === 1)) {
+      if (ejsId <= 15 && bindingUsesLeftStickAxis(binding)) {
         usedAxesForDigital = true;
       }
-      values[ejsId] = evaluateBinding(pad, binding, ejsId, deadzone);
+      values[ejsId] = evaluateBinding(pad, binding, ejsId, deadzone, sensitivity, axisGuard);
     }
 
     function isExplicitlyNull(id) {
@@ -1280,24 +1418,223 @@
       if (hat.right && !isExplicitlyNull(7)) values[7] = 1;
     }
 
-    // Stick esquerdo como D-Pad em consoles retrô (se ativado nas opções e não explicitamente limpo)
-    if (STICK_AS_DPAD_CONSOLES[consoleId] && analogSettings.stickAsDpad !== false && !usedAxesForDigital && pad.axes && pad.axes.length >= 2) {
+    // Roteamento inteligente por console / modo do jogo
+    var shouldMirrorStickToDpad = false;
+
+    if (cid === 'ps1') {
+      if (cfg.ps1Mode === 'analog') {
+        // DualShock: stick esquerdo apenas 16..19; D-Pad apenas botões 4..7; stick direito 20..23
+        shouldMirrorStickToDpad = false;
+      } else {
+        // Digital (standard): espelha stick esquerdo no D-Pad se ativo e zera 16..23
+        shouldMirrorStickToDpad = settings.stickAsDpad !== false && !usedAxesForDigital;
+      }
+    } else if (cfg.preset === 'digital') {
+      shouldMirrorStickToDpad = !usedAxesForDigital;
+    } else if (cfg.preset === 'analogico') {
+      shouldMirrorStickToDpad = false;
+    } else {
+      // padrao / luta: preserva comportamento existente
+      shouldMirrorStickToDpad = Boolean(STICK_AS_DPAD_CONSOLES[cid] && settings.stickAsDpad !== false && !usedAxesForDigital);
+    }
+
+    if (shouldMirrorStickToDpad && pad.axes && pad.axes.length >= 2) {
       var sx = pad.axes[0] || 0;
       var sy = pad.axes[1] || 0;
-      var stickDz = analogSettings.deadzone || 0.3;
+      var mag = Math.sqrt(sx * sx + sy * sy);
+      if (!shouldZeroAnalogAxes && mag > 0.005 && mag < deadzone) {
+        filteredByDeadzone = true;
+      }
       if (window.ContinueControls && typeof window.ContinueControls.stickToDirections === 'function') {
-        var dirs = window.ContinueControls.stickToDirections(sx, sy, stickDz);
+        var dirs = window.ContinueControls.stickToDirections(sx, sy, deadzone);
         if (dirs.up && !isExplicitlyNull(4)) values[4] = 1;
         if (dirs.down && !isExplicitlyNull(5)) values[5] = 1;
         if (dirs.left && !isExplicitlyNull(6)) values[6] = 1;
         if (dirs.right && !isExplicitlyNull(7)) values[7] = 1;
       } else {
-        if (sy < -stickDz && !isExplicitlyNull(4)) values[4] = 1;
-        if (sy > stickDz && !isExplicitlyNull(5)) values[5] = 1;
-        if (sx < -stickDz && !isExplicitlyNull(6)) values[6] = 1;
-        if (sx > stickDz && !isExplicitlyNull(7)) values[7] = 1;
+        if (sy < -deadzone && !isExplicitlyNull(4)) values[4] = 1;
+        if (sy > deadzone && !isExplicitlyNull(5)) values[5] = 1;
+        if (sx < -deadzone && !isExplicitlyNull(6)) values[6] = 1;
+        if (sx > deadzone && !isExplicitlyNull(7)) values[7] = 1;
       }
     }
+
+    if (shouldZeroAnalogAxes) {
+      for (var aid = 16; aid <= 23; aid++) {
+        values[aid] = 0;
+      }
+    }
+
+    var rawAxes = [];
+    if (pad && pad.axes) {
+      for (var r = 0; r < pad.axes.length; r++) {
+        rawAxes.push(Math.round((pad.axes[r] || 0) * 1000) / 1000);
+      }
+    }
+
+    var idleDriftBlocked = Object.keys(blockedAxesMap).map(function (k) { return Number(k); }).sort(function (a, b) { return a - b; });
+
+    return {
+      consoleId: cid,
+      config: cfg,
+      values: values,
+      fnMap: fnMap,
+      rawAxes: rawAxes,
+      filteredByDeadzone: filteredByDeadzone,
+      idleDriftBlocked: idleDriftBlocked
+    };
+  }
+
+  function buildActiveFunctionsList(values, fnMap) {
+    var active = [];
+    for (var id = 0; id <= 23; id++) {
+      var val = values[id] || 0;
+      if (val <= 0) continue;
+      var isAnalog = id >= 16 && id <= 23;
+      var def = fnMap[id];
+      var pct = isAnalog ? Math.min(100, Math.round((val / 32767) * 100)) : 100;
+      active.push({
+        ejsId: id,
+        fnId: def ? def.id : ('id_' + id),
+        label: def ? def.label : ('Botão #' + id),
+        shortLabel: def ? def.shortLabel : String(id),
+        value: val,
+        pct: pct,
+        isAnalog: isAnalog
+      });
+    }
+    return active;
+  }
+
+  function evaluatePadForGame(playerNum, pad, consoleId) {
+    var cid = normalizeConsoleId(consoleId || detectConsoleId()) || 'snes';
+    var pNum = Number(playerNum) === 2 ? 2 : 1;
+    if (!pad) {
+      return {
+        config: getEffectiveGameConfigSafe(cid, pNum),
+        activeFunctions: [],
+        rawAxes: [],
+        filteredByDeadzone: false,
+        idleDriftBlocked: []
+      };
+    }
+    var state = computePadStateForGame(pNum, pad, cid, getAnalogSettingsSafe());
+    return {
+      config: state.config,
+      activeFunctions: buildActiveFunctionsList(state.values, state.fnMap),
+      rawAxes: state.rawAxes,
+      filteredByDeadzone: state.filteredByDeadzone,
+      idleDriftBlocked: state.idleDriftBlocked
+    };
+  }
+
+  function ejsKeyToCode(ejsKey) {
+    var k = String(ejsKey || '').toLowerCase().trim();
+    if (!k) return '';
+    var map = {
+      'up arrow': 'ArrowUp',
+      'down arrow': 'ArrowDown',
+      'left arrow': 'ArrowLeft',
+      'right arrow': 'ArrowRight',
+      'enter': 'Enter',
+      'space': 'Space',
+      'tab': 'Tab',
+      'shift': 'ShiftLeft',
+      'ctrl': 'ControlLeft',
+      'alt': 'AltLeft',
+      'backspace': 'Backspace',
+      'page down': 'PageDown',
+      'delete': 'Delete',
+      'end': 'End',
+      'home': 'Home'
+    };
+    if (map[k]) return map[k];
+    if (/^[a-z]$/.test(k)) return 'Key' + k.toUpperCase();
+    if (/^[0-9]$/.test(k)) return 'Digit' + k;
+    return k;
+  }
+
+  function evaluateKeyboardForGame(consoleId, heldCodes) {
+    var cid = normalizeConsoleId(consoleId || detectConsoleId()) || 'snes';
+    var cfg = getEffectiveGameConfigSafe(cid, 1);
+    var fnMap = getConsoleFnMapByEjs(cid);
+    var values = {};
+
+    var heldSet = {};
+    if (heldCodes) {
+      if (typeof heldCodes.forEach === 'function' && !Array.isArray(heldCodes)) {
+        heldCodes.forEach(function (v) { heldSet[String(v)] = true; });
+      } else if (Array.isArray(heldCodes)) {
+        for (var i = 0; i < heldCodes.length; i++) {
+          heldSet[String(heldCodes[i])] = true;
+        }
+      } else if (typeof heldCodes === 'object') {
+        for (var hk in heldCodes) {
+          if (Object.prototype.hasOwnProperty.call(heldCodes, hk) && heldCodes[hk]) {
+            heldSet[String(hk)] = true;
+          }
+        }
+      }
+    }
+
+    var ejsCore = cid === 'ps1' ? 'psx' : (cid === 'sega' ? 'segamd' : (cid === 'neogeo' ? 'arcade' : cid));
+    var controlsObj = null;
+    try {
+      if (window.ContinueControls && typeof window.ContinueControls.getEJSControls === 'function') {
+        var all = window.ContinueControls.getEJSControls(ejsCore);
+        controlsObj = all && all[0] ? all[0] : null;
+      }
+    } catch (_) {}
+
+    if (controlsObj) {
+      for (var idStr in controlsObj) {
+        if (!Object.prototype.hasOwnProperty.call(controlsObj, idStr)) continue;
+        var ejsId = parseInt(idStr, 10);
+        if (isNaN(ejsId) || ejsId < 0 || ejsId > 23) continue;
+        var entry = controlsObj[idStr];
+        if (!entry || !entry.value) continue;
+        var code = ejsKeyToCode(entry.value);
+        var valLower = String(entry.value).toLowerCase();
+        var isHeld = Boolean(heldSet[code] || heldSet[valLower] || heldSet[entry.value]);
+        if (isHeld) {
+          values[ejsId] = (ejsId >= 16 && ejsId <= 23) ? 32767 : 1;
+        }
+      }
+    }
+
+    // Fallback especial PS1: Setas -> Analógico esquerdo quando ativo
+    if (cid === 'ps1' && cfg.ps1Mode === 'analog' && cfg.arrowsAsStick === true) {
+      if (heldSet.ArrowUp || heldSet['up arrow']) {
+        delete values[4];
+        values[19] = 32767;
+      }
+      if (heldSet.ArrowDown || heldSet['down arrow']) {
+        delete values[5];
+        values[18] = 32767;
+      }
+      if (heldSet.ArrowLeft || heldSet['left arrow']) {
+        delete values[6];
+        values[17] = 32767;
+      }
+      if (heldSet.ArrowRight || heldSet['right arrow']) {
+        delete values[7];
+        values[16] = 32767;
+      }
+    }
+
+    return {
+      config: cfg,
+      activeFunctions: buildActiveFunctionsList(values, fnMap),
+      rawAxes: [],
+      filteredByDeadzone: false,
+      idleDriftBlocked: []
+    };
+  }
+
+  function pollPlayerPad(playerNum, pad, consoleId, analogSettings) {
+    var playerIdx = playerNum - 1;
+    var state = computePadStateForGame(playerNum, pad, consoleId, analogSettings);
+    var values = state.values;
 
     // Envia todos os IDs 0..23 para o mixer (zera os soltos automaticamente)
     for (var id = 0; id <= 23; id++) {
@@ -1389,7 +1726,7 @@
 
     window.addEventListener('storage', function (e) {
       if (!e || !e.key) return;
-      if (e.key === ASSIGNMENTS_KEY || e.key === PROFILES_KEY || e.key === ANALOG_KEY) {
+      if (e.key === ASSIGNMENTS_KEY || e.key === PROFILES_KEY || e.key === GAME_PREFS_KEY || e.key === ANALOG_KEY) {
         refreshFromStorage();
       }
     });
@@ -1398,13 +1735,21 @@
       cachedAnalogSettings = getAnalogSettingsSafe();
     });
 
+    window.addEventListener(MODE_EVENT_NAME, function () {
+      cachedAnalogSettings = getAnalogSettingsSafe();
+      notifySubscribers();
+    });
+
     window.addEventListener('message', function (e) {
+      if (e.origin && e.origin !== window.location.origin) return;
       var data = e && e.data;
       if (!data || typeof data !== 'object') return;
       if (data.type === 'continue:gamepad-modal-state') {
         setModalOpen(Boolean(data.open));
-      } else if (data.type === 'continue:gamepad-config-updated') {
+      } else if (data.type === 'continue:gamepad-config-updated' || data.type === MODE_EVENT_NAME) {
         refreshFromStorage();
+      } else if (data.type === 'continue:analog-updated') {
+        cachedAnalogSettings = getAnalogSettingsSafe();
       }
     });
 
@@ -1497,6 +1842,8 @@
     clearSource: clearSource,
     clearAllPhysical: clearAllPhysical,
     getActiveProfileForPlayer: getActiveProfileForPlayer,
+    evaluatePadForGame: evaluatePadForGame,
+    evaluateKeyboardForGame: evaluateKeyboardForGame,
     getDisconnectState: getDisconnectState,
     resumeFromDisconnect: resumeFromDisconnect,
     registerHostHooks: registerHostHooks,
