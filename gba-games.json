@@ -11,6 +11,17 @@
     "description": "O lendário remake de Pokémon Red traduzido para Português (PT-BR) no Game Boy Advance! Explore Kanto e as Ilhas Sevii em 32-bit com gráficos vibrantes e salvamento direto no navegador."
   },
   {
+    "name": "Pokemon LeafGreen (PT-BR).zip",
+    "title": "Pokémon LeafGreen (Folha Verde PT-BR)",
+    "region": "BR (Português)",
+    "genre": "RPG / Aventura",
+    "featured": true,
+    "url": "/gba/Pokemon%20LeafGreen%20(PT-BR).zip",
+    "cover": "assets/covers/gba/pokemon-leafgreen-pt-br.png",
+    "year": "2004",
+    "description": "A versão irmã de FireRed traduzida para Português (PT-BR) no Game Boy Advance! Capture Pokémon exclusivos de LeafGreen, explore Kanto e as Ilhas Sevii com salvamento direto no navegador."
+  },
+  {
     "name": "The Legend of Zelda - The Minish Cap (PT-BR).zip",
     "title": "The Legend of Zelda: The Minish Cap (PT-BR)",
     "region": "BR (Português)",
@@ -130,5 +141,16 @@
     "cover": "assets/covers/gba/nicktoons-attack-of-the-toybots.png",
     "year": "2007",
     "description": "Junte Bob Esponja, Danny Phantom, Timmy Turner, Jimmy Neutron e outros heróis da Nickelodeon para deter o exército de brinquedos robôs em fases divertidas em Português (PT-BR)."
+  },
+  {
+    "name": "Avatar - The Burning Earth (PT-BR).zip",
+    "title": "Avatar: The Burning Earth (PT-BR)",
+    "region": "BR (Português)",
+    "genre": "Ação / Aventura",
+    "featured": false,
+    "url": "/gba/Avatar%20-%20The%20Burning%20Earth%20(PT-BR).zip",
+    "cover": "assets/covers/gba/avatar-the-burning-earth.png",
+    "year": "2007",
+    "description": "Acompanhe Aang, Katara, Sokka e Toph pelo Reino da Terra em batalhas de dominação elemental e quebra-cabeças, traduzido para Português (PT-BR)."
   }
 ]
